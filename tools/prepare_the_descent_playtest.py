@@ -26,7 +26,7 @@ OBJECTIVE = 'descentpieces'
 GUARD = f'execute unless score #built {OBJECTIVE} matches 1 run return 0'
 DESTINATION = Path(__file__).resolve().parents[1]/'run-lab'/'saves'/TITLE
 
-# era, clip, instrument, mark, standing (the count is for the owner's check, never shown in game)
+# era, clip, instrument, mark, standing (the count is for the owner's check: only the lab's chat buttons show it)
 BAYS = [
     ('house_1816', 'music_box', 'music_box', 'ink_mark', 2),
     ('maunder', 'maunder', 'church_bell', 'panel_mark', 3),

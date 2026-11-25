@@ -11,6 +11,8 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -65,7 +67,7 @@ public class DescentInstrumentBlock extends Block {
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!level.isClientSide && !state.getValue(PLAYING)) {
             level.setBlock(pos, state.setValue(PLAYING, true), Block.UPDATE_CLIENTS);
-            level.scheduleTick(pos, this, era.clipTicks());
+            level.scheduleTick(pos, this, era.clipTicks() + 1);  // one tick past the clip's rounded-up length
             level.playSound(null, pos, era.sound().value(), SoundSource.BLOCKS, 1.0F, 1.0F);
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
@@ -86,6 +88,39 @@ public class DescentInstrumentBlock extends Block {
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (state.getValue(PLAYING)) level.setBlock(pos, state.setValue(PLAYING, false), Block.UPDATE_CLIENTS);
+    }
+
+    /** An instrument saved mid-clip whose tick was lost (a template, an edited save) frees itself when next touched. */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, BlockPos neighborPos,
+                                   boolean movedByPiston) {
+        if (level instanceof ServerLevel server) recover(state, server, pos);
+    }
+
+    @Override
+    protected boolean isRandomlyTicking(BlockState state) {
+        return state.getValue(PLAYING);
+    }
+
+    @Override
+    protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        recover(state, level, pos);
+    }
+
+    private void recover(BlockState state, ServerLevel level, BlockPos pos) {
+        if (state.getValue(PLAYING) && !level.getBlockTicks().hasScheduledTick(pos, this)) {
+            level.setBlock(pos, state.setValue(PLAYING, false), Block.UPDATE_CLIENTS);
+        }
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
     /** The north-facing box turned as the blockstate turns the model (y 90 per step, clockwise from above). */

@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -15,6 +16,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -94,6 +98,37 @@ public final class DescentGameTest {
             }
             h.succeed();
         });
+    }
+
+    /** An instrument saved mid-clip, with its tick lost, frees itself on the first neighbour update. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent", timeoutTicks = 40)
+    public static void aStuckInstrumentRecovers(GameTestHelper h) {
+        h.setBlock(AT, ModBlocks.DESCENT_BONE_FLUTE.get().defaultBlockState().setValue(DescentInstrumentBlock.PLAYING, true));
+        h.assertTrue(!h.getLevel().getBlockTicks().hasScheduledTick(h.absolutePos(AT), ModBlocks.DESCENT_BONE_FLUTE.get()),
+                "no clip is running");
+        h.setBlock(AT.east(), Blocks.STONE);
+        h.runAfterDelay(2, () -> {
+            h.assertBlockProperty(AT, DescentInstrumentBlock.PLAYING, false);
+            h.succeed();
+        });
+    }
+
+    /** A template turned or mirrored by slice 3 keeps each instrument, figure and slot facing as it was drawn. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent", timeoutTicks = 20)
+    public static void aRotatedInstrumentKeepsItsFacing(GameTestHelper h) {
+        var states = List.of(
+                ModBlocks.DESCENT_BONE_FLUTE.get().defaultBlockState().setValue(DescentInstrumentBlock.FACING, Direction.NORTH),
+                ModBlocks.DESCENT_SEATED_FIGURE.get().defaultBlockState().setValue(DescentSeatedFigureBlock.FACING, Direction.NORTH),
+                ModBlocks.DESCENT_SLOT.get().defaultBlockState().setValue(DescentSlotBlock.FACING, Direction.NORTH));
+        for (BlockState state : states) {
+            var facing = state.getBlock() instanceof DescentInstrumentBlock ? DescentInstrumentBlock.FACING
+                    : state.getBlock() instanceof DescentSeatedFigureBlock ? DescentSeatedFigureBlock.FACING : DescentSlotBlock.FACING;
+            h.assertTrue(state.rotate(Rotation.CLOCKWISE_90).getValue(facing) == Direction.EAST, state + " turns clockwise");
+            h.assertTrue(state.rotate(Rotation.CLOCKWISE_180).getValue(facing) == Direction.SOUTH, state + " turns about");
+            h.assertTrue(state.mirror(Mirror.LEFT_RIGHT).getValue(facing) == Direction.SOUTH, state + " mirrors");
+            h.assertTrue(state.mirror(Mirror.FRONT_BACK).getValue(facing) == Direction.NORTH, state + " keeps facing across");
+        }
+        h.succeed();
     }
 
     /** Every motif, the scratches and the portrait load as painting variants and reach the creative tab. */
