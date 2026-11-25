@@ -65,6 +65,11 @@ class DescentEraTest {
             "bronze", "lur", "bull", "headed", "water", "drips", "ink", "panel", "glass", "mosaic", "clay", "plaster",
             "carved", "ochre", "mark", "frozen", "figure");
 
+    @Test void theDripWaitsOutTheIcicleClip() throws IOException {
+        int clip = (int) Math.ceil(seconds(read("sounds/ambient/descent/icicle.ogg")) * 20);
+        assertEquals(clip, DescentDripBlockEntity.CLIP_TICKS, "the drip stays quiet for the icicle clip's length");
+    }
+
     @Test void noDescentTextSaysMore() throws IOException {
         JsonObject lang = JsonParser.parseString(new String(read("lang/en_us.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         int checked = 0;

@@ -211,6 +211,8 @@
   "screen.frozendawn.phase_barometer.none": "None",
   "advancement.frozendawn.root.title": "The Sun Grows Cold",
   "advancement.frozendawn.root.description": "The apocalypse has begun. Earth drifts from its star.",
+  "advancement.frozendawn.to_you_200000_years_ago.title": "To You, 200,000 Years Ago",
+  "advancement.frozendawn.to_you_200000_years_ago.description": "Nothing new under the sun. (Ecclesiastes 1:9)",
   "advancement.frozendawn.phase2.title": "A Dying World",
   "advancement.frozendawn.phase2.description": "Phase 2: Water freezes and vegetation begins to die.",
   "advancement.frozendawn.phase3.title": "The Long Night",

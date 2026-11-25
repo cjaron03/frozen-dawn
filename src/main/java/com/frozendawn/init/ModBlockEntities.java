@@ -197,6 +197,9 @@ public class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.frozendawn.descent.DescentSlotBlockEntity>> DESCENT_SLOT =
             BLOCK_ENTITIES.register("descent_slot", () -> BlockEntityType.Builder.of(
                     com.frozendawn.descent.DescentSlotBlockEntity::new, ModBlocks.DESCENT_SLOT.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.frozendawn.descent.DescentDripBlockEntity>> DESCENT_DRIP =
+            BLOCK_ENTITIES.register("descent_drip", () -> BlockEntityType.Builder.of(
+                    com.frozendawn.descent.DescentDripBlockEntity::new, ModBlocks.DESCENT_DRIP.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OrsaFlagBlockEntity>> ORSA_FLAG =
             BLOCK_ENTITIES.register("orsa_flag",

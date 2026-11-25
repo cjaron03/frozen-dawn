@@ -1081,6 +1081,10 @@ public class ModBlocks {
             "descent_slot", () -> new com.frozendawn.descent.DescentSlotBlock(BlockBehaviour.Properties.of()
                     .mapColor(MapColor.COLOR_GRAY).strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion().noLootTable()
                     .pushReaction(PushReaction.BLOCK)));
+    public static final DeferredBlock<com.frozendawn.descent.DescentDripBlock> DESCENT_DRIP = BLOCKS.register(
+            "descent_drip", () -> new com.frozendawn.descent.DescentDripBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.ICE).strength(0.5F).sound(SoundType.GLASS).noOcclusion().noLootTable()
+                    .pushReaction(PushReaction.DESTROY)));
 
     private static DeferredBlock<com.frozendawn.descent.DescentInstrumentBlock> instrument(String id, com.frozendawn.descent.DescentEra era,
             double[] bounds, SoundType sound, MapColor color) {
