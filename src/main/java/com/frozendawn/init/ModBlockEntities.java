@@ -194,6 +194,10 @@ public class ModBlockEntities {
                             ModBlocks.PHASE_BAROMETER.get()
                     ).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.frozendawn.descent.DescentSlotBlockEntity>> DESCENT_SLOT =
+            BLOCK_ENTITIES.register("descent_slot", () -> BlockEntityType.Builder.of(
+                    com.frozendawn.descent.DescentSlotBlockEntity::new, ModBlocks.DESCENT_SLOT.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<OrsaFlagBlockEntity>> ORSA_FLAG =
             BLOCK_ENTITIES.register("orsa_flag",
                     () -> BlockEntityType.Builder.of(OrsaFlagBlockEntity::new,

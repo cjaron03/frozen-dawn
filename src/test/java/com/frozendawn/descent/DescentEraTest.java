@@ -63,7 +63,7 @@ class DescentEraTest {
     private static final Set<String> PLAIN_WORDS = Set.of("a", "an", "and", "the", "bell", "rings", "small", "lyre",
             "plays", "play", "horn", "sounds", "drum", "whistle", "stone", "bone", "flute", "music", "box", "church", "monastery",
             "bronze", "lur", "bull", "headed", "water", "drips", "ink", "panel", "glass", "mosaic", "clay", "plaster",
-            "carved", "ochre", "mark");
+            "carved", "ochre", "mark", "frozen", "figure");
 
     @Test void noDescentTextSaysMore() throws IOException {
         JsonObject lang = JsonParser.parseString(new String(read("lang/en_us.json"), StandardCharsets.UTF_8)).getAsJsonObject();

@@ -1071,6 +1071,17 @@ public class ModBlocks {
     public static final DeferredBlock<com.frozendawn.descent.DescentMarkBlock> DESCENT_OCHRE_MARK = mark("descent_ochre_mark",
             com.frozendawn.descent.DescentEra.GLACIAL_MAXIMUM, SoundType.STONE, MapColor.STONE);
 
+    // The chambers (CH-44, CH-45): placed by templates and the dev command; nothing drops.
+    public static final DeferredBlock<com.frozendawn.descent.DescentSeatedFigureBlock> DESCENT_SEATED_FIGURE = BLOCKS.register(
+            "descent_seated_figure", () -> new com.frozendawn.descent.DescentSeatedFigureBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.ICE).strength(1.5F, 6.0F).sound(SoundType.GLASS).noOcclusion().noLootTable()
+                    .isViewBlocking((state, level, pos) -> false).isSuffocating((state, level, pos) -> false)
+                    .pushReaction(PushReaction.BLOCK)));
+    public static final DeferredBlock<com.frozendawn.descent.DescentSlotBlock> DESCENT_SLOT = BLOCKS.register(
+            "descent_slot", () -> new com.frozendawn.descent.DescentSlotBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.COLOR_GRAY).strength(1.5F, 6.0F).sound(SoundType.METAL).noOcclusion().noLootTable()
+                    .pushReaction(PushReaction.BLOCK)));
+
     private static DeferredBlock<com.frozendawn.descent.DescentInstrumentBlock> instrument(String id, com.frozendawn.descent.DescentEra era,
             double[] bounds, SoundType sound, MapColor color) {
         return BLOCKS.register(id, () -> new com.frozendawn.descent.DescentInstrumentBlock(era, bounds,

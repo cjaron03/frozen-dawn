@@ -419,6 +419,7 @@ public class ClientEvents {
         event.registerBlockEntityRenderer(ModBlockEntities.VAULT_CRADLE.get(), com.frozendawn.client.renderer.VaultCradleRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.CS1_DOCK.get(), ShepherdDockRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.VAULT_CLOCK.get(), com.frozendawn.client.renderer.VaultClockRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.DESCENT_SLOT.get(), DescentSlotRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.VAULT_FIGHT_CLOCK.get(), com.frozendawn.client.renderer.VaultFightClockRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.VAULT_PLOT.get(), com.frozendawn.client.renderer.VaultPlotRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.VAULT_VITALS.get(), com.frozendawn.client.renderer.VaultVitalsRenderer::new);

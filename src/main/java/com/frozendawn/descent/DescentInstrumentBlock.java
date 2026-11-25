@@ -89,7 +89,7 @@ public class DescentInstrumentBlock extends Block {
     }
 
     /** The north-facing box turned as the blockstate turns the model (y 90 per step, clockwise from above). */
-    private static VoxelShape turned(double[] b, Direction facing) {
+    static VoxelShape turned(double[] b, Direction facing) {
         return switch (facing) {
             case EAST -> Block.box(16 - b[5], b[1], b[0], 16 - b[2], b[4], b[3]);
             case SOUTH -> Block.box(16 - b[3], b[1], 16 - b[5], 16 - b[0], b[4], 16 - b[2]);

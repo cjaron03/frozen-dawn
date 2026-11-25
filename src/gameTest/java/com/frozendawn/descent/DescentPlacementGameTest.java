@@ -98,6 +98,20 @@ public final class DescentPlacementGameTest {
         });
     }
 
+    /** The site's slot shows the line in a world where Maeve has not escaped (the only kind until E11). */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_placement", timeoutTicks = 600)
+    public static void aPlacedSlotShowsTheLine(GameTestHelper h) {
+        withPlacedStack(h, 3, origins -> {
+            DescentLayout.Piece site = DescentLayout.pieces().getFirst();
+            List<DescentSlotBlockEntity> slots = new ArrayList<>();
+            for (BlockPos p : BlockPos.betweenClosed(origins.getFirst(), max(origins.getFirst(), site))) {
+                if (h.getLevel().getBlockEntity(p) instanceof DescentSlotBlockEntity slot) slots.add(slot);
+            }
+            h.assertTrue(slots.size() == 1, "the site holds one slot: " + slots.size());
+            h.assertTrue(!slots.getFirst().isEmpty(), "the slot shows the line");
+        });
+    }
+
     static BlockPos max(BlockPos min, DescentLayout.Piece piece) {
         return min.offset(piece.size()).offset(-1, -1, -1);
     }
