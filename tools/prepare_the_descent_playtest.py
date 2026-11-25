@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
-"""Fresh Descent Pieces Check: the descent's slice 1 pieces laid out as the descent runs.
+"""Fresh descent labs: Descent Pieces Check (slice 1) and Descent Chambers Check (slice 2).
+
+Descent Pieces Check: the descent's slice 1 pieces laid out as the descent runs.
 
 A flat Creative lab. Ten bays run east, each two blocks lower than the last: the 1816 house, the eight cold
 periods from the Maunder Minimum down to the Last Glacial Maximum, then chamber zero. Each era's bay holds its
 motif on the back wall, its mark set into the wall and its instrument on the floor; the house also hangs the
 portrait, and chamber zero holds only the scratches. Chat buttons move between bays and play each clip through
 /fd debug descent play. Difficulty is locked and advancement popups are off. Never overwrites a save.
-Usage (lab client, run-lab/ directory):
-  python3 tools/prepare_the_descent_playtest.py --source <any closed level.dat>
+
+Descent Chambers Check: ordinary Overworld terrain from a fixed seed, Creative. Chat buttons place the whole
+descent at the player's feet (/fd debug descent place) and go to each piece. The world's own pack hides every
+advancement except To You, 200,000 Years Ago, and turns chat announcements on, so the owner sees its toast and
+can check that nothing reaches chat. Difficulty is locked.
+
+Usage (lab client, run-lab/ directory); each save that does not exist yet is prepared, an existing one is left:
+  python3 tools/prepare_the_descent_playtest.py --source <any closed level.dat> [--save pieces|chambers|both]
 """
 import argparse
 import fcntl
@@ -116,6 +124,75 @@ def scripts():
     return result
 
 
+CHAMBERS_TITLE = 'Descent Chambers Check'
+CHAMBERS_NS = 'descent_chambers_check'
+CHAMBERS_PACK = 'descent-chambers-check'
+CHAMBERS_OBJECTIVE = 'descentchambers'
+CHAMBERS_DESTINATION = DESTINATION.parent/CHAMBERS_TITLE
+ROOT = Path(__file__).resolve().parents[1]
+ADVANCEMENT = ROOT/'src/main/resources/data/frozendawn/advancement/to_you_200000_years_ago.json'
+# Top to bottom, as DescentLayout lists them.
+PIECES = ['site', 'house_1816', 'maunder', 'famine', 'late_antique', 'bronze_age', 'four_kiloyear',
+          'eight_kiloyear', 'younger_dryas', 'glacial_maximum', 'crawl', 'chamber_zero']
+
+
+def chamber_scripts():
+    guard = f'execute unless score #built {CHAMBERS_OBJECTIVE} matches 1 run return 0'
+    setup = [f'execute unless score #built {CHAMBERS_OBJECTIVE} matches 0 run return 0',
+             f'scoreboard players set #built {CHAMBERS_OBJECTIVE} 1', 'gamemode creative @s',
+             'gamerule doMobSpawning false', 'gamerule doDaylightCycle false', 'gamerule doWeatherCycle false',
+             'gamerule doFireTick false', 'gamerule keepInventory true', 'gamerule commandBlockOutput false',
+             # Only To You, 200,000 Years Ago is defined here, and it never announces: chat stays empty.
+             'gamerule announceAdvancements true', 'gamerule sendCommandFeedback true',
+             'time set 6000', 'weather clear', 'fd world pause', 'function '+CHAMBERS_NS+':controls', 'return 1']
+    controls = [guard,
+                tell('DESCENT CHAMBERS CHECK: stand where the site should be and place the descent; '
+                     'it goes about 96 blocks down. Walk it from the site to chamber zero.'),
+                tell('[Place the descent here]', '/fd debug descent place', 'gold'),
+                tell('[Night vision on]', '/effect give @s minecraft:night_vision infinite 0 true', 'gray'),
+                tell('[Night vision off]', '/effect clear @s minecraft:night_vision', 'gray')]
+    for piece in PIECES:
+        controls.append(tell(f'[Go to {piece}]', f'/fd debug descent goto {piece}', 'yellow'))
+    controls.append('return 1')
+    return {
+        'load': f'scoreboard objectives add {CHAMBERS_OBJECTIVE} dummy\n'
+                f'execute unless score #built {CHAMBERS_OBJECTIVE} matches 0..1 run scoreboard players set #built {CHAMBERS_OBJECTIVE} 0',
+        'tick': f'execute if score #built {CHAMBERS_OBJECTIVE} matches 0 as @a[limit=1] run function {CHAMBERS_NS}:setup',
+        'setup': '\n'.join(setup),
+        'controls': '\n'.join(controls)}
+
+
+def keep_the_descent_advancement(pack):
+    """The world's filter hides every mod advancement; this world's own pack re-adds the descent's, as a root."""
+    data = json.loads(ADVANCEMENT.read_text())
+    data.pop('parent', None)
+    target = pack/'data/frozendawn/advancement/to_you_200000_years_ago.json'
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(data, indent=2)+'\n')
+
+
+def prepare_chambers_world(source, destination):
+    with (source.parent/'session.lock').open('rb') as lock:
+        fcntl.lockf(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        prepare(source, destination, title=CHAMBERS_TITLE, namespace=CHAMBERS_NS, pack=CHAMBERS_PACK,
+                build_scripts=chamber_scripts, terrain=True)
+    keep_the_descent_advancement(destination/'datapacks'/CHAMBERS_PACK)
+    level = destination/'level.dat'
+    stream = io.BytesIO(gzip.decompress(level.read_bytes()))
+    assert stream.read(1) == b'\x0a'
+    nbt.string(stream)
+    root = nbt.read(stream, 10)
+    root['Data'][1].update({'DifficultyLocked': (1, 1), 'GameType': (3, 1), 'LevelName': (8, destination.name)})
+    level.write_bytes(gzip.compress(b'\x0a'+nbt.utf('')+nbt.write(10, root)))
+    report = destination/'preparation.json'
+    info = json.loads(report.read_text())
+    info.update({'mode': 'Creative', 'phase': 'paused', 'terrain': 'ordinary Overworld, fixed seed',
+                 'advancements': 'only to_you_200000_years_ago, from this world\'s own pack; announcements on',
+                 'fixtures': 'none placed: chat buttons place the descent and go to each piece'})
+    report.write_text(json.dumps(info, indent=2)+'\n')
+    print(destination.resolve())
+
+
 def prepare_world(source, destination):
     with (source.parent/'session.lock').open('rb') as lock:
         fcntl.lockf(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
@@ -139,12 +216,24 @@ def prepare_world(source, destination):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path)
-    parser.add_argument('--destination', type=Path, default=DESTINATION)
+    parser.add_argument('--destination', type=Path, default=DESTINATION, help='the Pieces save')
+    parser.add_argument('--chambers-destination', type=Path, default=CHAMBERS_DESTINATION, help='the Chambers save')
+    parser.add_argument('--save', choices=('pieces', 'chambers', 'both'), default='both')
     parser.add_argument('--pack-only', type=Path)
     args = parser.parse_args()
     if args.pack_only:
-        pack_only(args.pack_only, title=TITLE, namespace=NS, build_scripts=scripts)
+        if args.save == 'chambers':
+            pack_only(args.pack_only, title=CHAMBERS_TITLE, namespace=CHAMBERS_NS, build_scripts=chamber_scripts)
+        else:
+            pack_only(args.pack_only, title=TITLE, namespace=NS, build_scripts=scripts)
     elif args.source:
-        prepare_world(args.source, args.destination)
+        for name, make, destination in (('pieces', prepare_world, args.destination),
+                                        ('chambers', prepare_chambers_world, args.chambers_destination)):
+            if args.save not in (name, 'both'):
+                continue
+            if destination.exists():
+                print(f'Leaving the existing save: {destination}')
+                continue
+            make(args.source, destination)
     else:
         parser.error('Use --source <closed level.dat> [--destination], or --pack-only')
