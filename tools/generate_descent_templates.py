@@ -223,6 +223,12 @@ class Piece:
     # --- output ---------------------------------------------------------------
     def entities(self):
         out = []
+        hung = {}
+        for variant, facing, low, width, height in self.paintings:
+            for tile in self.painting_tiles(facing, low, width, height):
+                if tile in hung:  # two paintings in one block knock each other off their walls
+                    raise ValueError(f'{self.name}: {variant} shares {tile} with {hung[tile]}')
+                hung[tile] = variant
         for variant, facing, low, width, height in self.paintings:
             tiles = self.painting_tiles(facing, low, width, height)
             behind = STEP[TURN[facing]]
@@ -363,7 +369,7 @@ def house_1816():
     walls = lambda x, y, z: mc('stripped_spruce_log[axis=y]') if (x in (0, 10) and z in (0, 6)) else spruce
     p = chamber('house_1816', (9, 5, 4), walls, spruce, mc('spruce_planks'), 'spruce', spruce)
     motif(p, 'house_1816', 4, 2)
-    p.painting('portrait_1816', 'south', (9, 2, 1), 1, 2)
+    p.painting('portrait_1816', 'south', (8, 2, 1), 1, 2)  # clear of the sampler's corner
     eye_mark(p, 'descent_ink_mark')
     # A table with the music box and one candle; a chair drawn up to it.
     p.set(8, 1, 2, mc('spruce_slab[type=top,waterlogged=false]'))
@@ -486,9 +492,10 @@ def glacial_maximum():
 
 
 def crawl():
-    # One block wide, a straight scramble twelve blocks down and twelve along, on bare rock.
+    # One block wide, a straight scramble twelve blocks down and twelve along, on bare rock. The box runs one
+    # column past the exit, so the headroom of chamber zero's first step stays inside the stack.
     H = 12
-    X, Y, Z = H+4, H, 3
+    X, Y, Z = H+5, H, 3
     stone = rock('crawl')
     p = Piece('crawl', (X, Y, Z), stone)
     p.arrive((2, Y-1, 1), 'east', stone, floor_y=-3)  # passes straight through: no floor to land on

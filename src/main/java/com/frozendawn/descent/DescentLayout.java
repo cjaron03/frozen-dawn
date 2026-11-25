@@ -35,7 +35,7 @@ public final class DescentLayout {
             piece("eight_kiloyear", new Vec3i(11, 6, 9), new BlockPos(2, 5, 1), new BlockPos(6, 0, 7)),
             piece("younger_dryas", new Vec3i(14, 10, 7), new BlockPos(11, 9, 5), new BlockPos(4, 0, 1)),
             piece("glacial_maximum", new Vec3i(12, 7, 10), new BlockPos(2, 6, 1), new BlockPos(7, 0, 8)),
-            piece("crawl", new Vec3i(16, 12, 3), new BlockPos(13, 11, 1), new BlockPos(1, 0, 1)),
+            piece("crawl", new Vec3i(17, 12, 3), new BlockPos(14, 11, 1), new BlockPos(2, 0, 1)),
             piece("chamber_zero", new Vec3i(13, 11, 9), new BlockPos(10, 10, 7), new BlockPos(6, 5, 4)));
 
     private DescentLayout() {

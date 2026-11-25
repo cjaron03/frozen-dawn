@@ -31,7 +31,7 @@ public final class DescentPlacementGameTest {
         GameTestReporting.installReporter(level);
     }
 
-    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_placement", timeoutTicks = 600)
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_placement", timeoutTicks = 4000)
     public static void eachChamberHoldsItsOwnEra(GameTestHelper h) {
         withPlacedStack(h, 0, origins -> {
             List<DescentLayout.Piece> pieces = DescentLayout.pieces();
@@ -65,7 +65,7 @@ public final class DescentPlacementGameTest {
         });
     }
 
-    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_placement", timeoutTicks = 600)
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_placement", timeoutTicks = 4000)
     public static void theRouteIsOpen(GameTestHelper h) {
         withPlacedStack(h, 1, origins -> {
             List<DescentLayout.Piece> pieces = DescentLayout.pieces();
@@ -80,7 +80,7 @@ public final class DescentPlacementGameTest {
         });
     }
 
-    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_placement", timeoutTicks = 600)
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_placement", timeoutTicks = 4000)
     public static void noInstrumentStartsPlaying(GameTestHelper h) {
         withPlacedStack(h, 2, origins -> {
             List<DescentLayout.Piece> pieces = DescentLayout.pieces();
@@ -99,7 +99,7 @@ public final class DescentPlacementGameTest {
     }
 
     /** The site's slot shows the line in a world where Maeve has not escaped (the only kind until E11). */
-    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_placement", timeoutTicks = 600)
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_placement", timeoutTicks = 4000)
     public static void aPlacedSlotShowsTheLine(GameTestHelper h) {
         withPlacedStack(h, 3, origins -> {
             DescentLayout.Piece site = DescentLayout.pieces().getFirst();
@@ -110,6 +110,56 @@ public final class DescentPlacementGameTest {
             h.assertTrue(slots.size() == 1, "the site holds one slot: " + slots.size());
             h.assertTrue(!slots.getFirst().isEmpty(), "the slot shows the line");
         });
+    }
+
+    /** Paintings re-check their wall and their neighbours every 100 ticks: every one must still hang after that. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_placement", timeoutTicks = 4000)
+    public static void everyPaintingStaysHung(GameTestHelper h) {
+        withPlacedStack(h, 4, 120, origins -> {
+            List<DescentLayout.Piece> pieces = DescentLayout.pieces();
+            int expected = 0;
+            int hanging = 0;
+            for (int i = 0; i < pieces.size(); i++) {
+                DescentLayout.Piece piece = pieces.get(i);
+                expected += piece.era().isPresent() ? 1 : 0;
+                hanging += paintingsIn(h, origins.get(i), piece).size();
+            }
+            expected += 2;  // the 1816 portrait and chamber zero's scratches
+            h.assertTrue(hanging == expected, "paintings still hung after their wall checks: " + hanging + " of " + expected);
+        });
+    }
+
+    /** No air in the stack opens onto unplaced terrain: every open face of a piece meets another piece. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_placement", timeoutTicks = 4000)
+    public static void theStackIsSealed(GameTestHelper h) {
+        withPlacedStack(h, 5, 0, origins -> {
+            List<DescentLayout.Piece> pieces = DescentLayout.pieces();
+            List<String> open = new ArrayList<>();
+            for (int i = 0; i < pieces.size(); i++) {
+                BlockPos min = origins.get(i);
+                BlockPos max = max(min, pieces.get(i));
+                for (BlockPos p : BlockPos.betweenClosed(min, max)) {
+                    if (!h.getLevel().getBlockState(p).isAir()) continue;
+                    for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) {
+                        BlockPos out = p.relative(d);
+                        if (inside(out, min, max) || inAnyPiece(out, origins, pieces)) continue;
+                        if (i == 0 && d == net.minecraft.core.Direction.UP) continue;
+                        open.add(pieces.get(i).id() + " " + p.subtract(min).toShortString() + " " + d);
+                    }
+                }
+            }
+            h.assertTrue(open.isEmpty(), "air open to the world: " + open);
+        });
+    }
+
+    private static boolean inside(BlockPos p, BlockPos min, BlockPos max) {
+        return p.getX() >= min.getX() && p.getY() >= min.getY() && p.getZ() >= min.getZ()
+                && p.getX() <= max.getX() && p.getY() <= max.getY() && p.getZ() <= max.getZ();
+    }
+
+    private static boolean inAnyPiece(BlockPos p, List<BlockPos> origins, List<DescentLayout.Piece> pieces) {
+        for (int i = 0; i < pieces.size(); i++) if (inside(p, origins.get(i), max(origins.get(i), pieces.get(i)))) return true;
+        return false;
     }
 
     static BlockPos max(BlockPos min, DescentLayout.Piece piece) {
@@ -127,21 +177,30 @@ public final class DescentPlacementGameTest {
      * are loaded, runs {@code check}, then clears it.
      */
     static void withPlacedStack(GameTestHelper h, int slot, Consumer<List<BlockPos>> check) {
+        withPlacedStack(h, slot, 0, check);
+    }
+
+    /** As above, running {@code check} {@code settle} ticks after placing. */
+    static void withPlacedStack(GameTestHelper h, int slot, int settle, Consumer<List<BlockPos>> check) {
         ServerLevel level = h.getLevel();
         BlockPos origin = h.absolutePos(BlockPos.ZERO);
         BlockPos top = new BlockPos(origin.getX() + 2048 + 96 * slot, 230, origin.getZ() - 1024);
         List<BlockPos> origins = DescentLayout.origins(top);
         Set<ChunkPos> chunks = chunks(origins);
-        for (ChunkPos c : chunks) level.setChunkForced(c.x, c.z, true);
+        for (ChunkPos c : chunks) {
+            level.setChunkForced(c.x, c.z, true);
+            level.getChunk(c.x, c.z);  // generated now: a sprinted server's ticks outrun the generator's threads
+        }
         h.startSequence()
                 .thenWaitUntil(() -> {
                     for (ChunkPos c : chunks) {
                         h.assertTrue(level.hasChunk(c.x, c.z) && level.areEntitiesLoaded(c.toLong()), "waiting for chunk " + c);
                     }
                 })
+                .thenExecute(() -> h.assertTrue(DescentPlacer.place(level, top).equals(origins), "placed where the layout says"))
+                .thenIdle(settle)
                 .thenExecute(() -> {
                     try {
-                        h.assertTrue(DescentPlacer.place(level, top).equals(origins), "placed where the layout says");
                         check.accept(origins);
                     } finally {
                         clear(level, origins);
