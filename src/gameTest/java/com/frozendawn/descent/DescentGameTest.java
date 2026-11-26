@@ -131,6 +131,19 @@ public final class DescentGameTest {
         h.succeed();
     }
 
+    /** A slot saved empty in a world where Maeve has not escaped shows the line again at its next check. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent", timeoutTicks = 260)
+    public static void aStaleSlotShowsTheLineAgain(GameTestHelper h) {
+        h.setBlock(AT.north(), Blocks.STONE);
+        h.setBlock(AT, ModBlocks.DESCENT_SLOT.get());
+        var slot = (DescentSlotBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(AT));
+        var saved = new net.minecraft.nbt.CompoundTag();
+        saved.putBoolean("empty", true);
+        slot.loadWithComponents(saved, h.getLevel().registryAccess());
+        h.assertTrue(slot.isEmpty(), "loaded empty");
+        h.succeedWhen(() -> h.assertTrue(!slot.isEmpty(), "the slot's check brings the line back"));
+    }
+
     /** Every motif, the scratches and the portrait load as painting variants and reach the creative tab. */
     @GameTest(template = GameTestTemplates.EMPTY, batch = "descent", timeoutTicks = 20)
     public static void everyDescentPaintingLoads(GameTestHelper h) {

@@ -166,6 +166,7 @@ def keep_the_descent_advancement(pack):
     """The world's filter hides every mod advancement; this world's own pack re-adds the descent's, as a root."""
     data = json.loads(ADVANCEMENT.read_text())
     data.pop('parent', None)
+    data['display']['background'] = 'minecraft:textures/block/blue_ice.png'  # a root's tab needs one, as the mod's root has
     target = pack/'data/frozendawn/advancement/to_you_200000_years_ago.json'
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(data, indent=2)+'\n')

@@ -6,6 +6,7 @@ import com.frozendawn.gametest.GameTestReporting;
 import com.frozendawn.gametest.GameTestTemplates;
 import com.frozendawn.init.ModBlocks;
 import com.frozendawn.init.ModSounds;
+import com.frozendawn.data.ReturnedHearthSavedData;
 import com.frozendawn.lore.PayoffState;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.AfterBatch;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -47,9 +49,25 @@ public final class DescentDripGameTest {
         GameTestReporting.installReporter(level);
     }
 
+    private static boolean firedBefore, turnedBefore, eligibleBefore, erasedBefore;
+
     @BeforeBatch(batch = "descent_drip_death")
     public static void reportDeath(ServerLevel level) {
         GameTestReporting.installReporter(level);
+        var server = level.getServer();
+        firedBefore = PayoffState.fired(server);
+        turnedBefore = PayoffState.terminusTurned(server);
+        eligibleBefore = PayoffState.eligible(server);
+        erasedBefore = ReturnedHearthSavedData.get(server).maeveErased();
+    }
+
+    @AfterBatch(batch = "descent_drip_death")
+    public static void restoreDeath(ServerLevel level) {
+        var server = level.getServer();
+        PayoffState.setForTest(server, firedBefore);
+        PayoffState.setTerminusTurnedForTest(server, turnedBefore);
+        PayoffState.setEligibleForTest(server, eligibleBefore);
+        ReturnedHearthSavedData.get(server).setMaeveErasedForDebug(erasedBefore, server.overworld().getGameTime());
     }
 
     @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_drip_listen", timeoutTicks = 40)
@@ -82,18 +100,16 @@ public final class DescentDripGameTest {
         h.succeed();
     }
 
+    /** The CH-18 death fires the payoff, far from any drip, and grants nothing of the descent's. */
     @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_drip_death", timeoutTicks = 40)
     public static void theDeathNeverGrantsIt(GameTestHelper h) {
         var server = h.getLevel().getServer();
-        PayoffState.setForTest(server, true);
-        try {
-            ServerPlayer player = player(h, 0, GameType.SURVIVAL);
-            player.kill();
-            h.assertTrue(player.isDeadOrDying(), "the player died");
-            h.assertTrue(!earned(player), "the CH-18 death does not grant the descent's advancement");
-        } finally {
-            PayoffState.setForTest(server, false);
-        }
+        PayoffState.setForTest(server, false);
+        ReturnedHearthSavedData.get(server).setMaeveErasedForDebug(true, server.overworld().getGameTime());
+        ServerPlayer player = player(h, 0, GameType.SURVIVAL);
+        player.hurt(player.level().damageSources().genericKill(), Float.MAX_VALUE);
+        h.assertTrue(PayoffState.fired(server), "the death fired the payoff");
+        h.assertTrue(!earned(player), "the CH-18 death does not grant the descent's advancement");
         h.succeed();
     }
 
