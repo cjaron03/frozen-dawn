@@ -144,7 +144,7 @@ def chamber_scripts():
              'gamerule doFireTick false', 'gamerule keepInventory true', 'gamerule commandBlockOutput false',
              # Only To You, 200,000 Years Ago is defined here, and it never announces: chat stays empty.
              'gamerule announceAdvancements true', 'gamerule sendCommandFeedback true',
-             'time set 6000', 'weather clear', 'fd world pause', 'function '+CHAMBERS_NS+':controls', 'return 1']
+             'time set 6000', 'weather clear', 'fd world pause', f'function {CHAMBERS_NS}:greet', 'return 1']
     controls = [guard,
                 tell('DESCENT CHAMBERS CHECK: stand where the site should be and place the descent; '
                      'it goes about 96 blocks down. Walk it from the site to chamber zero.'),
@@ -156,8 +156,12 @@ def chamber_scripts():
     controls.append('return 1')
     return {
         'load': f'scoreboard objectives add {CHAMBERS_OBJECTIVE} dummy\n'
+                f'scoreboard players set #greet {CHAMBERS_OBJECTIVE} 1\n'
                 f'execute unless score #built {CHAMBERS_OBJECTIVE} matches 0..1 run scoreboard players set #built {CHAMBERS_OBJECTIVE} 0',
-        'tick': f'execute if score #built {CHAMBERS_OBJECTIVE} matches 0 as @a[limit=1] run function {CHAMBERS_NS}:setup',
+        # Each launch (and /reload) shows the buttons again, not only the world's first.
+        'tick': f'execute if score #built {CHAMBERS_OBJECTIVE} matches 0 as @a[limit=1] run function {CHAMBERS_NS}:setup\n'
+                f'execute if score #greet {CHAMBERS_OBJECTIVE} matches 1 as @a[limit=1] run function {CHAMBERS_NS}:greet',
+        'greet': f'scoreboard players set #greet {CHAMBERS_OBJECTIVE} 0\nfunction {CHAMBERS_NS}:controls',
         'setup': '\n'.join(setup),
         'controls': '\n'.join(controls)}
 
