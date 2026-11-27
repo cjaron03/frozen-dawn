@@ -20,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Chamber zero's drip: a pointed icicle hanging from the ceiling. It drops nothing and has no item; only
- * {@code /fd debug descent place} puts one in a world.
+ * {@code /fd descent place} puts one in a world.
  */
 public final class DescentDripBlock extends BaseEntityBlock {
     public static final MapCodec<DescentDripBlock> CODEC = simpleCodec(DescentDripBlock::new);

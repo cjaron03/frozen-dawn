@@ -163,7 +163,7 @@ final class FrozenDawnDebugCommand {
             throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         var placed = com.frozendawn.descent.DescentPlacer.last();
         if (placed == null) {
-            source.sendFailure(Component.literal("No descent placed this session: use /fd debug descent place"));
+            source.sendFailure(Component.literal("No descent placed this session: use /fd descent place"));
             return 0;
         }
         var level = source.getServer().getLevel(placed.dimension());

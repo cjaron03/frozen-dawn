@@ -7,10 +7,10 @@ A flat Creative lab. Ten bays run east, each two blocks lower than the last: the
 periods from the Maunder Minimum down to the Last Glacial Maximum, then chamber zero. Each era's bay holds its
 motif on the back wall, its mark set into the wall and its instrument on the floor; the house also hangs the
 portrait, and chamber zero holds only the scratches. Chat buttons move between bays and play each clip through
-/fd debug descent play. Difficulty is locked and advancement popups are off. Never overwrites a save.
+/fd descent play. Difficulty is locked and advancement popups are off. Never overwrites a save.
 
 Descent Chambers Check: ordinary Overworld terrain from a fixed seed, Creative. Chat buttons place the whole
-descent at the player's feet (/fd debug descent place) and go to each piece. The world's own pack hides every
+descent at the player's feet (/fd descent place) and go to each piece. The world's own pack hides every
 advancement except To You, 200,000 Years Ago, and turns chat announcements on, so the owner sees its toast and
 can check that nothing reaches chat. Difficulty is locked.
 
@@ -109,7 +109,7 @@ def scripts():
         controls.append(tell(f'[{label}]', f'/function {NS}:bay_{name}', 'yellow'))
         clip = 'icicle' if i == LAST else BAYS[i][1]
         result[f'bay_{name}'] = '\n'.join([GUARD, f'tp @s {x0+6.5} {f+1} {WALL_Z+8.5} 180 10',
-                                           tell(f'[Play the {clip} clip here]', f'/fd debug descent play {clip}', 'gold'),
+                                           tell(f'[Play the {clip} clip here]', f'/fd descent play {clip}', 'gold'),
                                            tell('[Bays]', f'/function {NS}:controls', 'gray'), 'return 1'])
     controls.append('return 1')
     result.update({
@@ -148,11 +148,11 @@ def chamber_scripts():
     controls = [guard,
                 tell('DESCENT CHAMBERS CHECK: stand where the site should be and place the descent; '
                      'it goes about 96 blocks down. Walk it from the site to chamber zero.'),
-                tell('[Place the descent here]', '/fd debug descent place', 'gold'),
+                tell('[Place the descent here]', '/fd descent place', 'gold'),
                 tell('[Night vision on]', '/effect give @s minecraft:night_vision infinite 0 true', 'gray'),
                 tell('[Night vision off]', '/effect clear @s minecraft:night_vision', 'gray')]
     for piece in PIECES:
-        controls.append(tell(f'[Go to {piece}]', f'/fd debug descent goto {piece}', 'yellow'))
+        controls.append(tell(f'[Go to {piece}]', f'/fd descent goto {piece}', 'yellow'))
     controls.append('return 1')
     return {
         'load': f'scoreboard objectives add {CHAMBERS_OBJECTIVE} dummy\n'

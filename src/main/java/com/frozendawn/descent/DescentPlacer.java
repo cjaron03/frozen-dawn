@@ -22,7 +22,7 @@ import org.jetbrains.annotations.Nullable;
  * first, so a second placement does not double the paintings. Development use only until slice 3.
  */
 public final class DescentPlacer {
-    /** The last stack placed this session, for {@code /fd debug descent goto}. */
+    /** The last stack placed this session, for {@code /fd descent goto}. */
     private static @Nullable Placed last;
 
     public record Placed(ResourceKey<Level> dimension, List<BlockPos> origins) {
