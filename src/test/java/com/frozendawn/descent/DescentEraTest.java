@@ -32,17 +32,19 @@ class DescentEraTest {
         JsonObject sounds = JsonParser.parseString(new String(read("sounds.json"), StandardCharsets.UTF_8)).getAsJsonObject();
         Set<String> files = new HashSet<>();
         for (DescentEra era : DescentEra.values()) {
-            String file = quietSound(sounds, era.soundId(), "block", "block/descent/");
+            String file = quietSound(sounds, era.soundId(), "block", "block/descent/", 0.6);
             assertTrue(files.add(file), era + " shares " + file);
             byte[] ogg = read("sounds/" + file + ".ogg");
             int clip = (int) Math.ceil(seconds(ogg) * 20);
             assertEquals(clip, era.clipTicks(), era + " clip length in ticks");
         }
-        quietSound(sounds, "ambient.descent.icicle", "ambient", "ambient/descent/");
+        // Chamber zero's drip plays at full volume (owner, 2026-12-11).
+        quietSound(sounds, "ambient.descent.icicle", "ambient", "ambient/descent/", 1.0);
     }
 
-    /** The event's single sound: category, volume 0.6, heard to 8 blocks, not streamed, mono. Returns its file path. */
-    private static String quietSound(JsonObject sounds, String event, String category, String folder) throws IOException {
+    /** The event's single sound: category, volume, heard to 8 blocks, not streamed, mono. Returns its file path. */
+    private static String quietSound(JsonObject sounds, String event, String category, String folder, double volume)
+            throws IOException {
         JsonObject entry = sounds.getAsJsonObject(event);
         assertNotNull(entry, "missing event " + event);
         assertEquals(category, entry.get("category").getAsString(), event);
@@ -53,7 +55,7 @@ class DescentEraTest {
         String name = sound.get("name").getAsString();
         assertTrue(name.startsWith("frozendawn:" + folder), event + " -> " + name);
         assertEquals(8, sound.get("attenuation_distance").getAsInt(), event);
-        assertEquals(0.6, sound.get("volume").getAsDouble(), 1e-9, event);
+        assertEquals(volume, sound.get("volume").getAsDouble(), 1e-9, event);
         assertFalse(sound.has("stream") && sound.get("stream").getAsBoolean(), event + " must not stream");
         String file = name.substring(name.indexOf(':') + 1);
         assertEquals(1, channels(read("sounds/" + file + ".ogg")), file + " must be mono");

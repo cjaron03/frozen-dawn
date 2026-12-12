@@ -26,4 +26,4 @@ so no clip peaks above -6 dB (the balance between clips is unchanged), mono 44.1
 | `8_iceage_boneflute.mp3` | `block/descent/glacial_maximum.ogg` | `block.descent.glacial_maximum` |
 | `0_chamberzero_icicle.mp3` | `ambient/descent/icicle.ogg` | `ambient.descent.icicle` |
 
-Every event plays at volume 0.6 and is heard to 8 blocks, not streamed.
+Every event plays at volume 0.6 and is heard to 8 blocks, not streamed, except the icicle at 1.0 (owner, 2026-11-27).

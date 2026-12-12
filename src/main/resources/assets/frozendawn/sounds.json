@@ -5483,7 +5483,7 @@
     "sounds": [
       {
         "name": "frozendawn:ambient/descent/icicle",
-        "volume": 0.6,
+        "volume": 1.0,
         "attenuation_distance": 8
       }
     ]
