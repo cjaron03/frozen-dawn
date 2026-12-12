@@ -77,3 +77,14 @@ The pass, 2026-11-27 to 2026-12-11. The owner's first account: "i like it, but i
 - Chamber zero's drip plays at volume 1.0, up from 0.6, the most a sound event allows; the clip is unchanged. The owner heard it: "Loud enough".
 
 Owner's verdict on the replay: "nice". Pass complete.
+
+A second Opus review, of the changes since the first (c46f259a..096de30e), found nothing Important. It walked the crawl's cells: the hold starts two cells before the passage, holds through each drop, and lets go over chamber zero's stair, where the player stands. Fixed from its minors:
+- Pickaxes dug the crawl floor at bare-hand speed, which gave it away: it is in `mineable/pickaxe` now (`theCrawlFloorDigsLikeStone`, red first).
+- `theCrawlMakesAPlayerCrawl` now also checks the floor of every cell leading into the passage, so a crawl without its mouth floor fails.
+
+Deferred minors:
+- `DescentCrawl` clears any forced crawl pose off the floor, including one another mod set, and sets the pose every tick.
+- It also holds a sleeping or riding player on the floor prone; a bed fits on the mouth.
+- Its GameTest checks the forced pose, not the pose after a real tick.
+
+Not checked by a human: walking the crawl in Survival. The pass ran in the Creative lab save.

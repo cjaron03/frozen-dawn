@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -81,7 +82,10 @@ public final class DescentPlacementGameTest {
         });
     }
 
-    /** The crawl has a stretch only a crawling player fits, and its floor puts a player on their belly there. */
+    /**
+     * The crawl has a stretch only a crawling player fits, and its floor puts a player on their belly there and in
+     * every cell that leads into it: the mouth, where a standing player would otherwise stop, and the drops.
+     */
     @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_placement", timeoutTicks = 4000)
     public static void theCrawlMakesAPlayerCrawl(GameTestHelper h) {
         withPlacedStack(h, 6, origins -> {
@@ -94,6 +98,15 @@ public final class DescentPlacementGameTest {
                 low++;
                 h.assertTrue(level.getBlockState(p.below()).is(ModBlocks.DESCENT_CRAWL_FLOOR.get()),
                         "a block-high cell at " + p + " stands on " + level.getBlockState(p.below()));
+                for (Direction side : Direction.Plane.HORIZONTAL) {
+                    BlockPos next = p.relative(side);
+                    if (!level.getBlockState(next).isAir()) continue;
+                    // The first floor within the one-block drop the hold reaches through; none is a drop out of the crawl.
+                    BlockPos under = level.getBlockState(next.below()).isAir() ? next.below(2) : next.below();
+                    BlockState floor = level.getBlockState(under);
+                    h.assertTrue(floor.isAir() || floor.is(ModBlocks.DESCENT_CRAWL_FLOOR.get()),
+                            "the way into the block-high cell at " + p + " stands on " + floor + " at " + under);
+                }
             }
             h.assertTrue(low >= 6, "the crawl has " + low + " block-high cells");
         });
