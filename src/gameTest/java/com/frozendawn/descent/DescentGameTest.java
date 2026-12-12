@@ -14,6 +14,8 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Mirror;
@@ -32,6 +34,25 @@ public final class DescentGameTest {
     @BeforeBatch(batch = "descent")
     public static void report(ServerLevel level) {
         GameTestReporting.installReporter(level);
+    }
+
+    /** The crawl's floor holds a player on their belly, and through a one-block drop onto it; off it they may stand. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent", timeoutTicks = 20)
+    public static void theCrawlFloorHoldsAPlayerOnTheirBelly(GameTestHelper h) {
+        h.setBlock(AT, ModBlocks.DESCENT_CRAWL_FLOOR.get());
+        h.setBlock(AT.east(2), Blocks.STONE);
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        h.assertTrue(crawlsAt(h, player, AT.above()) == Pose.SWIMMING, "on the crawl floor");
+        h.assertTrue(crawlsAt(h, player, AT.above(2)) == Pose.SWIMMING, "dropping a block onto it");
+        h.assertTrue(crawlsAt(h, player, AT.east(2).above()) == null, "on plain stone the crawl lets go");
+        h.assertTrue(crawlsAt(h, h.makeMockPlayer(GameType.SPECTATOR), AT.above()) == null, "a spectator never crawls");
+        h.succeed();
+    }
+
+    private static Pose crawlsAt(GameTestHelper h, Player player, BlockPos feet) {
+        player.setPos(h.absolutePos(feet).getBottomCenter());
+        DescentCrawl.update(player);
+        return player.getForcedPose();
     }
 
     /** Spamming an instrument never stacks the melody: one clip until the clip has run out. */

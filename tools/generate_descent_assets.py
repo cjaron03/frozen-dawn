@@ -581,6 +581,8 @@ def write_chamber_blocks(a):
     write_json(states / "descent_slot.json", {"variants": {
         f"facing={f}": variant(f"{MOD}:block/descent/slot", y) for f, y in turns}})
     write_json(states / "descent_drip.json", {"variants": {"": {"model": f"{MOD}:block/descent/drip"}}})
+    # The crawl's floor looks like plain stone.
+    write_json(states / "descent_crawl_floor.json", {"variants": {"": {"model": "minecraft:block/stone"}}})
     write_json(items / "descent_seated_figure.json", figure["item"])
     write_json(items / "descent_slot.json", {"parent": f"{MOD}:block/descent/slot"})
 

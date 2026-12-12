@@ -3,6 +3,7 @@ package com.frozendawn.descent;
 import com.frozendawn.FrozenDawn;
 import com.frozendawn.gametest.GameTestReporting;
 import com.frozendawn.gametest.GameTestTemplates;
+import com.frozendawn.init.ModBlocks;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -77,6 +78,24 @@ public final class DescentPlacementGameTest {
                             + " to " + pieces.get(i + 1).id() + " is blocked at " + p + " by " + h.getLevel().getBlockState(p));
                 }
             }
+        });
+    }
+
+    /** The crawl has a stretch only a crawling player fits, and its floor puts a player on their belly there. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_placement", timeoutTicks = 4000)
+    public static void theCrawlMakesAPlayerCrawl(GameTestHelper h) {
+        withPlacedStack(h, 6, origins -> {
+            int i = DescentLayout.pieces().indexOf(DescentLayout.piece("crawl").orElseThrow());
+            int low = 0;
+            for (BlockPos p : BlockPos.betweenClosed(origins.get(i), max(origins.get(i), DescentLayout.pieces().get(i)))) {
+                var level = h.getLevel();
+                if (!level.getBlockState(p).isAir() || level.getBlockState(p.above()).isAir()
+                        || level.getBlockState(p.below()).isAir()) continue;
+                low++;
+                h.assertTrue(level.getBlockState(p.below()).is(ModBlocks.DESCENT_CRAWL_FLOOR.get()),
+                        "a block-high cell at " + p + " stands on " + level.getBlockState(p.below()));
+            }
+            h.assertTrue(low >= 6, "the crawl has " + low + " block-high cells");
         });
     }
 

@@ -492,14 +492,31 @@ def glacial_maximum():
 
 
 def crawl():
-    # One block wide, a straight scramble twelve blocks down and twelve along, on bare rock. The box runs one
-    # column past the exit, so the headroom of chamber zero's first step stays inside the stack.
-    H = 12
-    X, Y, Z = H+5, H, 3
+    # The glacial chamber's stair comes down to a mouth; from there a belly crawl one block high and one wide, with a
+    # one-block drop every third block, runs on to chamber zero's stair (owner, 2026-12-11). Its floor holds a
+    # player on their belly (DescentCrawl). The box runs two columns past the exit, so the headroom of chamber
+    # zero's first steps stays inside the stack.
+    X, Y, Z = 26, 12, 3
     stone = rock('crawl')
+    floor = fd('descent_crawl_floor')
     p = Piece('crawl', (X, Y, Z), stone)
-    p.arrive((2, Y-1, 1), 'east', stone, floor_y=-3)  # passes straight through: no floor to land on
-    p.exit = (2+H, 0, 1)
+    p.arrive((2, Y-1, 1), 'east', stone, floor_y=3)  # lands with feet at (9, 4)
+    cells = [(10, 4), (10, 5), (10, 6), (11, 4), (11, 5)]  # the mouth: the last block a player stands in
+    y = 4
+    for x in range(12, 23):
+        cells.append((x, y))
+        if (x-11) % 3 == 0:  # the drop
+            y -= 1
+            cells.append((x, y))
+    for x, cy in cells:
+        p.set(x, cy, 1, AIR)
+    for x, cy in cells:
+        if p.get(x, cy-1, 1) != AIR:
+            p.set(x, cy-1, 1, floor)
+            p.route.append((x, cy, 1))
+    for x, cy in ((23, 0), (23, 1), (24, 0)):  # out over chamber zero's stair
+        p.set(x, cy, 1, AIR)
+    p.exit = (23, 0, 1)
     return p.turn()
 
 
