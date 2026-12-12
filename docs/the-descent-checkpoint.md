@@ -88,3 +88,7 @@ Deferred minors:
 - Its GameTest checks the forced pose, not the pose after a real tick.
 
 Not checked by a human: walking the crawl in Survival. The pass ran in the Creative lab save.
+
+Gates on a5edc232, the final code: `architectVerify` ran 1446 tests and `architectMonkey` 1946, both passing. Only this checkpoint changes after it.
+
+Status 2026-12-11: done and committed locally, not pushed, no PR. Next, at the owner's word: push the branch and open a PR into `feat/maeve-director`; after the owner approves the merge, post both gate statuses on the head commit.
