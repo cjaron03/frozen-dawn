@@ -13,7 +13,7 @@
 
 **Spec:** [payoff-roadmap.md](payoff-roadmap.md), branch 9; [the-descent-plan.md](the-descent-plan.md), slice 4. Notion: the payoff branch spec, section 6f, "At the Heart". Canon: CH-42, with CH-14, CH-28, CH-32 and CH-45. The canon's design truth stays on Notion; this plan only says what is built.
 
-**Status:** drafted 2026-12-12, for the owner's review. Nothing is built.
+**Status:** approved by the owner as written, 2026-12-12, Rulings 1 to 6 included. Task 0's mockup may still change the outline and drop Ruling 4. Nothing is built.
 
 **Branch:** `feat/the-descent-echo` in `/Volumes/SSD/Work/frozen-dawn-the-descent-echo`, cut from `feat/maeve-director` once this plan has merged. The build session starts in that worktree and works there. PR into `feat/maeve-director`. The branch review runs on Opus, because the branch merges into a long-lived branch.
 
