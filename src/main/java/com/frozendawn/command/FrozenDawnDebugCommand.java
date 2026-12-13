@@ -167,7 +167,7 @@ final class FrozenDawnDebugCommand {
         int x = (box.minX() + box.maxX()) / 2, z = (box.minZ() + box.maxZ()) / 2;
         source.sendSuccess(() -> Component.literal("Descent candidate " + state.progress().index() + " centred at "
                 + x + ", " + z + ": " + state.progress().fresh().size() + " of " + footprint + " footprint chunks fresh ")
-                .append(goButton("[Go to the candidate]", "/spreadplayers " + x + " " + z + " 0 1 false @s")), false);
+                .append(goButton("[Go to the candidate]", "/spreadplayers " + x + " " + z + " 0 16 false @s")), false);
         return 1;
     }
 
