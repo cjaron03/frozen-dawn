@@ -152,7 +152,9 @@ final class FrozenDawnDebugCommand {
         var level = source.getServer().overworld();
         var state = com.frozendawn.data.DescentSiteState.get(source.getServer());
         if (state.built()) {
-            source.sendSuccess(() -> Component.literal("Descent built: hatch at " + state.hatch().toShortString()), false);
+            var hatch = state.hatch();
+            source.sendSuccess(() -> Component.literal("Descent built: hatch at " + hatch.toShortString() + " ")
+                    .append(goButton("[Go to the hatch]", "/tp @s " + hatch.getX() + " " + (hatch.getY() + 1) + " " + hatch.getZ())), false);
             return 1;
         }
         var top = com.frozendawn.descent.DescentSitePlacement.candidate(level, state);
@@ -162,10 +164,16 @@ final class FrozenDawnDebugCommand {
         }
         var box = com.frozendawn.descent.DescentLayout.box(top);
         int footprint = com.frozendawn.descent.DescentSitePlan.footprint(top).size();
+        int x = (box.minX() + box.maxX()) / 2, z = (box.minZ() + box.maxZ()) / 2;
         source.sendSuccess(() -> Component.literal("Descent candidate " + state.progress().index() + " centred at "
-                + (box.minX() + box.maxX()) / 2 + ", " + (box.minZ() + box.maxZ()) / 2 + ": " + state.progress().fresh().size()
-                + " of " + footprint + " footprint chunks fresh"), false);
+                + x + ", " + z + ": " + state.progress().fresh().size() + " of " + footprint + " footprint chunks fresh ")
+                .append(goButton("[Go to the candidate]", "/spreadplayers " + x + " " + z + " 0 1 false @s")), false);
         return 1;
+    }
+
+    private static Component goButton(String label, String command) {
+        return Component.literal(label).withStyle(style -> style.withColor(net.minecraft.ChatFormatting.YELLOW)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, command)));
     }
 
     /** Builds the world's descent with its hatch at the caller's column, skipping the checks. */
