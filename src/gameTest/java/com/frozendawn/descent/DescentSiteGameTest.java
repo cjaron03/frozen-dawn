@@ -173,6 +173,49 @@ public final class DescentSiteGameTest {
         h.succeed();
     }
 
+    /** The review (2026-12-12): fresh ground a player has since lived on, or stands in, is not built over. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_site", timeoutTicks = 4000)
+    public static void aLivedInCandidateMovesOn(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        BlockPos top = topAt(h, 4);
+        DescentSiteState state = new DescentSiteState();
+        BoundingBox ground = groundOver(top);
+        Set<ChunkPos> chunks = DescentSitePlan.footprint(top);
+        for (ChunkPos c : chunks) {
+            level.setChunkForced(c.x, c.z, true);
+            level.getChunk(c.x, c.z);
+        }
+        h.startSequence()
+                .thenWaitUntil(() -> {
+                    for (ChunkPos c : chunks) h.assertTrue(level.hasChunk(c.x, c.z), "waiting for " + c);
+                })
+                .thenExecute(() -> {
+                    var lived = level.getChunk(chunks.iterator().next().x, chunks.iterator().next().z);
+                    try {
+                        raise(level, ground);
+                        var player = net.neoforged.neoforge.common.util.FakePlayerFactory.get(level,
+                                new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "descent_caver"));
+                        player.setPos(top.getX() + 4.5, top.getY() + 5, top.getZ() + 3.5);
+                        h.assertTrue(DescentSitePlacement.occupied(List.of(player), top), "a player in the stack's box holds the build");
+                        player.setPos(top.getX() + 4.5, ground.maxY() + 1, top.getZ() + 3.5);
+                        h.assertTrue(!DescentSitePlacement.occupied(List.of(player), top), "a player on the ground over it does not");
+                        lived.setInhabitedTime(12000);
+                        h.assertTrue("lived in".equals(DescentSitePlacement.unsuitable(level, top)),
+                                "ten minutes spent in a footprint chunk turns the candidate away: " + DescentSitePlacement.unsuitable(level, top));
+                        state.setOrigin(originFor(level, top));
+                        for (ChunkPos c : chunks) DescentSitePlacement.observe(level, state, c, true);
+                        DescentSitePlacement.tick(level, state);
+                        h.assertTrue(!state.built() && state.progress().index() == 1, "the plan moves on: " + state.progress());
+                    } finally {
+                        lived.setInhabitedTime(0);
+                        clear(level, List.of(ground));
+                        clear(level, state.boxes());
+                        for (ChunkPos c : chunks) level.setChunkForced(c.x, c.z, false);
+                    }
+                })
+                .thenSucceed();
+    }
+
     @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_site")
     public static void theStateSurvivesASave(GameTestHelper h) {
         DescentSiteState state = new DescentSiteState();

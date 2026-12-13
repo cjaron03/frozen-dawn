@@ -152,6 +152,58 @@ public final class DescentKnownSpaceGameTest {
         });
     }
 
+    /** The review: a Resonant's concealed spawn never picks the descent's own walls. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_known", timeoutTicks = 2000)
+    public static void noResonantHidesInTheDescent(GameTestHelper h) {
+        inPlacedStack(h, 3, (level, origins) -> {
+            BlockPos near = stand(origins, "chamber_zero");
+            int found = 0;
+            for (int i = 0; i < 200; i++) {
+                BlockPos spot = com.frozendawn.entity.ResonantPhaseController.findConcealedSpawn(level, near);
+                if (spot == null) continue;
+                found++;
+                h.assertTrue(!DescentSites.contains(level, spot), "a Resonant hides in the descent's wall at " + spot);
+            }
+            com.frozendawn.FrozenDawn.LOGGER.info("noResonantHidesInTheDescent: {} spots outside the descent", found);
+        });
+    }
+
+    /** The review: the vacuum stage leaves the descent's candles and campfires lit. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_known", timeoutTicks = 2000)
+    public static void theVacuumLeavesTheDescentsFlamesLit(GameTestHelper h) {
+        inPlacedStack(h, 4, (level, origins) -> {
+            var apocalypse = com.frozendawn.data.ApocalypseState.get(level.getServer());
+            long original = apocalypse.getApocalypseTicks();
+            try {
+                apocalypse.setApocalypseTicks((long) (apocalypse.getTotalDays() * 24000L * .90), level.getServer());
+                h.assertTrue(com.frozendawn.world.CombustionAtmosphere.isVacuum(level), "the vacuum stage");
+                int flames = 0;
+                for (BoundingBox box : DescentSitePlacement.boxes(origins))
+                    for (BlockPos p : BlockPos.betweenClosed(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
+                        BlockState state = level.getBlockState(p);
+                        if (!com.frozendawn.world.VacuumFlames.isOrdinaryFlame(state)) continue;
+                        flames++;
+                        h.assertTrue(com.frozendawn.world.VacuumFlames.normalize(level, p, state) == state,
+                                "the flame at " + p.immutable() + " stays lit: " + state);
+                    }
+                h.assertTrue(flames > 0, "the descent holds lit flames");
+            } finally {
+                apocalypse.setApocalypseTicks(original, level.getServer());
+            }
+        });
+    }
+
+    /** The review: off the server thread (a chunk-generation spawn), the descent's state is not read; no box is there. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent_known", timeoutTicks = 2000)
+    public static void theDescentIsReadOnlyOnTheServerThread(GameTestHelper h) {
+        inPlacedStack(h, 5, (level, origins) -> {
+            BlockPos inside = stand(origins, "site");
+            h.assertTrue(DescentSites.contains(level, inside), "inside, on the server thread");
+            boolean offThread = java.util.concurrent.CompletableFuture.supplyAsync(() -> DescentSites.contains(level, inside)).join();
+            h.assertTrue(!offThread, "off the server thread the state is not read");
+        });
+    }
+
     /**
      * Places the stack in open air at a lane's corner, caps the site's ceiling hole (no shaft here), records its boxes
      * as the world's known space, runs {@code body} in one tick, then forgets and clears it.

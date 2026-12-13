@@ -53,7 +53,9 @@ public final class VacuumFlames {
     }
 
     public static BlockState normalize(ServerLevel level, BlockPos pos, BlockState requested) {
-        if (!isOrdinaryFlame(requested) || CombustionAtmosphere.canBurnAt(level, pos)) return requested;
+        // The descent's own candles and campfires stay as placed (6f), vacuum or not.
+        if (!isOrdinaryFlame(requested) || CombustionAtmosphere.canBurnAt(level, pos)
+                || com.frozendawn.descent.DescentSites.contains(level, pos)) return requested;
         return extinguishedState(requested);
     }
 

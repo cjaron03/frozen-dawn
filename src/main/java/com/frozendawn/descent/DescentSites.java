@@ -30,9 +30,12 @@ public final class DescentSites {
     private DescentSites() {
     }
 
-    /** True inside any recorded descent box; always false outside the overworld. */
+    /**
+     * True inside any recorded descent box; always false outside the overworld, and off the server thread, where the
+     * saved state is not safe to read: only a chunk still generating asks from there, and none holds a descent box.
+     */
     public static boolean contains(ServerLevel level, BlockPos pos) {
-        if (level.dimension() != Level.OVERWORLD) return false;
+        if (level.dimension() != Level.OVERWORLD || !level.getServer().isSameThread()) return false;
         for (BoundingBox box : DescentSiteState.get(level.getServer()).boxes()) if (box.isInside(pos)) return true;
         return false;
     }

@@ -32,6 +32,8 @@ import org.jetbrains.annotations.Nullable;
 @EventBusSubscriber(modid = FrozenDawn.MOD_ID)
 public final class DescentSitePlacement {
     /** Clearance from a Helion hall, either way round, and from any structure piece. */
+    /** Five minutes and more of a player nearby in any footprint chunk means someone has lived there, building or digging. */
+    private static final long LIVED_IN = 6000;
     public static final int HELION_CLEARANCE = 64, STRUCTURE_CLEARANCE = 8, MIN_COVER = 12;
     private record Load(ChunkPos pos, boolean isNew) {
     }
@@ -77,6 +79,7 @@ public final class DescentSitePlacement {
         if (top == null || state.built() || !DescentSitePlan.ready(state.progress(), top)) return;
         Set<ChunkPos> footprint = DescentSitePlan.footprint(top);
         for (ChunkPos c : footprint) if (!level.hasChunk(c.x, c.z)) return;
+        if (occupied(level.players(), top)) return;  // wait until no one is down there
         String why = unsuitable(level, top);
         if (why != null) {
             FrozenDawn.LOGGER.info("Descent candidate {} at {} rejected: {}", state.progress().index(), top.toShortString(), why);
@@ -89,6 +92,13 @@ public final class DescentSitePlacement {
         FrozenDawn.LOGGER.info("Descent placed: site at {}, hatch at {}", top.toShortString(), state.hatch().toShortString());
     }
 
+    /** True while any of {@code players} stands in the stack's box, where a build would close in on them. */
+    public static boolean occupied(List<? extends net.minecraft.world.entity.Entity> players, BlockPos top) {
+        BoundingBox stack = DescentLayout.box(top).inflatedBy(1);
+        for (var player : players) if (stack.isInside(player.blockPosition())) return true;
+        return false;
+    }
+
     /** The current candidate's site corner, or null before the plan is made. */
     public static @Nullable BlockPos candidate(ServerLevel level, DescentSiteState state) {
         BlockPos origin = state.origin();
@@ -99,6 +109,11 @@ public final class DescentSitePlacement {
     /** Why the stack at {@code top} cannot be built, or null. */
     public static @Nullable String unsuitable(ServerLevel level, BlockPos top) {
         BoundingBox stack = DescentLayout.box(top);
+        // Fresh when first loaded, but a player may have built or dug there since (the review, 2026-12-12).
+        for (ChunkPos c : DescentSitePlan.footprint(top)) {
+            var chunk = level.getChunkSource().getChunkNow(c.x, c.z);
+            if (chunk != null && chunk.getInhabitedTime() > LIVED_IN) return "lived in";
+        }
         for (BlockPos hall : HelionSiteState.get(level.getServer()).built())
             if (flatDistanceSq(stack, hall.getX(), hall.getZ()) < (long) HELION_CLEARANCE * HELION_CLEARANCE) return "near helion site";
         int[][] corners = {{stack.minX(), stack.minZ()}, {stack.maxX(), stack.minZ()}, {stack.minX(), stack.maxZ()},
