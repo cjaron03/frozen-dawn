@@ -13,7 +13,7 @@
 
 **Spec:** [payoff-roadmap.md](payoff-roadmap.md), branch 9; [the-descent-plan.md](the-descent-plan.md), slice 4. Notion: the payoff branch spec, section 6f, "At the Heart". Canon: CH-42, with CH-14, CH-28, CH-32 and CH-45. The canon's design truth stays on Notion; this plan only says what is built.
 
-**Status:** approved by the owner as written, 2026-12-12, Rulings 1 to 6 included. Task 0's mockup may still change the outline and drop Ruling 4. Nothing is built.
+**Status:** approved by the owner as written, 2026-12-12, Rulings 1 to 6 included. On 2026-12-13 the owner added Task 3, the Helion hall fix from slice 3's deferred minors, and left the descent pointer out of this slice. Task 0's mockup may still change the outline and drop Ruling 4. Nothing is built.
 
 **Branch:** `feat/the-descent-echo` in `/Volumes/SSD/Work/frozen-dawn-the-descent-echo`, cut from `feat/maeve-director` once this plan has merged. The build session starts in that worktree and works there. PR into `feat/maeve-director`. The branch review runs on Opus, because the branch merges into a long-lived branch.
 
@@ -23,7 +23,8 @@
 - **An Echo is a darkened player model** (`ShadowFigureRenderer`): teal-black, 8% taller than a player, with a cyan slit for eyes. Every Echo has the same shape today.
 - **The spec's optional ochre Echo is ruled out.** Section 6f offers a shapeless ochre Echo below hers, but CH-45 (signed off later) says "No Echo at the Heart pairs with chamber zero". This plan builds only hers.
 - **The portrait sets her outline.** `tools/generate_descent_assets.py` draws her with a bonnet whose brim frames the face, a shawl over the shoulders with its ends crossed at the front, and a dark dress to the floor.
-- **Nothing in game points to the descent.** Slice 3's pass noted that "a pointer is for slice 4 or the parked tracker plan". Canon gives slice 4 none, so this plan adds none. It stays open for the owner.
+- **Nothing in game points to the descent.** Slice 3's pass noted that "a pointer is for slice 4 or the parked tracker plan". The owner left it out of slice 4 (2026-12-13); it is its own piece, decided later.
+- **A Helion hall can cut through the descent.** Slice 3's deferred minor: a hall the Uplink promised is built without the near-descent check, and the first hall's Terminus Vault runs 107 blocks east, past the 64-block clearance. The owner added the fix to this slice as Task 3.
 - **The roadmap is out of date.** Row 9 still says slice 3 is "Not yet pushed"; it merged as PR 189 (e9259e4e). This plan's PR fixes the row.
 
 ## Global Constraints
@@ -60,7 +61,7 @@
 2. **A stale flag.** After node 4's Echo, a later node 2 Echo (a reset Heart, or another world in the same client session) must be plain again. Task 1's test drives `ACTIVE` payloads for node 4 and then node 2 through the client's spawn choice and checks the second is plain.
 3. **A shape that cannot be gazed at.** The gaze and hit checks use fixed heights. If her bonnet or skirt changes the figure's height, the gaze misses. Task 2's test builds the layer and checks its height matches today's Echo within one pixel.
 4. **The fade cutting into patience.** With a 40-tick fade, the player sees a faint figure for longer. Task 1's test checks her alpha reaches full at tick 40 and that her patience stays 160 ticks.
-5. **Text slipping in.** Task 3's pass checks for no name, subtitle or tooltip, and a grep of the diff finds no "founder" in any lang file.
+5. **Text slipping in.** Task 4's pass checks for no name, subtitle or tooltip, and a grep of the diff finds no "founder" in any lang file.
 
 ---
 
@@ -112,7 +113,36 @@
 - [ ] **Step 4: Run** it and expect it to pass.
 - [ ] **Step 5: Commit** `feat: draw the founder's echo`.
 
-### Task 3: Playtest, gates and handback
+### Task 3: Keep Helion halls clear of the descent
+
+Two holes, both from slice 3's deferred minors:
+- In `HelionSitePlacement.tickPlacement`, the fallback for a hall the Uplink promised builds on any ground deep enough, with no near-descent check.
+- The first hall built also claims the Terminus Vault, whose shell runs `TerminusVaultBuilder.REACH` (107) blocks east of the hall. The 64-block clearance (`LANDMARK_CLEARANCE`) checks only the hall, and `DescentSitePlacement.unsuitable` checks built halls but never the vault. So a hall 70 to 150 blocks west of the descent, in either order of building, can put the vault through it.
+
+The rules:
+- **One check.** `HelionSitePlacement.clearOfDescent(ServerLevel, int x, int z): boolean` is false when `DescentSitePlacement.nearDescent(level, x, z, LANDMARK_CLEARANCE)`. While `HelionSiteState.vault()` is null, it is also false when any point of the vault's run, x to x + `REACH` every 16 blocks at z, is within `LANDMARK_CLEARANCE` of the descent.
+- **Every Helion path uses it.** `unsuitable` returns "near descent" when it fails. The promised fallback moves into `HelionSitePlacement.promisedHall(ServerLevel, int x, int z): @Nullable BlockPos`, which gives a hall only when the ground is deep enough and `clearOfDescent` holds. Otherwise the candidate is rejected and logged as today.
+- **The Uplink promises no such site.** `UplinkRewards.helionReveal` skips a seed candidate that fails `clearOfDescent`. A promise made before the descent was planned may still go unkept; the descent wins.
+- **The descent keeps clear of a built vault.** Once a vault exists, `DescentSitePlacement.unsuitable` returns "near terminus vault" when the stack's box is within `HELION_CLEARANCE` of the vault's run (the vault's hall x to x + `REACH`, at its z). The check sits right after the Helion hall check.
+
+**Files:**
+- Modify: `src/main/java/com/frozendawn/world/HelionSitePlacement.java`, `src/main/java/com/frozendawn/uplink/UplinkRewards.java`, `src/main/java/com/frozendawn/descent/DescentSitePlacement.java`
+- Test: `src/gameTest/java/com/frozendawn/descent/HelionDescentClearanceGameTest.java`
+
+**Interfaces:**
+- Produces: `HelionSitePlacement.clearOfDescent(ServerLevel, int, int): boolean`; `HelionSitePlacement.promisedHall(ServerLevel, int, int): @Nullable BlockPos`.
+
+- [ ] **Step 1: Write the failing GameTests.** Each arms the world's `DescentSiteState` and `HelionSiteState` (`setVaultForTest`) and restores them after, as `DescentSiteGameTest`'s save test does.
+  - `aPromisedHallKeepsClearOfTheDescent`: with a built descent recorded, `promisedHall` for a deep column 40 blocks from its box is null; for one 300 blocks away it is not.
+  - `theFirstHallKeepsItsVaultClearOfTheDescent`: with a descent box 100 blocks east of a column at the same z, `clearOfDescent` is false while no vault exists and true once a vault is set elsewhere.
+  - `theUplinkPromisesNoHallNearTheDescent`: take the seed candidate nearest a console (`siteChunk`), record a descent 40 blocks from it, call `helionReveal`; that candidate's chunk is not promised.
+  - `aDescentKeepsClearOfTheTerminusVault`: with a vault at a hall, `DescentSitePlacement.unsuitable` for a stack whose box starts 90 blocks east of the hall returns "near terminus vault"; for one 250 blocks east it returns anything else.
+- [ ] **Step 2: Run** `./gradlew gameTestQuick -PfdTests=aPromisedHallKeepsClear,theFirstHallKeepsItsVault,theUplinkPromisesNoHall,aDescentKeepsClearOfTheTerminusVault` and expect all four to fail.
+- [ ] **Step 3: Implement** the rules above.
+- [ ] **Step 4: Run** them and expect them to pass, with `DescentSiteGameTest` and the Helion and Uplink GameTests unchanged (`-PfdTests=Descent,Helion,Uplink`).
+- [ ] **Step 5: Commit** `fix: keep helion halls and the terminus vault clear of the descent`.
+
+### Task 4: Playtest, gates and handback
 
 - [ ] **Step 1: Add** a `--save echo` mode to `tools/prepare_the_descent_playtest.py`, writing the save "Founder Echo Check". It builds the Heart lab as `prepare_heart_memory_node_playtest.py` does, with its helpers imported and not copied:
   - nodes 0 to 3 broken, so the next Echo is hers;
@@ -131,6 +161,6 @@
 - [ ] **Step 4: Fix** what the pass finds, each with a failing test first.
 - [ ] **Step 5: Branch review.** Dispatch the Opus review, see **Branch**. Fix real findings, each with a failing test first.
 - [ ] **Step 6: Hand back.**
-  - Add a slice 4 section to [the-descent-checkpoint.md](the-descent-checkpoint.md).
+  - Add a slice 4 section to [the-descent-checkpoint.md](the-descent-checkpoint.md), striking the Helion minor from slice 3's deferred list as fixed by Task 3.
   - In [payoff-roadmap.md](payoff-roadmap.md), mark row 9 built, with slice 3 as PR 189 (e9259e4e) and slice 4's own result.
   - Commit, run both gates on the final head, and offer the PR.
