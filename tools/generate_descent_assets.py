@@ -469,6 +469,122 @@ def write_resources(root):
     paint = a / "textures" / "painting" / "descent"
     paint.mkdir(parents=True, exist_ok=True)
     portrait().save(paint / "portrait_1816.png")
+    write_chamber_blocks(a)
+
+
+# --- slice 2: the seated figure, the 2077 slot, the drip (approved 2026-11-25) ----
+# The figure faces north and is 32 px tall over its two halves: chair, seated body, head bowed forward of the
+# shoulders. Its badge is ten blocked characters, one pixel each (CH-10). Coordinates are in pixels.
+
+FIGURE = [
+    ((4, 0, 9), (5, 8, 10), "chair_dark"), ((11, 0, 9), (12, 8, 10), "chair_dark"),
+    ((4, 0, 14), (5, 8, 15), "chair_dark"), ((11, 0, 14), (12, 8, 15), "chair_dark"),
+    ((3, 8, 8), (13, 9, 15), "chair"), ((3, 9, 14), (13, 22, 15), "chair"),
+    ((4, 0, 3), (7, 9, 6), "suit_dark"), ((9, 0, 3), (12, 9, 6), "suit_dark"),
+    ((4, 9, 3), (12, 12, 13), "suit"),
+    ((3, 12, 8), (13, 23, 13), "suit"),
+    ((1, 14, 8), (3, 22, 12), "suit"), ((13, 14, 8), (15, 22, 12), "suit"),
+    ((1, 12, 4), (3, 14, 12), "suit"), ((13, 12, 4), (15, 14, 12), "suit"),
+    ((1, 12, 2), (3, 14, 4), "skin"), ((13, 12, 2), (15, 14, 4), "skin"),
+    ((6, 23, 8), (10, 24, 11), "skin"),
+    ((5, 21, 4), (11, 25, 10), "skin"), ((5, 25, 4), (11, 27, 10), "frost"),
+]
+BADGE = ((3, 18, 7.5), (13, 20, 8))  # on the chest's north face
+DRIP = [((5, 10, 5), (11, 16, 11)), ((6, 5, 6), (10, 10, 10)), ((7, 1, 7), (9, 5, 9)), ((7, 0, 7), (8, 1, 8))]
+PANEL = ((0, 4, 15), (16, 12, 16))
+
+
+def chamber_textures():
+    t = {
+        "figure_suit": noisy("figure_suit", "#4e6068", 8),
+        "figure_suit_dark": noisy("figure_suit_dark", "#3a4850", 8),
+        "figure_frost": noisy("figure_frost", "#d6e4ec", 8),
+        "figure_skin": noisy("figure_skin", "#96a0a6", 8),
+        "figure_chair": noisy("figure_chair", "#606264", 6),
+        "figure_chair_dark": noisy("figure_chair_dark", "#46484a", 6),
+        "panel": noisy("panel", "#222428", 4),
+        "drip": noisy("drip", "#c4e2f2", 10),
+    }
+    rnd = random.Random("figure_frost_speckle")
+    for name in ("figure_suit", "figure_suit_dark"):  # rime on the cloth
+        px = t[name].load()
+        for _ in range(14):
+            px[rnd.randrange(16), rnd.randrange(16)] = hexrgb("#c8d8e2")
+    edge = t["panel"].load()
+    for x in range(16):
+        edge[x, 4] = hexrgb("#34373c")
+    badge = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    for x in range(10):
+        for y in range(2):
+            badge.putpixel((x, y), hexrgb("#080808" if x % 2 == 0 else "#1e1e1e"))
+    t["figure_badge"] = badge
+    return t
+
+
+def _faces(mat, frost_top=True):
+    tex = "#" + mat
+    faces = {d: {"texture": tex} for d in ("north", "east", "south", "west", "down")}
+    faces["up"] = {"texture": "#figure_frost" if frost_top and not mat.startswith("figure_chair") else tex}
+    return faces
+
+
+def figure_models():
+    """The lower and upper halves, and a half-size item model of the whole figure."""
+    textures = {"particle": f"{MOD}:block/descent/figure_suit"}
+    for name in ("figure_suit", "figure_suit_dark", "figure_frost", "figure_skin", "figure_chair",
+                 "figure_chair_dark", "figure_badge"):
+        textures[name] = f"{MOD}:block/descent/{name}"
+    halves = {"lower": [], "upper": []}
+    item = []
+    parts = [(f, t, "figure_" + m) for f, t, m in FIGURE]
+    for frm, to, mat in parts:
+        for half, lo, hi in (("lower", 0, 16), ("upper", 16, 32)):
+            y0, y1 = max(frm[1], lo), min(to[1], hi)
+            if y0 < y1:
+                halves[half].append({"from": [frm[0], y0 - lo, frm[2]], "to": [to[0], y1 - lo, to[2]],
+                                     "faces": _faces(mat)})
+        item.append({"from": [4 + frm[0] / 2, frm[1] / 2, 4 + frm[2] / 2], "to": [4 + to[0] / 2, to[1] / 2, 4 + to[2] / 2],
+                     "faces": _faces(mat)})
+    (bx0, by0, bz0), (bx1, by1, bz1) = BADGE
+    halves["upper"].append({"from": [bx0, by0 - 16, bz0], "to": [bx1, by1 - 16, bz1],
+                            "faces": {"north": {"texture": "#figure_badge", "uv": [0, 0, 10, 2]}}})
+    out = {h: {"parent": "minecraft:block/block", "textures": textures, "elements": els} for h, els in halves.items()}
+    out["item"] = {"parent": "minecraft:block/block", "textures": textures, "elements": item,
+                   "display": {"gui": {"rotation": [30, 225, 0], "scale": [0.625, 0.625, 0.625]}}}
+    return out
+
+
+def simple_model(boxes, texture):
+    tex = f"{MOD}:block/descent/{texture}"
+    return {"parent": "minecraft:block/block", "textures": {"particle": tex, "t": tex},
+            "elements": [{"from": list(f), "to": list(t),
+                          "faces": {d: {"texture": "#t"} for d in ("north", "east", "south", "west", "up", "down")}}
+                         for f, t in boxes]}
+
+
+def write_chamber_blocks(a):
+    tex = a / "textures" / "block" / "descent"
+    for name, img in chamber_textures().items():
+        img.save(tex / f"{name}.png")
+    models = a / "models" / "block" / "descent"
+    figure = figure_models()
+    write_json(models / "seated_figure_lower.json", figure["lower"])
+    write_json(models / "seated_figure_upper.json", figure["upper"])
+    write_json(models / "slot.json", simple_model([PANEL], "panel"))
+    write_json(models / "drip.json", simple_model(DRIP, "drip"))
+    states, items = a / "blockstates", a / "models" / "item"
+    turns = (("north", 0), ("east", 90), ("south", 180), ("west", 270))
+    def variant(model, y):
+        return {"model": model, "y": y} if y else {"model": model}
+    write_json(states / "descent_seated_figure.json", {"variants": {
+        f"facing={f},half={h}": variant(f"{MOD}:block/descent/seated_figure_{h}", y) for f, y in turns for h in ("lower", "upper")}})
+    write_json(states / "descent_slot.json", {"variants": {
+        f"facing={f}": variant(f"{MOD}:block/descent/slot", y) for f, y in turns}})
+    write_json(states / "descent_drip.json", {"variants": {"": {"model": f"{MOD}:block/descent/drip"}}})
+    # The crawl's floor looks like plain stone.
+    write_json(states / "descent_crawl_floor.json", {"variants": {"": {"model": "minecraft:block/stone"}}})
+    write_json(items / "descent_seated_figure.json", figure["item"])
+    write_json(items / "descent_slot.json", {"parent": f"{MOD}:block/descent/slot"})
 
 
 def write_json(path, data):

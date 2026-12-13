@@ -719,6 +719,8 @@ public class ModItems {
     public static final DeferredItem<BlockItem> DESCENT_PLASTER_MARK = ITEMS.registerSimpleBlockItem("descent_plaster_mark", ModBlocks.DESCENT_PLASTER_MARK);
     public static final DeferredItem<BlockItem> DESCENT_CARVED_MARK = ITEMS.registerSimpleBlockItem("descent_carved_mark", ModBlocks.DESCENT_CARVED_MARK);
     public static final DeferredItem<BlockItem> DESCENT_OCHRE_MARK = ITEMS.registerSimpleBlockItem("descent_ochre_mark", ModBlocks.DESCENT_OCHRE_MARK);
+    public static final DeferredItem<BlockItem> DESCENT_SEATED_FIGURE = ITEMS.registerSimpleBlockItem("descent_seated_figure", ModBlocks.DESCENT_SEATED_FIGURE);
+    public static final DeferredItem<BlockItem> DESCENT_SLOT = ITEMS.registerSimpleBlockItem("descent_slot", ModBlocks.DESCENT_SLOT);
 
     // --- Creative Tab ---
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, FrozenDawn.MOD_ID);
@@ -1039,7 +1041,10 @@ public class ModItems {
                         output.accept(UNDONE_ARCHITECT_SPAWN_EGG.get());
                         output.accept(BLOOM_SPORE_SPAWN_EGG.get());
                         output.accept(ARCHIVIST_SPAWN_EGG.get());
-                        // Descent, top to bottom: the music box, the eight instruments, the marks,
+                        // Descent, top to bottom: the site's figure and panel, the music box, the eight
+                        // instruments, the marks,
+                        output.accept(DESCENT_SEATED_FIGURE.get());
+                        output.accept(DESCENT_SLOT.get());
                         output.accept(DESCENT_MUSIC_BOX.get());
                         output.accept(DESCENT_CHURCH_BELL.get());
                         output.accept(DESCENT_MONASTERY_BELL.get());

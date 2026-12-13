@@ -21,7 +21,7 @@ Nothing generates in a world yet: that is slice 3.
 
 **Spec:** [the-descent-plan.md](the-descent-plan.md) (slice 1 and the slice outline), [the-descent-checkpoint.md](the-descent-checkpoint.md), [payoff-roadmap.md](payoff-roadmap.md) branch 9. Notion: the payoff branch spec, section 6f and chamber zero. Canon: Canon Hierarchy CH-44 to CH-47, with CH-10, CH-11, CH-14, CH-18, CH-21, CH-28 and CH-32. The canon's design truth stays on Notion; this plan only says what is built.
 
-**Status:** approved by the owner as written, 2026-11-23, Rulings 1 to 10 included. Nothing is built.
+**Status:** approved by the owner as written, 2026-11-23, Rulings 1 to 10 included. Built 2026-11-25 to 2026-12-11 on `feat/the-descent-chambers`, with the owner's visual pass. Changed in the pass, at the owner's word: the crawl is a belly crawl one block high, not two (see the checkpoint), and chamber zero's drip plays at volume 1.0.
 
 **Branch:** `feat/the-descent-chambers` in `/Volumes/SSD/Work/frozen-dawn-the-descent-chambers`, cut from `feat/maeve-director` once this plan has merged. The build session starts in that worktree and works there. PR into `feat/maeve-director`. The branch review runs on Opus, because the branch merges into a long-lived branch. It adds one block entity sync (the slot's) and no custom payload.
 
@@ -96,7 +96,7 @@ Nothing generates in a world yet: that is slice 3.
      - red terracotta for the ochre lump, carrying `descent/chamber_zero_scratches`.
    - **The crack.** A crack one block wide runs down through the floor into blue ice and closes after four blocks. Nothing is below it.
    - **The drip.** One `descent_drip` hangs from the ceiling over the stones.
-8. **The drip and the advancement.** `DescentDripBlock` with `DescentDripBlockEntity`, shaped as a pointed icicle. It drops nothing, and `/fd debug descent place` is the only way to place one.
+8. **The drip and the advancement.** `DescentDripBlock` with `DescentDripBlockEntity`, shaped as a pointed icicle. It drops nothing, and `/fd descent place` is the only way to place one.
    - **The loop.** Each second the block entity checks for a non-spectator player within 8 blocks.
      - If one is there and no clip is running, it plays `ambient.descent.icicle` at the drip and stays quiet for `CLIP_TICKS` (the icicle clip's length).
      - With no one near, it plays nothing.
@@ -113,9 +113,9 @@ Nothing generates in a world yet: that is slice 3.
    - **A stuck instrument.** An instrument saved as `playing=true` with no scheduled tick resets to `playing=false` on its first random or neighbour update.
    - **The cooldown.** It gains a one-tick margin.
    - **The playtest comment.** The one that contradicts its chat labels is corrected.
-10. **Dev commands.** Development builds only, beside slice 1's `/fd debug descent play`:
-    - `/fd debug descent place`: places the whole stack with the site's floor at the caller's feet, going down. It clears what it replaces and prints the top and bottom coordinates.
-    - `/fd debug descent goto <piece>`: moves the caller to that piece's entry in the last stack placed this session.
+10. **Dev commands.** Development builds only, beside slice 1's `/fd descent play`:
+    - `/fd descent place`: places the whole stack with the site's floor at the caller's feet, going down. It clears what it replaces and prints the top and bottom coordinates.
+    - `/fd descent goto <piece>`: moves the caller to that piece's entry in the last stack placed this session.
 
 ## Review Focus
 
@@ -258,7 +258,7 @@ Nothing generates in a world yet: that is slice 3.
 - [ ] **Step 2: Extend the prep script** with a second save, "Descent Chambers Check":
   - a default-type world with a fixed seed, creative;
   - advancement popups off and difficulty preselected, as AGENTS.md requires;
-  - chat buttons for `/fd debug descent place` and for `goto` to each piece.
+  - chat buttons for `/fd descent place` and for `goto` to each piece.
 
   "Descent Pieces Check" stays as it is.
 - [ ] **Step 3: Run** `./gradlew architectVerify` in the background. Expected: BUILD SUCCESSFUL. Then run `./gradlew architectMonkey`, with the same expectation.

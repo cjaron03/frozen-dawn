@@ -103,6 +103,19 @@ class FrozenDawnCommandTreeTest {
     }
 
     @Test
+    void theDescentPlacesAndGoesToEachPiece() {
+        CommandNode<CommandSourceStack> descent = dispatcher().getRoot()
+                .getChild("frozendawn").getChild("debug").getChild("descent");
+        // Development-only; tests run as a development build.
+        assertEquals(Set.of("play", "place", "goto"), childNames(descent));
+        assertNotNull(descent.getChild("place").getCommand());
+        CommandNode<CommandSourceStack> go = descent.getChild("goto");
+        assertEquals(Set.of("site", "house_1816", "maunder", "famine", "late_antique", "bronze_age", "four_kiloyear",
+                "eight_kiloyear", "younger_dryas", "glacial_maximum", "crawl", "chamber_zero"), childNames(go));
+        for (CommandNode<CommandSourceStack> piece : go.getChildren()) assertNotNull(piece.getCommand(), piece.getName());
+    }
+
+    @Test
     void fdRedirectsToTheDebugGateway() {
         CommandDispatcher<CommandSourceStack> dispatcher = dispatcher();
         CommandNode<CommandSourceStack> debug = dispatcher.getRoot()

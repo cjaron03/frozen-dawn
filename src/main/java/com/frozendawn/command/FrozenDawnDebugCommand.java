@@ -62,7 +62,7 @@ final class FrozenDawnDebugCommand {
         if (!net.neoforged.fml.loading.FMLEnvironment.production) debug.then(payoffCommands());
         // Development builds only: play either ending's screen to the caller, without launching or saving anything.
         if (!net.neoforged.fml.loading.FMLEnvironment.production) debug.then(endingCommands());
-        // Development builds only: play a descent clip at the caller, for the sound sign-off.
+        // Development builds only: play a descent clip at the caller, place the descent, or go to one of its pieces.
         if (!net.neoforged.fml.loading.FMLEnvironment.production) debug.then(descentCommands());
         return debug;
     }
@@ -136,7 +136,42 @@ final class FrozenDawnDebugCommand {
         }
         play.then(Commands.literal("icicle").executes(context -> playAtCaller(context.getSource(),
                 com.frozendawn.init.ModSounds.DESCENT_ICICLE, net.minecraft.sounds.SoundSource.AMBIENT)));
-        return Commands.literal("descent").then(play);
+        LiteralArgumentBuilder<CommandSourceStack> go = Commands.literal("goto");
+        for (com.frozendawn.descent.DescentLayout.Piece piece : com.frozendawn.descent.DescentLayout.pieces()) {
+            go.then(Commands.literal(piece.id()).executes(context -> gotoPiece(context.getSource(), piece)));
+        }
+        return Commands.literal("descent").then(play)
+                .then(Commands.literal("place").executes(context -> placeDescent(context.getSource())))
+                .then(go);
+    }
+
+    /** Places the whole stack with the site's floor at the caller's feet, going down. */
+    private static int placeDescent(CommandSourceStack source) {
+        var site = com.frozendawn.descent.DescentLayout.pieces().getFirst();
+        net.minecraft.core.BlockPos feet = net.minecraft.core.BlockPos.containing(source.getPosition());
+        List<net.minecraft.core.BlockPos> origins =
+                com.frozendawn.descent.DescentPlacer.place(source.getLevel(), feet.subtract(site.entry()));
+        var bottom = com.frozendawn.descent.DescentLayout.pieces().getLast();
+        net.minecraft.core.BlockPos end = origins.getLast().offset(bottom.exit());
+        source.sendSuccess(() -> Component.literal("Descent placed: top " + feet.toShortString()
+                + ", bottom " + end.toShortString()), false);
+        return 1;
+    }
+
+    /** Moves the caller to a piece's entry in the last stack placed this session. */
+    private static int gotoPiece(CommandSourceStack source, com.frozendawn.descent.DescentLayout.Piece piece)
+            throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        var placed = com.frozendawn.descent.DescentPlacer.last();
+        if (placed == null) {
+            source.sendFailure(Component.literal("No descent placed this session: use /fd descent place"));
+            return 0;
+        }
+        var level = source.getServer().getLevel(placed.dimension());
+        int index = com.frozendawn.descent.DescentLayout.pieces().indexOf(piece);
+        net.minecraft.core.BlockPos at = placed.origins().get(index).offset(piece.entry());
+        var player = source.getPlayerOrException();
+        player.teleportTo(level, at.getX() + 0.5, at.getY(), at.getZ() + 0.5, player.getYRot(), player.getXRot());
+        return 1;
     }
 
     private static int playAtCaller(CommandSourceStack source,

@@ -8,13 +8,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.BeforeBatch;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.PlayLevelSoundEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -28,6 +37,38 @@ public final class DescentGameTest {
     @BeforeBatch(batch = "descent")
     public static void report(ServerLevel level) {
         GameTestReporting.installReporter(level);
+    }
+
+    /** The crawl's floor holds a player on their belly, and through a one-block drop onto it; off it they may stand. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent", timeoutTicks = 20)
+    public static void theCrawlFloorHoldsAPlayerOnTheirBelly(GameTestHelper h) {
+        h.setBlock(AT, ModBlocks.DESCENT_CRAWL_FLOOR.get());
+        h.setBlock(AT.east(2), Blocks.STONE);
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        h.assertTrue(crawlsAt(h, player, AT.above()) == Pose.SWIMMING, "on the crawl floor");
+        h.assertTrue(crawlsAt(h, player, AT.above(2)) == Pose.SWIMMING, "dropping a block onto it");
+        h.assertTrue(crawlsAt(h, player, AT.east(2).above()) == null, "on plain stone the crawl lets go");
+        h.assertTrue(crawlsAt(h, h.makeMockPlayer(GameType.SPECTATOR), AT.above()) == null, "a spectator never crawls");
+        h.succeed();
+    }
+
+    /** Dug into, the crawl's floor gives way to a pickaxe as the stone around it does, and does not give itself away. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent", timeoutTicks = 20)
+    public static void theCrawlFloorDigsLikeStone(GameTestHelper h) {
+        h.setBlock(AT, ModBlocks.DESCENT_CRAWL_FLOOR.get());
+        h.setBlock(AT.east(2), Blocks.STONE);
+        Player player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_PICKAXE));
+        float floor = h.getBlockState(AT).getDestroyProgress(player, h.getLevel(), h.absolutePos(AT));
+        float stone = h.getBlockState(AT.east(2)).getDestroyProgress(player, h.getLevel(), h.absolutePos(AT.east(2)));
+        h.assertTrue(Math.abs(floor - stone) < 1e-6F, "an iron pickaxe digs the floor at " + floor + " a tick, stone at " + stone);
+        h.succeed();
+    }
+
+    private static Pose crawlsAt(GameTestHelper h, Player player, BlockPos feet) {
+        player.setPos(h.absolutePos(feet).getBottomCenter());
+        DescentCrawl.update(player);
+        return player.getForcedPose();
     }
 
     /** Spamming an instrument never stacks the melody: one clip until the clip has run out. */
@@ -94,6 +135,50 @@ public final class DescentGameTest {
             }
             h.succeed();
         });
+    }
+
+    /** An instrument saved mid-clip, with its tick lost, frees itself on the first neighbour update. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent", timeoutTicks = 40)
+    public static void aStuckInstrumentRecovers(GameTestHelper h) {
+        h.setBlock(AT, ModBlocks.DESCENT_BONE_FLUTE.get().defaultBlockState().setValue(DescentInstrumentBlock.PLAYING, true));
+        h.assertTrue(!h.getLevel().getBlockTicks().hasScheduledTick(h.absolutePos(AT), ModBlocks.DESCENT_BONE_FLUTE.get()),
+                "no clip is running");
+        h.setBlock(AT.east(), Blocks.STONE);
+        h.runAfterDelay(2, () -> {
+            h.assertBlockProperty(AT, DescentInstrumentBlock.PLAYING, false);
+            h.succeed();
+        });
+    }
+
+    /** A template turned or mirrored by slice 3 keeps each instrument, figure and slot facing as it was drawn. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent", timeoutTicks = 20)
+    public static void aRotatedInstrumentKeepsItsFacing(GameTestHelper h) {
+        var states = List.of(
+                ModBlocks.DESCENT_BONE_FLUTE.get().defaultBlockState().setValue(DescentInstrumentBlock.FACING, Direction.NORTH),
+                ModBlocks.DESCENT_SEATED_FIGURE.get().defaultBlockState().setValue(DescentSeatedFigureBlock.FACING, Direction.NORTH),
+                ModBlocks.DESCENT_SLOT.get().defaultBlockState().setValue(DescentSlotBlock.FACING, Direction.NORTH));
+        for (BlockState state : states) {
+            var facing = state.getBlock() instanceof DescentInstrumentBlock ? DescentInstrumentBlock.FACING
+                    : state.getBlock() instanceof DescentSeatedFigureBlock ? DescentSeatedFigureBlock.FACING : DescentSlotBlock.FACING;
+            h.assertTrue(state.rotate(Rotation.CLOCKWISE_90).getValue(facing) == Direction.EAST, state + " turns clockwise");
+            h.assertTrue(state.rotate(Rotation.CLOCKWISE_180).getValue(facing) == Direction.SOUTH, state + " turns about");
+            h.assertTrue(state.mirror(Mirror.LEFT_RIGHT).getValue(facing) == Direction.SOUTH, state + " mirrors");
+            h.assertTrue(state.mirror(Mirror.FRONT_BACK).getValue(facing) == Direction.NORTH, state + " keeps facing across");
+        }
+        h.succeed();
+    }
+
+    /** A slot saved empty in a world where Maeve has not escaped shows the line again at its next check. */
+    @GameTest(template = GameTestTemplates.EMPTY, batch = "descent", timeoutTicks = 260)
+    public static void aStaleSlotShowsTheLineAgain(GameTestHelper h) {
+        h.setBlock(AT.north(), Blocks.STONE);
+        h.setBlock(AT, ModBlocks.DESCENT_SLOT.get());
+        var slot = (DescentSlotBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(AT));
+        var saved = new net.minecraft.nbt.CompoundTag();
+        saved.putBoolean("empty", true);
+        slot.loadWithComponents(saved, h.getLevel().registryAccess());
+        h.assertTrue(slot.isEmpty(), "loaded empty");
+        h.succeedWhen(() -> h.assertTrue(!slot.isEmpty(), "the slot's check brings the line back"));
     }
 
     /** Every motif, the scratches and the portrait load as painting variants and reach the creative tab. */

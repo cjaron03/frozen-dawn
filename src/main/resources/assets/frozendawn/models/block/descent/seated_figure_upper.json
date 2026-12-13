@@ -1,0 +1,262 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "frozendawn:block/descent/figure_suit",
+    "figure_suit": "frozendawn:block/descent/figure_suit",
+    "figure_suit_dark": "frozendawn:block/descent/figure_suit_dark",
+    "figure_frost": "frozendawn:block/descent/figure_frost",
+    "figure_skin": "frozendawn:block/descent/figure_skin",
+    "figure_chair": "frozendawn:block/descent/figure_chair",
+    "figure_chair_dark": "frozendawn:block/descent/figure_chair_dark",
+    "figure_badge": "frozendawn:block/descent/figure_badge"
+  },
+  "elements": [
+    {
+      "from": [
+        3,
+        0,
+        14
+      ],
+      "to": [
+        13,
+        6,
+        15
+      ],
+      "faces": {
+        "north": {
+          "texture": "#figure_chair"
+        },
+        "east": {
+          "texture": "#figure_chair"
+        },
+        "south": {
+          "texture": "#figure_chair"
+        },
+        "west": {
+          "texture": "#figure_chair"
+        },
+        "down": {
+          "texture": "#figure_chair"
+        },
+        "up": {
+          "texture": "#figure_chair"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        0,
+        8
+      ],
+      "to": [
+        13,
+        7,
+        13
+      ],
+      "faces": {
+        "north": {
+          "texture": "#figure_suit"
+        },
+        "east": {
+          "texture": "#figure_suit"
+        },
+        "south": {
+          "texture": "#figure_suit"
+        },
+        "west": {
+          "texture": "#figure_suit"
+        },
+        "down": {
+          "texture": "#figure_suit"
+        },
+        "up": {
+          "texture": "#figure_frost"
+        }
+      }
+    },
+    {
+      "from": [
+        1,
+        0,
+        8
+      ],
+      "to": [
+        3,
+        6,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#figure_suit"
+        },
+        "east": {
+          "texture": "#figure_suit"
+        },
+        "south": {
+          "texture": "#figure_suit"
+        },
+        "west": {
+          "texture": "#figure_suit"
+        },
+        "down": {
+          "texture": "#figure_suit"
+        },
+        "up": {
+          "texture": "#figure_frost"
+        }
+      }
+    },
+    {
+      "from": [
+        13,
+        0,
+        8
+      ],
+      "to": [
+        15,
+        6,
+        12
+      ],
+      "faces": {
+        "north": {
+          "texture": "#figure_suit"
+        },
+        "east": {
+          "texture": "#figure_suit"
+        },
+        "south": {
+          "texture": "#figure_suit"
+        },
+        "west": {
+          "texture": "#figure_suit"
+        },
+        "down": {
+          "texture": "#figure_suit"
+        },
+        "up": {
+          "texture": "#figure_frost"
+        }
+      }
+    },
+    {
+      "from": [
+        6,
+        7,
+        8
+      ],
+      "to": [
+        10,
+        8,
+        11
+      ],
+      "faces": {
+        "north": {
+          "texture": "#figure_skin"
+        },
+        "east": {
+          "texture": "#figure_skin"
+        },
+        "south": {
+          "texture": "#figure_skin"
+        },
+        "west": {
+          "texture": "#figure_skin"
+        },
+        "down": {
+          "texture": "#figure_skin"
+        },
+        "up": {
+          "texture": "#figure_frost"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        5,
+        4
+      ],
+      "to": [
+        11,
+        9,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#figure_skin"
+        },
+        "east": {
+          "texture": "#figure_skin"
+        },
+        "south": {
+          "texture": "#figure_skin"
+        },
+        "west": {
+          "texture": "#figure_skin"
+        },
+        "down": {
+          "texture": "#figure_skin"
+        },
+        "up": {
+          "texture": "#figure_frost"
+        }
+      }
+    },
+    {
+      "from": [
+        5,
+        9,
+        4
+      ],
+      "to": [
+        11,
+        11,
+        10
+      ],
+      "faces": {
+        "north": {
+          "texture": "#figure_frost"
+        },
+        "east": {
+          "texture": "#figure_frost"
+        },
+        "south": {
+          "texture": "#figure_frost"
+        },
+        "west": {
+          "texture": "#figure_frost"
+        },
+        "down": {
+          "texture": "#figure_frost"
+        },
+        "up": {
+          "texture": "#figure_frost"
+        }
+      }
+    },
+    {
+      "from": [
+        3,
+        2,
+        7.5
+      ],
+      "to": [
+        13,
+        4,
+        8
+      ],
+      "faces": {
+        "north": {
+          "texture": "#figure_badge",
+          "uv": [
+            0,
+            0,
+            10,
+            2
+          ]
+        }
+      }
+    }
+  ]
+}
