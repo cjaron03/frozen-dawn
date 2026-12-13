@@ -9,6 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessor;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
@@ -19,7 +20,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Places the descent's templates as {@link DescentLayout} stacks them, unturned, keeping their paintings. Each
  * template fills its whole box, so placing it clears what it replaces; entities other than players in the box go
- * first, so a second placement does not double the paintings. Development use only until slice 3.
+ * first, so a second placement does not double the paintings.
  */
 public final class DescentPlacer {
     /** The last stack placed this session, for {@code /fd descent goto}. */
@@ -35,8 +36,9 @@ public final class DescentPlacer {
     public static List<BlockPos> place(ServerLevel level, BlockPos top) {
         List<DescentLayout.Piece> pieces = DescentLayout.pieces();
         List<BlockPos> origins = DescentLayout.origins(top);
+        // Liquids are not kept: a template placed into an aquifer would otherwise waterlog its stairs and ladders.
         StructurePlaceSettings settings = new StructurePlaceSettings().setIgnoreEntities(false)
-                .addProcessor(AttachToPlacedBlock.INSTANCE);
+                .setLiquidSettings(LiquidSettings.IGNORE_WATERLOGGING).addProcessor(AttachToPlacedBlock.INSTANCE);
         for (int i = 0; i < pieces.size(); i++) {
             DescentLayout.Piece piece = pieces.get(i);
             BlockPos min = origins.get(i);

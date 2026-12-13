@@ -191,6 +191,7 @@ public class WorldTickHandler {
         MonitoringStationPlacement.reset();
         com.frozendawn.world.ReactorSitePlacement.reset();
         com.frozendawn.world.HelionSitePlacement.reset();
+        com.frozendawn.descent.DescentSitePlacement.reset();
         FrozenTownRuntime.reset();
     }
 
@@ -271,6 +272,7 @@ public class WorldTickHandler {
         MonitoringStationPlacement.tickPlacement(overworld);
         com.frozendawn.world.ReactorSitePlacement.tickPlacement(overworld);
         com.frozendawn.world.HelionSitePlacement.tickPlacement(overworld);
+        com.frozendawn.descent.DescentSitePlacement.tickPlacement(overworld);
         FrozenTownRuntime.tickProcessing(overworld);
         ChunkCatchUpManager.tick(overworld, state);
         BloomGrowthManager.tick(overworld, state);
