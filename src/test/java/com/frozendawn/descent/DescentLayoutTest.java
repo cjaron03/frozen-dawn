@@ -76,6 +76,22 @@ class DescentLayoutTest {
         }
     }
 
+    /** The owner's pass (2026-12-12): the site room has aged, and nothing that falls hangs over open air. */
+    @Test void theSiteRoomHasAged() throws IOException {
+        Map<BlockPos, String> blocks = siteBlocks();
+        for (String aged : List.of("minecraft:light_gray_concrete_powder", "minecraft:tuff", "minecraft:cobweb",
+                "minecraft:pointed_dripstone", "minecraft:gravel"))
+            assertTrue(blocks.containsValue(aged), "the room shows " + aged);
+        for (var e : blocks.entrySet()) {
+            if (!e.getValue().equals("minecraft:light_gray_concrete_powder") && !e.getValue().equals("minecraft:gravel")) continue;
+            BlockPos below = e.getKey().below();
+            String under = blocks.get(below);
+            assertTrue(e.getKey().getY() > 0 && under != null && !under.equals("minecraft:air") && !under.contains("stairs")
+                    && !under.contains("slab") && !under.contains("ladder") && !under.contains("cobweb"),
+                    e.getValue() + " at " + e.getKey() + " stands on a full block, not " + under);
+        }
+    }
+
     @Test void theBoxHoldsTheWholeStack() {
         BlockPos top = new BlockPos(100, 28, -40);
         BoundingBox box = DescentLayout.box(top);

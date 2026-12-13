@@ -20,6 +20,8 @@
 
 Task 0, 2026-12-12: the owner approved the mockups (hatch from above and at eye height, the shaft's section through a cave, the site room with its ceiling hole and ladder in the south-west corner, cell (1, 9, 7)). The shaft's concrete is a full 3 by 3 ring, corners included. The hatch stays a closed iron trapdoor, which no hand opens: a Survival player breaks it with a pickaxe, as at a Helion hall.
 
+Owner's pass, 2026-12-12: the descent reads well. The owner approved mockups of an older way in (variant A): the shaft's top two rings, the collar, are old broken stone (cracked stone bricks, cobblestone, mossy cobblestone, andesite) round the same iron trapdoor, with the ground's snow left over the collar's south corners. The site room ages too, replacing slice 2's bare light-gray concrete: the concrete crumbles in two-block patches to concrete powder (on supported faces only) and tuff, rubble lies along the walls, cobwebs hang in three ceiling corners and one dripstone tip hangs from the ceiling; still no logos, posters, IDs or lights.
+
 **Branch:** `feat/the-descent-worldgen` in `/Volumes/SSD/Work/frozen-dawn-the-descent-worldgen`, cut from `feat/maeve-director` once this plan has merged. The build session starts in that worktree and works there. PR into `feat/maeve-director`. The branch review runs on Opus: the branch adds world generation and a save format (`DescentSiteState`), and merges into a long-lived branch.
 
 ## Found while planning

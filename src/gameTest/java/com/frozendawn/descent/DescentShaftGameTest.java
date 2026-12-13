@@ -23,7 +23,9 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(FrozenDawn.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class DescentShaftGameTest {
-    private static final int DEPTH = 30;  // the ground's top block, above the site's ceiling
+    private static final int DEPTH = 30;
+    private static final java.util.Set<net.minecraft.world.level.block.Block> BROKEN = java.util.Set.of(
+            Blocks.CRACKED_STONE_BRICKS, Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.ANDESITE);  // the ground's top block, above the site's ceiling
 
     @BeforeBatch(batch = "descent_shaft")
     public static void report(ServerLevel level) {
@@ -42,19 +44,27 @@ public final class DescentShaftGameTest {
             int y = ground - 1;
             while (level.getBlockState(new BlockPos(hole.getX(), y, hole.getZ())).is(Blocks.LADDER)) y--;
             h.assertTrue(y < hole.getY() - 4, "the ladder runs unbroken from the hatch into the site, stopping at " + y);
-            h.assertTrue(level.getBlockState(new BlockPos(hole.getX(), y, hole.getZ())).is(Blocks.LIGHT_GRAY_CONCRETE),
-                    "the ladder stands on the site's floor");
+            h.assertTrue(y == top.getY() + 4, "the ladder stands on the site's floor, at " + y);
+            java.util.Set<net.minecraft.world.level.block.Block> stones = new java.util.HashSet<>();
             for (int wy = hole.getY() + 1; wy <= ground; wy++) {
                 for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
                     if (dx == 0 && dz == 0) continue;
                     BlockPos p = new BlockPos(hole.getX() + dx, wy, hole.getZ() + dz);
-                    h.assertTrue(level.getBlockState(p).is(Blocks.LIGHT_GRAY_CONCRETE), "concrete round the shaft at " + p
-                            + ": " + level.getBlockState(p));
+                    BlockState wall = level.getBlockState(p);
+                    if (wy >= ground - 1) {
+                        h.assertTrue(BROKEN.contains(wall.getBlock()), "an old broken-stone collar at " + p + ": " + wall);
+                        stones.add(wall.getBlock());
+                    } else {
+                        h.assertTrue(wall.is(Blocks.LIGHT_GRAY_CONCRETE), "concrete round the shaft at " + p + ": " + wall);
+                    }
                 }
             }
+            h.assertTrue(stones.size() >= 3, "the collar is a mix of broken stone: " + stones);
             for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
                 BlockPos over = new BlockPos(hole.getX() + dx, ground + 1, hole.getZ() + dz);
-                h.assertTrue(level.getBlockState(over).isAir(), "the collar is flush with the ground at " + over);
+                boolean drift = dz == 1 && dx != 0;
+                h.assertTrue(drift ? level.getBlockState(over).is(Blocks.SNOW) : level.getBlockState(over).isAir(),
+                        (drift ? "snow drifts back over the collar's south corner at " : "the collar is bare at ") + over);
             }
             h.assertTrue(level.getBlockState(new BlockPos(hole.getX() + 2, ground + 1, hole.getZ())).is(Blocks.SNOW),
                     "the snow round the collar stays");

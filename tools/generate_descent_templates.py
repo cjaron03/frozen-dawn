@@ -123,7 +123,7 @@ def turned(state):
 
 # Blocks the player stands among; a template lists the solid ones first, as vanilla saves them.
 NON_FULL = ('stairs', 'slab', 'candle', 'campfire', 'fence', 'pointed_dripstone', 'carpet', 'descent_', 'lantern',
-            'trapdoor', 'button', 'pressure_plate', 'ladder')
+            'trapdoor', 'button', 'pressure_plate', 'ladder', 'cobweb')
 
 
 def is_full(state):
@@ -346,7 +346,7 @@ def mid_z(p):
 # --- the pieces -------------------------------------------------------------------
 
 def site():
-    # Bare light-gray concrete: a room on top, a plain stair under its floor down to the house.
+    # Light-gray concrete, aged: a room on top, a plain stair under its floor down to the house.
     W, D, H, S = 9, 7, 4, 4  # interior, and the stair's depth below the room floor
     X, Z = W+2, D+2
     Y = S+H+2
@@ -366,7 +366,37 @@ def site():
     p.shaft = (1, Y-1, D)
     for y in range(S+1, Y):
         p.set(1, y, D, mc('ladder[facing=east,waterlogged=false]'))
+    age_site(p, W, D, H, S, zc)
     return p
+
+
+def age_site(p, W, D, H, S, zc):
+    """The owner's pass (2026-12-12): the room has aged. The concrete crumbles in two-block patches to powder and
+    tuff; powder, which falls, only where a full block holds it up. Rubble lies along the south and east walls, clear
+    of the stair, the ladder, the desk and the hole; cobwebs hang in three ceiling corners and one dripstone tip from
+    the ceiling. Still no logos, posters, IDs or lights."""
+    concrete = mc('light_gray_concrete')
+    patch = mix('site-age', (concrete, 70), (mc('light_gray_concrete_powder'), 18), (mc('tuff'), 12))
+    X, Y, Z = p.size
+    for y in range(Y):
+        for x in range(X):
+            for z in range(Z):
+                if p.get(x, y, z) != concrete or (x, y, z) == (1, S, D):  # the ladder stands on concrete
+                    continue
+                state = patch(x//2, y//2, z//2)
+                if state == mc('light_gray_concrete_powder') and (y == 0 or not is_full(p.get(x, y-1, z))):
+                    state = mc('tuff')
+                p.set(x, y, z, state)
+    rubble = mix('site-rubble', (None, 72), (mc('gravel'), 14), (mc('cobblestone_slab[type=bottom,waterlogged=false]'), 14))
+    edge = [(x, D) for x in range(4, W+1)] + [(W, z) for z in range(2, D) if z != zc]
+    for x, z in edge:
+        state = rubble(x, S+1, z)
+        if state and p.get(x, S+1, z) == AIR and is_full(p.get(x, S, z)):
+            p.set(x, S+1, z, state)
+    for x, z in ((W, D), (W, 1), (2, 1)):
+        if p.get(x, S+H, z) == AIR:
+            p.set(x, S+H, z, mc('cobweb'))
+    p.set(5, S+H, 3, mc('pointed_dripstone[thickness=tip,vertical_direction=down,waterlogged=false]'))
 
 
 def house_1816():
