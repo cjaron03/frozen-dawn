@@ -3,6 +3,7 @@ package com.frozendawn.world;
 import com.frozendawn.FrozenDawn;
 import com.frozendawn.block.FuelProcessingSiloMultiblock;
 import com.frozendawn.config.FrozenDawnConfig;
+import com.frozendawn.descent.DescentSites;
 import com.frozendawn.data.ApocalypseState;
 import com.frozendawn.data.ChunkEpochState;
 import com.frozendawn.data.MonitoringStationState;
@@ -957,6 +958,7 @@ public final class ChunkCatchUpManager {
             return false;
         }
         return !protectionContext.isPlayerPlaced(pos)
+                && !DescentSites.contains(level, pos)
                 && !protectionContext.isFuelSiloProtected(pos)
                 && !protectionContext.isHearthProtected(pos)
                 && !protectionContext.isRemnantLureProtected(pos)
@@ -1210,6 +1212,24 @@ public final class ChunkCatchUpManager {
 
     private static String millis(long nanos) {
         return String.format("%.3f", nanos / 1_000_000.0D);
+    }
+
+    /**
+     * GameTest use only: runs every pass over one loaded chunk at once, as of {@code apocalypse}'s day, with no edit
+     * budget and no bookkeeping.
+     */
+    public static void catchUpForTest(ServerLevel level, ApocalypseState apocalypse, net.minecraft.world.level.ChunkPos chunk) {
+        TickEditBudget editBudget = new TickEditBudget(Integer.MAX_VALUE);
+        MutationProtectionContext protectionContext = new MutationProtectionContext(level);
+        for (Pass pass : Pass.values()) {
+            for (int cursor = 0; cursor < pass.maxCursor(level); cursor++) {
+                CursorStep step = CursorStep.inProgress(0, Integer.MIN_VALUE);
+                for (int guard = 0; guard < 4096 && !step.complete(); guard++) {
+                    step = applyPass(level, apocalypse, chunk.x, chunk.z, pass, cursor, step.subCursor(),
+                            step.columnTopY(), editBudget, protectionContext);
+                }
+            }
+        }
     }
 
     public static void reset() {

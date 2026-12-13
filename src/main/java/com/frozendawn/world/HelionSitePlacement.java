@@ -108,8 +108,9 @@ public final class HelionSitePlacement {
         return new int[] {regionX * REGION_SIZE + 8 + Math.floorMod(h >> 8, REGION_SIZE - 16), regionZ * REGION_SIZE + 8 + Math.floorMod(h >> 20, REGION_SIZE - 16)};
     }
     /** Why this spot cannot hold a site, or null. Any land will do, since the hall is buried; the shaft cannot open
-     * into water, and the site keeps clear of surface structures and other ORSA landmarks. */
+     * into water, and the site keeps clear of surface structures, other ORSA landmarks and the descent. */
     public static @Nullable String unsuitable(ServerLevel level, int x, int z) {
+        if (com.frozendawn.descent.DescentSitePlacement.nearDescent(level, x, z, LANDMARK_CLEARANCE)) return "near descent";
         for (int[] o : new int[][] {{0, 0}, {-RADIUS, 0}, {RADIUS, 0}, {0, -RADIUS}, {0, RADIUS}}) {
             var biome = LandmarkBiomeRules.getLandmarkNoiseBiome(level, x + o[0], z + o[1]);
             if (!LandmarkBiomeRules.isToleratedLandmarkFootprintBiome(biome))

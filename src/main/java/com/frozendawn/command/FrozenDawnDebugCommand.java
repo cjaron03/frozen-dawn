@@ -142,15 +142,65 @@ final class FrozenDawnDebugCommand {
         }
         return Commands.literal("descent").then(play)
                 .then(Commands.literal("place").executes(context -> placeDescent(context.getSource())))
-                .then(go);
+                .then(go)
+                .then(Commands.literal("where").executes(context -> whereDescent(context.getSource())))
+                .then(Commands.literal("here").executes(context -> descentHere(context.getSource())));
     }
 
-    /** Places the whole stack with the site's floor at the caller's feet, going down. */
+    /** The world's descent: the candidate being watched and how much of its footprint is fresh, or the built hatch. */
+    private static int whereDescent(CommandSourceStack source) {
+        var level = source.getServer().overworld();
+        var state = com.frozendawn.data.DescentSiteState.get(source.getServer());
+        if (state.built()) {
+            var hatch = state.hatch();
+            source.sendSuccess(() -> Component.literal("Descent built: hatch at " + hatch.toShortString() + " ")
+                    .append(goButton("[Go to the hatch]", "/tp @s " + hatch.getX() + " " + (hatch.getY() + 1) + " " + hatch.getZ())), false);
+            return 1;
+        }
+        var top = com.frozendawn.descent.DescentSitePlacement.candidate(level, state);
+        if (top == null) {
+            source.sendFailure(Component.literal("No descent planned yet"));
+            return 0;
+        }
+        var box = com.frozendawn.descent.DescentLayout.box(top);
+        int footprint = com.frozendawn.descent.DescentSitePlan.footprint(top).size();
+        int x = (box.minX() + box.maxX()) / 2, z = (box.minZ() + box.maxZ()) / 2;
+        source.sendSuccess(() -> Component.literal("Descent candidate " + state.progress().index() + " centred at "
+                + x + ", " + z + ": " + state.progress().fresh().size() + " of " + footprint + " footprint chunks fresh ")
+                .append(goButton("[Go to the candidate]", "/spreadplayers " + x + " " + z + " 0 16 false @s")), false);
+        return 1;
+    }
+
+    private static Component goButton(String label, String command) {
+        return Component.literal(label).withStyle(style -> style.withColor(net.minecraft.ChatFormatting.YELLOW)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, command)));
+    }
+
+    /** Builds the world's descent with its hatch at the caller's column, skipping the checks. */
+    private static int descentHere(CommandSourceStack source) {
+        var level = source.getServer().overworld();
+        if (source.getLevel() != level) {
+            source.sendFailure(Component.literal("The descent is built in the overworld"));
+            return 0;
+        }
+        var state = com.frozendawn.data.DescentSiteState.get(source.getServer());
+        net.minecraft.core.BlockPos feet = net.minecraft.core.BlockPos.containing(source.getPosition());
+        if (!com.frozendawn.descent.DescentSitePlacement.here(level, state, feet.getX(), feet.getZ())) {
+            source.sendFailure(Component.literal("This world already has its descent: hatch at " + state.hatch().toShortString()));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Descent built: hatch at " + state.hatch().toShortString()), false);
+        return 1;
+    }
+
+    /** Places the whole stack with the site's floor at the caller's feet, going down, and records it as known space. */
     private static int placeDescent(CommandSourceStack source) {
         var site = com.frozendawn.descent.DescentLayout.pieces().getFirst();
         net.minecraft.core.BlockPos feet = net.minecraft.core.BlockPos.containing(source.getPosition());
         List<net.minecraft.core.BlockPos> origins =
                 com.frozendawn.descent.DescentPlacer.place(source.getLevel(), feet.subtract(site.entry()));
+        if (source.getLevel().dimension() == net.minecraft.world.level.Level.OVERWORLD)
+            com.frozendawn.data.DescentSiteState.get(source.getServer()).record(com.frozendawn.descent.DescentSitePlacement.boxes(origins));
         var bottom = com.frozendawn.descent.DescentLayout.pieces().getLast();
         net.minecraft.core.BlockPos end = origins.getLast().offset(bottom.exit());
         source.sendSuccess(() -> Component.literal("Descent placed: top " + feet.toShortString()

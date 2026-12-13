@@ -53,6 +53,8 @@ public final class HelionSiteState extends SavedData {
     public void markVault(BlockPos hall) { vault = hall.immutable(); setDirty(); }
     /** Test only: the flag never clears in play. */
     public void setVaultForTest(@org.jetbrains.annotations.Nullable BlockPos hall) { vault = hall; setDirty(); }
+    /** Test only: forgets a hall a test recorded. */
+    public void forgetForTest(BlockPos hall) { if (built.remove(hall)) setDirty(); }
     public List<BlockPos> built() { return List.copyOf(built); }
     /** Built halls whose Confinement Core is still in place. */
     public List<BlockPos> unlooted() { return built.stream().filter(p -> !looted.contains(p.asLong())).toList(); }

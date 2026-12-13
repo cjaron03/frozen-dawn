@@ -101,6 +101,8 @@ public final class RoomAtmosphere {
         };
     }
     private static Geometry inspect(ServerLevel level, BlockPos origin, boolean partitionDoors, int limit) {
+        // The descent is known space (its Ruling 7): open ground, never a room, so it shows no seal notice.
+        if(com.frozendawn.descent.DescentSites.contains(level,origin))return new Geometry(Seal.OPEN,Set.of(origin.immutable()),Set.of(),Set.of());
         if(!level.isLoaded(origin)||!isPassage(level,origin,level.getBlockState(origin)))
             return new Geometry(Seal.UNKNOWN,Set.of(),Set.of(),Set.of());
         if(limit!=MAX_CELLS) {

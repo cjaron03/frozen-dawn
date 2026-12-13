@@ -25,7 +25,8 @@ public final class ResonantPhaseController {
                 int dy = level.random.nextIntBetweenInclusive(-5, 5);
                 int dz = level.random.nextIntBetweenInclusive(-radius, radius);
                 BlockPos candidate = near.offset(dx, dy, dz);
-                if (!level.hasChunkAt(candidate) || !isPhaseable(level.getBlockState(candidate))) {
+                if (!level.hasChunkAt(candidate) || !isPhaseable(level.getBlockState(candidate))
+                        || com.frozendawn.descent.DescentSites.contains(level, candidate)) {
                     continue;
                 }
                 if (findBreach(level, candidate, near) != null) return candidate;

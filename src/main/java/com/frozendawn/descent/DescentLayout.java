@@ -8,6 +8,7 @@ import java.util.Optional;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Vec3i;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
 
 /**
  * The descent's pieces, top to bottom (CH-44, CH-45): the site, the 1816 house, one chamber per era, the crawl and
@@ -38,7 +39,25 @@ public final class DescentLayout {
             piece("crawl", new Vec3i(26, 12, 3), new BlockPos(23, 11, 1), new BlockPos(2, 0, 1)),
             piece("chamber_zero", new Vec3i(13, 11, 9), new BlockPos(10, 10, 7), new BlockPos(6, 5, 4)));
 
+    /**
+     * The hole in the site's ceiling, local to the site's minimum corner: a ladder runs from the room's floor up through
+     * it, and {@link DescentShaft} carries the ladder on to the surface.
+     */
+    public static final BlockPos SHAFT = new BlockPos(1, 9, 7);
+
     private DescentLayout() {
+    }
+
+    /** The whole stack's box, the site's minimum corner at {@code top}. */
+    public static BoundingBox box(BlockPos top) {
+        List<BlockPos> origins = origins(top);
+        BoundingBox box = null;
+        for (int i = 0; i < PIECES.size(); i++) {
+            BlockPos min = origins.get(i);
+            BoundingBox piece = BoundingBox.fromCorners(min, min.offset(PIECES.get(i).size()).offset(-1, -1, -1));
+            box = box == null ? piece : box.encapsulate(piece);
+        }
+        return box;
     }
 
     private static Piece piece(String id, Vec3i size, BlockPos entry, BlockPos exit) {

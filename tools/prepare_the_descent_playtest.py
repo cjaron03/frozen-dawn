@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Fresh descent labs: Descent Pieces Check (slice 1) and Descent Chambers Check (slice 2).
+"""Fresh descent labs: Descent Pieces Check (slice 1), Descent Chambers Check (slice 2) and Descent Worldgen Check
+(slice 3).
 
 Descent Pieces Check: the descent's slice 1 pieces laid out as the descent runs.
 
@@ -14,8 +15,13 @@ descent at the player's feet (/fd descent place) and go to each piece. The world
 advancement except To You, 200,000 Years Ago, and turns chat announcements on, so the owner sees its toast and
 can check that nothing reaches chat. Difficulty is locked.
 
+Descent Worldgen Check: a fresh world from the same fixed seed, in Survival. Nothing is placed: the world plans its
+descent and builds it when the owner reaches fresh ground at the candidate. Chat buttons ask /fd descent where, whose
+answer carries a button to the candidate or, once built, to the hatch. The same advancement pack and locked
+difficulty as the Chambers save; the phase is paused.
+
 Usage (lab client, run-lab/ directory); each save that does not exist yet is prepared, an existing one is left:
-  python3 tools/prepare_the_descent_playtest.py --source <any closed level.dat> [--save pieces|chambers|both]
+  python3 tools/prepare_the_descent_playtest.py --source <any closed level.dat> [--save pieces|chambers|both|worldgen]
 """
 import argparse
 import fcntl
@@ -198,6 +204,64 @@ def prepare_chambers_world(source, destination):
     print(destination.resolve())
 
 
+WORLDGEN_TITLE = 'Descent Worldgen Check'
+WORLDGEN_NS = 'descent_worldgen_check'
+WORLDGEN_PACK = 'descent-worldgen-check'
+WORLDGEN_OBJECTIVE = 'descentworldgen'
+WORLDGEN_DESTINATION = DESTINATION.parent/WORLDGEN_TITLE
+
+
+def worldgen_scripts():
+    guard = f'execute unless score #built {WORLDGEN_OBJECTIVE} matches 1 run return 0'
+    setup = [f'execute unless score #built {WORLDGEN_OBJECTIVE} matches 0 run return 0',
+             f'scoreboard players set #built {WORLDGEN_OBJECTIVE} 1', 'gamemode survival @s',
+             'gamerule doDaylightCycle false', 'gamerule doWeatherCycle false', 'gamerule doFireTick false',
+             'gamerule keepInventory true', 'gamerule commandBlockOutput false',
+             'gamerule announceAdvancements true', 'gamerule sendCommandFeedback true',
+             'time set 6000', 'weather clear', 'fd world pause',
+             'give @s minecraft:iron_pickaxe', 'give @s minecraft:torch 32', 'give @s minecraft:bread 16',
+             f'function {WORLDGEN_NS}:greet', 'return 1']
+    controls = [guard,
+                tell('DESCENT WORLDGEN CHECK: the world builds its descent when you reach fresh ground at the '
+                     'candidate. Ask where it is, go there, then go to the hatch, break it with the pickaxe and climb '
+                     'down. Walk it to chamber zero, crawl included.'),
+                tell('[Where is the descent]', '/fd descent where', 'gold'),
+                tell('[Night vision on]', '/effect give @s minecraft:night_vision infinite 0 true', 'gray'),
+                tell('[Night vision off]', '/effect clear @s minecraft:night_vision', 'gray'),
+                'return 1']
+    return {
+        'load': f'scoreboard objectives add {WORLDGEN_OBJECTIVE} dummy\n'
+                f'scoreboard players set #greet {WORLDGEN_OBJECTIVE} 1\n'
+                f'execute unless score #built {WORLDGEN_OBJECTIVE} matches 0..1 run scoreboard players set #built {WORLDGEN_OBJECTIVE} 0',
+        'tick': f'execute if score #built {WORLDGEN_OBJECTIVE} matches 0 as @a[limit=1] run function {WORLDGEN_NS}:setup\n'
+                f'execute if score #greet {WORLDGEN_OBJECTIVE} matches 1 as @a[limit=1] run function {WORLDGEN_NS}:greet',
+        'greet': f'scoreboard players set #greet {WORLDGEN_OBJECTIVE} 0\nfunction {WORLDGEN_NS}:controls',
+        'setup': '\n'.join(setup),
+        'controls': '\n'.join(controls)}
+
+
+def prepare_worldgen_world(source, destination):
+    with (source.parent/'session.lock').open('rb') as lock:
+        fcntl.lockf(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        prepare(source, destination, title=WORLDGEN_TITLE, namespace=WORLDGEN_NS, pack=WORLDGEN_PACK,
+                build_scripts=worldgen_scripts, terrain=True)
+    keep_the_descent_advancement(destination/'datapacks'/WORLDGEN_PACK)
+    level = destination/'level.dat'
+    stream = io.BytesIO(gzip.decompress(level.read_bytes()))
+    assert stream.read(1) == b'\x0a'
+    nbt.string(stream)
+    root = nbt.read(stream, 10)
+    root['Data'][1].update({'DifficultyLocked': (1, 1), 'GameType': (3, 0), 'LevelName': (8, destination.name)})
+    level.write_bytes(gzip.compress(b'\x0a'+nbt.utf('')+nbt.write(10, root)))
+    report = destination/'preparation.json'
+    info = json.loads(report.read_text())
+    info.update({'mode': 'Survival', 'phase': 'paused', 'terrain': 'ordinary Overworld, fixed seed',
+                 'advancements': 'only to_you_200000_years_ago, from this world\'s own pack; announcements on',
+                 'fixtures': 'none placed: the world builds its descent on fresh ground; chat buttons find it'})
+    report.write_text(json.dumps(info, indent=2)+'\n')
+    print(destination.resolve())
+
+
 def prepare_world(source, destination):
     with (source.parent/'session.lock').open('rb') as lock:
         fcntl.lockf(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
@@ -223,18 +287,22 @@ if __name__ == '__main__':
     parser.add_argument('--source', type=Path)
     parser.add_argument('--destination', type=Path, default=DESTINATION, help='the Pieces save')
     parser.add_argument('--chambers-destination', type=Path, default=CHAMBERS_DESTINATION, help='the Chambers save')
-    parser.add_argument('--save', choices=('pieces', 'chambers', 'both'), default='both')
+    parser.add_argument('--worldgen-destination', type=Path, default=WORLDGEN_DESTINATION, help='the Worldgen save')
+    parser.add_argument('--save', choices=('pieces', 'chambers', 'both', 'worldgen'), default='both')
     parser.add_argument('--pack-only', type=Path)
     args = parser.parse_args()
     if args.pack_only:
-        if args.save == 'chambers':
+        if args.save == 'worldgen':
+            pack_only(args.pack_only, title=WORLDGEN_TITLE, namespace=WORLDGEN_NS, build_scripts=worldgen_scripts)
+        elif args.save == 'chambers':
             pack_only(args.pack_only, title=CHAMBERS_TITLE, namespace=CHAMBERS_NS, build_scripts=chamber_scripts)
         else:
             pack_only(args.pack_only, title=TITLE, namespace=NS, build_scripts=scripts)
     elif args.source:
         for name, make, destination in (('pieces', prepare_world, args.destination),
-                                        ('chambers', prepare_chambers_world, args.chambers_destination)):
-            if args.save not in (name, 'both'):
+                                        ('chambers', prepare_chambers_world, args.chambers_destination),
+                                        ('worldgen', prepare_worldgen_world, args.worldgen_destination)):
+            if args.save != name and not (args.save == 'both' and name != 'worldgen'):
                 continue
             if destination.exists():
                 print(f'Leaving the existing save: {destination}')
