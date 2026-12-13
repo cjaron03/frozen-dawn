@@ -123,7 +123,7 @@ def turned(state):
 
 # Blocks the player stands among; a template lists the solid ones first, as vanilla saves them.
 NON_FULL = ('stairs', 'slab', 'candle', 'campfire', 'fence', 'pointed_dripstone', 'carpet', 'descent_', 'lantern',
-            'trapdoor', 'button', 'pressure_plate')
+            'trapdoor', 'button', 'pressure_plate', 'ladder')
 
 
 def is_full(state):
@@ -361,6 +361,11 @@ def site():
     p.set(W-2, S+2, zc, fd('descent_seated_figure', facing='east', half='upper'))
     p.set(W-1, S+1, zc, mc('smooth_stone_slab[type=top,waterlogged=false]'))
     p.set(W, S+2, zc, fd('descent_slot', facing='west'))
+    # The shaft's hole in the ceiling over the south-west corner, clear of the stair and the desk, with a ladder on
+    # the west wall from the floor up through it. DescentShaft carries the ladder on to the surface.
+    p.shaft = (1, Y-1, D)
+    for y in range(S+1, Y):
+        p.set(1, y, D, mc('ladder[facing=east,waterlogged=false]'))
     return p
 
 
@@ -597,6 +602,7 @@ def main():
         for p in pieces:  # DescentLayout's table
             print(f'piece("{p.name}", new Vec3i({", ".join(map(str, p.size))}), '
                   f'new BlockPos({", ".join(map(str, p.entry))}), new BlockPos({", ".join(map(str, p.exit))})),')
+        print(f'SHAFT = new BlockPos({", ".join(map(str, pieces[0].shaft))});')
         return 0
     stale = []
     for p in pieces:
