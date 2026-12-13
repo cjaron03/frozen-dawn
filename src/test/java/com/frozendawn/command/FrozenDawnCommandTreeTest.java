@@ -5,6 +5,7 @@ import com.mojang.brigadier.tree.CommandNode;
 import net.minecraft.commands.CommandSourceStack;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -107,8 +108,8 @@ class FrozenDawnCommandTreeTest {
         CommandNode<CommandSourceStack> descent = dispatcher().getRoot()
                 .getChild("frozendawn").getChild("debug").getChild("descent");
         // Development-only; tests run as a development build.
-        assertEquals(Set.of("play", "place", "goto"), childNames(descent));
-        assertNotNull(descent.getChild("place").getCommand());
+        assertEquals(Set.of("play", "place", "goto", "where", "here"), childNames(descent));
+        for (String leaf : List.of("place", "where", "here")) assertNotNull(descent.getChild(leaf).getCommand(), leaf);
         CommandNode<CommandSourceStack> go = descent.getChild("goto");
         assertEquals(Set.of("site", "house_1816", "maunder", "famine", "late_antique", "bronze_age", "four_kiloyear",
                 "eight_kiloyear", "younger_dryas", "glacial_maximum", "crawl", "chamber_zero"), childNames(go));
