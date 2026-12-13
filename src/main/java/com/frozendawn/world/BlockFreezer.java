@@ -1,5 +1,6 @@
 package com.frozendawn.world;
 
+import com.frozendawn.descent.DescentSites;
 import com.frozendawn.data.RemnantLureSavedData;
 import com.frozendawn.config.FrozenDawnConfig;
 import com.frozendawn.data.ApocalypseState;
@@ -82,7 +83,7 @@ public final class BlockFreezer {
                 int z = origin.getZ() + random.nextInt(radius * 2 + 1) - radius;
                 BlockPos groundPos = SurfaceColumnScanner.findGroundBelowCover(
                         level, x, z, SurfaceColumnScanner.DEFAULT_MAX_SCAN_DEPTH);
-                if (groundPos == null) continue;
+                if (groundPos == null || DescentSites.contains(level, groundPos)) continue;
 
                 mutable.set(groundPos);
                 BlockState state = level.getBlockState(mutable);
@@ -95,7 +96,7 @@ public final class BlockFreezer {
                 int z = origin.getZ() + random.nextInt(radius * 2 + 1) - radius;
                 int y = random.nextIntBetweenInclusive(level.getMinBuildHeight(), level.getMaxBuildHeight() - 1);
                 mutable.set(x, y, z);
-                if (!level.isLoaded(mutable)) continue;
+                if (!level.isLoaded(mutable) || DescentSites.contains(level, mutable)) continue;
 
                 BlockState volumeState = level.getBlockState(mutable);
                 BlockPos immutable = mutable.immutable();
@@ -112,7 +113,7 @@ public final class BlockFreezer {
                 int minY = Math.max(level.getMinBuildHeight(), top - 18);
                 int y = random.nextIntBetweenInclusive(minY, top);
                 mutable.set(x, y, z);
-                if (!level.isLoaded(mutable)) continue;
+                if (!level.isLoaded(mutable) || DescentSites.contains(level, mutable)) continue;
 
                 BlockPos immutable = mutable.immutable();
                 transformExposedStructure(level, immutable, level.getBlockState(immutable), phase, progress);
@@ -209,7 +210,7 @@ public final class BlockFreezer {
     }
 
     public static void refreshStructuralStress(ServerLevel level, BlockPos pos, int phase, float progress) {
-        if (!level.isLoaded(pos)) {
+        if (!level.isLoaded(pos) || DescentSites.contains(level, pos)) {
             return;
         }
         applyStructuralStress(level, pos, level.getBlockState(pos), phase, progress);
