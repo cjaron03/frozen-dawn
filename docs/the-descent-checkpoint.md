@@ -92,3 +92,41 @@ Not checked by a human: walking the crawl in Survival. The pass ran in the Creat
 Gates on a5edc232, the final code: `architectVerify` ran 1446 tests and `architectMonkey` 1946, both passing. Only this checkpoint changes after it.
 
 Status 2026-12-11: done and committed locally, not pushed, no PR. Next, at the owner's word: push the branch and open a PR into `feat/maeve-director`; after the owner approves the merge, post both gate statuses on the head commit.
+
+## Slice 3, world generation: 2026-12-12
+
+Owning worktree `/Volumes/SSD/Work/frozen-dawn-the-descent-worldgen`, branch `feat/the-descent-worldgen`, cut from `feat/maeve-director` at 1137d76a. Not merged.
+
+Task 0: the owner approved the mockups (the hatch from above and at eye height, the shaft through a cave, the site room with its ceiling hole and ladder). The hatch is a closed iron trapdoor that a Survival player breaks with a pickaxe. The descent goes on fresh ground only, on a ring 1,000 to 2,000 blocks from spawn.
+
+Built:
+- The way in, `descent/DescentShaft`: a ladder from the site's ceiling hole to the surface in a full 3 by 3 ring of light-gray concrete, walled through caves, under the iron trapdoor. After the pass its top two rings, the collar, are old broken stone (cracked stone bricks, cobblestone, mossy cobblestone, andesite), with the ground's snow left over the collar's south corners.
+- The plan, `DescentSitePlan` and `DescentSitePlacement`, with `data/DescentSiteState` saved per world: seeded candidates on the ring; a candidate moves on when any footprint chunk was explored before it (an old save is never cut open), when the ground is unsuitable (Helion hall within 64 blocks, a biome the landmarks refuse, too shallow, fluid at the hatch, crowded, near a structure), or after the review when a player has spent five minutes in any footprint chunk. It waits while a player stands in the stack's box. Built once, with a player online; Helion sites refuse a spot near a planned or built descent.
+- Known space, `DescentSites`: the descent's boxes refuse world spawns (natural, chunk generation, patrol, event, triggered; spawners, eggs, commands and breeding still work), a room scan inside them is open ground with no seal notice, and the cold (catch-up, freezer, structural stress), the vacuum's flame rule and a Resonant's concealed spawn leave them alone.
+- The site room aged after the pass: concrete crumbled in patches to powder (only on full blocks) and tuff, gravel and cobblestone-slab rubble along the south and east walls, cobwebs in three ceiling corners, one dripstone tip; still no logos, posters, IDs or lights. This replaces slice 2's "bare light-gray concrete" for the site, by the owner's ruling recorded in the plan.
+- Dev commands `/fd descent where` (the candidate or the hatch, with a go button) and `/fd descent here` (build at your column, refused once one exists).
+
+Spawner audit (`world/`): every mod spawner makes its mob through `EntityType.create`, which fires `FinalizeSpawnEvent`, so one listener refuses them inside the descent and no spawner was edited. The exception the review found is `HollowSpawner`'s Resonant, created bare and finalized directly; `ResonantPhaseController.findConcealedSpawn` now skips the descent. `RemnantLureManager`'s sight dummy is made with `new` at a lure the player set, and is left alone. MACS and the Architect spawners are untouched.
+
+Verification: unit tests in `DescentLayoutTest` and `DescentSitePlanTest`; GameTests `DescentShaftGameTest`, `DescentSiteGameTest`, `DescentKnownSpaceGameTest` and slice 2's suites, all passing.
+
+Owner's visual pass, "Descent Worldgen Check" and "Descent Worldgen Check 2" (`python3 tools/prepare_the_descent_playtest.py --source <closed level.dat> --save worldgen`, survival, seed 77371337), both git-ignored in this worktree's `run-lab/saves`. Candidate 0 there is on a river and is rejected on arrival, as designed; the go button's `spreadplayers` range is now 16 so it lands beside water. The owner's account: "looks good. maybe the hatch should be like older etc? and what about snow buildup? and how will a player find this naturally?" From it, the older collar and room, from approved mockups (variant A); on the replay: "Looks right". Snow piles over the hatch like the ground round it (read from `SnowAccumulator`, not tested). Nothing points a player to the descent, as planned; a pointer is for slice 4 or the parked tracker plan.
+
+The Opus branch review found four Important issues, each fixed with a failing GameTest first:
+- Fresh ground a player had since built or dug on could be built over: `aLivedInCandidateMovesOn`.
+- `HollowSpawner`'s Resonant could hide in the descent's walls: `noResonantHidesInTheDescent`.
+- The vacuum stage put out the descent's candles and campfires: `theVacuumLeavesTheDescentsFlamesLit`.
+- Chunk-generation spawn checks read the descent's saved state off the server thread: `theDescentIsReadOnlyOnTheServerThread`.
+
+Deferred minors:
+- A Uplink-promised Helion hall skips the near-descent check, and the Terminus Vault reaches 107 blocks east of the first hall, so a hall 70 to 150 blocks west of a built descent could cut through the site. Rare, but it would break the site.
+- `AcheroniteGrowth` may set crystals on the descent's packed or blue ice below -60 C (the temperature at Y -50 is unconfirmed).
+- With leaves over a pond at the shaft column, the fluid check passes and the hatch is built on the pond bed.
+- A tree trunk on the shaft column stays standing on the trapdoor.
+- A shelter built over a broken hatch floods down the shaft and can show the seal notice from outside the box.
+
+For the owner: in the vacuum stage the descent has no breathable air, like any open ground (it is never a room).
+
+Gates on d33d004c, the final code: `architectVerify` ran 1460 tests and `architectMonkey` 1960, both passing. Only this checkpoint and the roadmap change after it.
+
+Status 2026-12-12: done and committed locally, not pushed, no PR. Next, at the owner's word: push the branch and open a PR into `feat/maeve-director`; after the owner approves the merge, post both gate statuses on the head commit.
