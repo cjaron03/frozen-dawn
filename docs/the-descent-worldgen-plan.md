@@ -16,7 +16,7 @@
 
 **Spec:** [the-descent-plan.md](the-descent-plan.md) (slice outline), [the-descent-chambers-plan.md](the-descent-chambers-plan.md), [the-descent-checkpoint.md](the-descent-checkpoint.md), [payoff-roadmap.md](payoff-roadmap.md) branch 9. Notion: the payoff branch spec, section 6f ("Deep underground structure, rare, one per world"). Canon: Canon Hierarchy CH-44 and CH-45, with CH-14, CH-28, CH-32 and CH-41. The canon's design truth stays on Notion; this plan only says what is built.
 
-**Status:** drafted 2026-12-12, for the owner's review. The owner chose the surface hatch and fresh ground only (2026-12-12). Nothing is built.
+**Status:** approved by the owner as written, 2026-12-12, Rulings 1 to 8 included. The owner chose the surface hatch and fresh ground only. Nothing is built.
 
 **Branch:** `feat/the-descent-worldgen` in `/Volumes/SSD/Work/frozen-dawn-the-descent-worldgen`, cut from `feat/maeve-director` once this plan has merged. The build session starts in that worktree and works there. PR into `feat/maeve-director`. The branch review runs on Opus: the branch adds world generation and a save format (`DescentSiteState`), and merges into a long-lived branch.
 
