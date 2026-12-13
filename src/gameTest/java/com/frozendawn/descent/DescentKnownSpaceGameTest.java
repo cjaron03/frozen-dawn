@@ -113,10 +113,11 @@ public final class DescentKnownSpaceGameTest {
 
             BlockPos egg = stand(origins, "chamber_zero");
             user.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.ZOMBIE_SPAWN_EGG));
-            user.getMainHandItem().useOn(new UseOnContext(user, InteractionHand.MAIN_HAND,
+            var used = user.getMainHandItem().useOn(new UseOnContext(user, InteractionHand.MAIN_HAND,
                     new BlockHitResult(egg.below().getCenter(), Direction.UP, egg.below(), false)));
-            h.assertTrue(!level.getEntitiesOfClass(Zombie.class, new AABB(egg).inflate(2)).isEmpty(),
-                    "a spawn egg used in chamber zero still spawns a zombie");
+            var near = level.getEntities((Entity) null, new AABB(egg).inflate(4), e -> !(e instanceof FakePlayer));
+            h.assertTrue(near.stream().anyMatch(e -> e instanceof Zombie), "a spawn egg used in chamber zero still spawns a zombie: "
+                    + used + " on " + level.getBlockState(egg.below()) + ", near " + near);
         });
     }
 
@@ -170,7 +171,8 @@ public final class DescentKnownSpaceGameTest {
         }
         h.startSequence()
                 .thenWaitUntil(() -> {
-                    for (ChunkPos c : chunks) h.assertTrue(level.hasChunk(c.x, c.z), "waiting for " + c);
+                    for (ChunkPos c : chunks)
+                        h.assertTrue(level.hasChunk(c.x, c.z) && level.areEntitiesLoaded(c.toLong()), "waiting for " + c);
                 })
                 .thenExecute(() -> {
                     DescentSiteState state = DescentSiteState.get(level.getServer());
