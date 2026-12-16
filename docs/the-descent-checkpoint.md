@@ -158,3 +158,7 @@ Deferred minors:
 - `aDescentKeepsClearOfTheTerminusVault` generates the far stack's chunks on the test's tick; it is slow on terrain, though deterministic.
 
 Not checked by a human: her Echo in a world with real terrain and lighting; the pass ran in the flat Heart lab with night vision.
+
+Gates on 5facaa69, the final code: `architectVerify` ran 1465 tests and `architectMonkey` 1965, both passing. Only this checkpoint, the roadmap row and the plan's checkboxes change after it.
+
+Status 2026-12-15: done and committed locally, not pushed, no PR. Next, at the owner's word: push the branch and open a PR into `feat/maeve-director`; after the owner approves the merge, post both gate statuses on the head commit.
