@@ -15,7 +15,7 @@
 
 **Spec:** the Notion pages "ORSA MT-2 Proximity Tracker" (drafted 2026-10-23) and "Power System" (the ORSA Floodlight row); [sever-lash.md](sever-lash.md), whose slice table lists this as slice 3. The specs' design truth stays on Notion; this plan only says what is built.
 
-**Status:** drafted 2026-12-12, for the owner's review. The owner chose to fold the floodlight into this plan (2026-12-12), then parked it until the descent was done. Rechecked against `feat/maeve-director` at a76277df on 2026-12-15: every class and method it names still exists as described. Nothing is built.
+**Status:** approved by the owner as written, 2026-12-15, Rulings 1 to 9 included. Drafted 2026-12-12. The owner chose to fold the floodlight into this plan (2026-12-12), then parked it until the descent was done. Rechecked against `feat/maeve-director` at a76277df on 2026-12-15: every class and method it names still exists as described. Nothing is built.
 
 **Branch:** `feat/proximity-tracker` in `/Volumes/SSD/Work/frozen-dawn-proximity-tracker`, cut from `feat/maeve-director` once this plan has merged. The build session starts in that worktree and works there. PR into `feat/maeve-director`. The branch review runs on Opus, because the branch adds a power-network load and merges into a long-lived branch.
 
