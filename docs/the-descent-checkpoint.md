@@ -161,4 +161,4 @@ Not checked by a human: her Echo in a world with real terrain and lighting; the 
 
 Gates on 5facaa69, the final code: `architectVerify` ran 1465 tests and `architectMonkey` 1965, both passing. Only this checkpoint, the roadmap row and the plan's checkboxes change after it.
 
-Status 2026-12-15: done and committed locally, not pushed, no PR. Next, at the owner's word: push the branch and open a PR into `feat/maeve-director`; after the owner approves the merge, post both gate statuses on the head commit.
+Status 2026-12-15: pushed, PR 191 open into `feat/maeve-director`, not merged. After the owner approves the merge, post both gate statuses on the head commit.
