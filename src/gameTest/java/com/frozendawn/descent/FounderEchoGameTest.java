@@ -31,6 +31,11 @@ public final class FounderEchoGameTest {
         ShadowFigureEntity plain = ModEntities.SHADOW_FIGURE.get().create(h.getLevel());
         plain.setEcho(true);
         h.assertFalse(plain.isFounder(), "a plain Echo is not hers");
+
+        ShadowFigureEntity unmade = ModEntities.SHADOW_FIGURE.get().create(h.getLevel());
+        unmade.setFounder(true);
+        unmade.setEcho(false);
+        h.assertFalse(unmade.isFounder(), "a figure that is no Echo is never hers");
         h.succeed();
     }
 }

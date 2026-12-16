@@ -89,6 +89,8 @@ public class ShadowFigureEntity extends Entity {
         entityData.set(DATA_IS_ECHO, echo);
         if (echo) {
             entityData.set(DATA_IS_WATCHER, false);
+        } else {
+            entityData.set(DATA_IS_FOUNDER, false);
         }
     }
 
