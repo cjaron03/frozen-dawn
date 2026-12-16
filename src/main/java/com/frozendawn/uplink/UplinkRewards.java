@@ -116,6 +116,8 @@ public final class UplinkRewards {
             if (chunk == null || state.isEvaluated(chunk[0], chunk[1]) || data.promised(chunk[0], chunk[1])) continue;
             int x = (chunk[0] << 4) + 8, z = (chunk[1] << 4) + 8;
             if (sq(spawn, x, z) < (double) min * min) continue;
+            // The descent wins: a candidate that could not be built clear of it is never promised.
+            if (!HelionSitePlacement.clearOfDescent(level, x, z)) continue;
             double sq = sq(console, x, z);
             if (sq < bestSq) { bestSq = sq; best = new BlockPos(x, console.getY(), z); bestX = chunk[0]; bestZ = chunk[1]; }
         }

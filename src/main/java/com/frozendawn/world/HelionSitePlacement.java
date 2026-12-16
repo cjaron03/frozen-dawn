@@ -59,9 +59,9 @@ public final class HelionSitePlacement {
                 if (why == null) { hall = hallAt(overworld, sx, sz); break; }
                 if (reason == null) reason = why;
             }
-            // A site revealed by the ORSA Uplink stands at its candidate on any ground deep enough to bury it.
-            if (hall == null && com.frozendawn.uplink.UplinkSavedData.get(overworld.getServer()).promised(chunkX, chunkZ) && deepEnough(overworld, x, z))
-                hall = hallAt(overworld, x, z);
+            // A site revealed by the ORSA Uplink stands at its candidate on any ground deep enough to bury it, clear of the descent.
+            if (hall == null && com.frozendawn.uplink.UplinkSavedData.get(overworld.getServer()).promised(chunkX, chunkZ))
+                hall = promisedHall(overworld, x, z);
             if (hall == null) {
                 state.markEvaluated(chunkX, chunkZ);
                 FrozenDawn.LOGGER.info("Helion site candidate at ({}, {}) rejected: {}", x, z, reason);
@@ -98,6 +98,17 @@ public final class HelionSitePlacement {
     }
     private static boolean deepEnough(ServerLevel level, int x, int z) { return lowestGround(level, x, z) - DEPTH - 2 > level.getMinBuildHeight() + 4; }
 
+    /** The hall for an Uplink-promised candidate: on any ground deep enough, but never near the descent. */
+    public static @Nullable BlockPos promisedHall(ServerLevel level, int x, int z) {
+        return deepEnough(level, x, z) && clearOfDescent(level, x, z) ? hallAt(level, x, z) : null;
+    }
+    /** False within LANDMARK_CLEARANCE of the descent; while no Terminus Vault exists, a hall here would claim it, so
+     * the vault's run east of the hall must keep clear too. */
+    public static boolean clearOfDescent(ServerLevel level, int x, int z) {
+        int east = HelionSiteState.get(level.getServer()).vault() == null ? com.frozendawn.vault.TerminusVaultBuilder.REACH : 0;
+        return !com.frozendawn.descent.DescentSitePlacement.nearDescentAlong(level, x, x + east, z, LANDMARK_CLEARANCE);
+    }
+
     /** The site chunk for a region, or null when the region rolls none. */
     public static int @Nullable [] siteChunk(long seed, int regionX, int regionZ) {
         long h = seed ^ 0x48454C494F4E4346L; // "HELIONCF"
@@ -110,7 +121,7 @@ public final class HelionSitePlacement {
     /** Why this spot cannot hold a site, or null. Any land will do, since the hall is buried; the shaft cannot open
      * into water, and the site keeps clear of surface structures, other ORSA landmarks and the descent. */
     public static @Nullable String unsuitable(ServerLevel level, int x, int z) {
-        if (com.frozendawn.descent.DescentSitePlacement.nearDescent(level, x, z, LANDMARK_CLEARANCE)) return "near descent";
+        if (!clearOfDescent(level, x, z)) return "near descent";
         for (int[] o : new int[][] {{0, 0}, {-RADIUS, 0}, {RADIUS, 0}, {0, -RADIUS}, {0, RADIUS}}) {
             var biome = LandmarkBiomeRules.getLandmarkNoiseBiome(level, x + o[0], z + o[1]);
             if (!LandmarkBiomeRules.isToleratedLandmarkFootprintBiome(biome))
