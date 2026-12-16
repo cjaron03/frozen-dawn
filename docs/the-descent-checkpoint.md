@@ -119,7 +119,7 @@ The Opus branch review found four Important issues, each fixed with a failing Ga
 - Chunk-generation spawn checks read the descent's saved state off the server thread: `theDescentIsReadOnlyOnTheServerThread`.
 
 Deferred minors:
-- A Uplink-promised Helion hall skips the near-descent check, and the Terminus Vault reaches 107 blocks east of the first hall, so a hall 70 to 150 blocks west of a built descent could cut through the site. Rare, but it would break the site.
+~~A Uplink-promised Helion hall skips the near-descent check, and the Terminus Vault reaches 107 blocks east of the first hall, so a hall 70 to 150 blocks west of a built descent could cut through the site. Rare, but it would break the site.~~ Fixed in slice 4, Task 3.
 - `AcheroniteGrowth` may set crystals on the descent's packed or blue ice below -60 C (the temperature at Y -50 is unconfirmed).
 - With leaves over a pond at the shaft column, the fluid check passes and the hatch is built on the pond bed.
 - A tree trunk on the shaft column stays standing on the trapdoor.
@@ -130,3 +130,31 @@ For the owner: in the vacuum stage the descent has no breathable air, like any o
 Gates on d33d004c, the final code: `architectVerify` ran 1460 tests and `architectMonkey` 1960, both passing. Only this checkpoint and the roadmap change after it.
 
 Status 2026-12-12: done and committed locally, not pushed, no PR. Next, at the owner's word: push the branch and open a PR into `feat/maeve-director`; after the owner approves the merge, post both gate statuses on the head commit.
+
+## Slice 4, the founder's Echo: 2026-12-15
+
+Owning worktree `/Volumes/SSD/Work/frozen-dawn-the-descent-echo`, branch `feat/the-descent-echo`, cut from `feat/maeve-director` at bef29759. Not merged.
+
+Task 0: the owner approved outline B from the mockups (a bonnet whose front ring stands 2 px proud at the sides, a 10 px shawl over the shoulders and 12 px over the arms, a three-tier skirt to a 12 px hem) and kept Ruling 4's 40-tick fade ("B, keep 40 ticks"). The mockups and their renderer are in the session notes, not the repo.
+
+Built:
+- The choice (Rulings 1, 2 and 4): `HeartEchoPolicy.isFounderNode` is true only for the last node (index 4). `HeartEchoClient.founderFor` reads it from each `ACTIVE` payload and never keeps it. `ShadowFigureEntity` has a synced founder flag: setting it makes the figure an Echo and clears the watcher; a watcher, or a figure that is no Echo (from the review), drops it. Her fade-in takes 40 ticks (`HeartEchoPolicy.fadeIn`); patience stays 160.
+- Her shape (Ruling 3): `client/model/FounderEchoModel`, layer `frozendawn:founder_echo`, drawn by `ShadowFigureRenderer` in the player model's place with the Echo's colour, aperture, blink and head pitch. Each box has a twin grown by 0.25, as the player layer has its outer layer, so she is as opaque as other Echoes. She is 33 px tall before the 1.08 stretch, against the player model's 32; the gaze and hit points still fall on her shawl. The renderer turns every Echo to face the camera, so only her front is seen.
+- Helion clearance (Task 3): `HelionSitePlacement.clearOfDescent` keeps a hall 64 blocks from the descent and, while no Terminus Vault exists, keeps the vault's 107-block run east of the hall 64 blocks clear too. `unsuitable` uses it, the Uplink-promised fallback goes through `promisedHall`, and `UplinkRewards.helionReveal` promises no candidate that fails it. `DescentSitePlacement.unsuitable` refuses a stack within 64 blocks of a built vault's run ("near terminus vault"). Distances are exact, from the run to the box, not sampled.
+- No text, sound or saved state is added. No lang file names her.
+
+Verification:
+- Unit tests: `HeartEchoPolicyTest` (`onlyTheLastNodeIsTheFounders`, `herFadeTakesForty`, `patienceIsUnchanged`), `FounderEchoChoiceTest` (`eachSpawnChoosesAfresh`), `FounderEchoModelTest` (`herHeightMatchesAnEcho`, `sheHasNoLegs`).
+- GameTests: `FounderEchoGameTest` (`aWatcherIsNeverTheFounder`) and `HelionDescentClearanceGameTest` (`aPromisedHallKeepsClearOfTheDescent`, `theFirstHallKeepsItsVaultClearOfTheDescent`, `theUplinkPromisesNoHallNearTheDescent`, `aDescentKeepsClearOfTheTerminusVault`), each red first.
+
+Owner's visual pass, "Founder Echo Check" (`python3 tools/prepare_the_descent_playtest.py --source <closed level.dat> --save echo`), git-ignored in this worktree's `run-lab/saves`. The save starts with nodes 1 to 4 broken, the 1816 portrait behind the spawn, and chat buttons for the pit, load 60, node 5, resets and a node 3 Echo. It now starts in Creative: in Survival the Hearth's residents and the scavenger waves from the broken nodes kept killing the owner, and Cognitive Load and the Echo still work in Creative. The owner's unprompted account: "OH shit the echos look like her!" (one after another, not at once). Then, on the checklist (outline against the portrait, the slow fade, gaze, strike, a plain node 3 Echo, no text): "everything checks out".
+
+The Opus branch review found nothing Important. Fixed from its minors:
+- A figure set to her outline and then made no Echo kept the 40-tick fade: `setEcho(false)` clears the flag (`aWatcherIsNeverTheFounder` extended, red first).
+- `theUplinkPromisesNoHallNearTheDescent` left a promise in the world's Uplink state; it now takes it back (`UplinkSavedData.forgetPromiseForTest`).
+
+Deferred minors:
+- The vault check runs along the hall's z only, as the plan says, but the vault's shell reaches about 12 blocks either side in z, so the clearance on its flanks is about 52 blocks, not 64.
+- `aDescentKeepsClearOfTheTerminusVault` generates the far stack's chunks on the test's tick; it is slow on terrain, though deterministic.
+
+Not checked by a human: her Echo in a world with real terrain and lighting; the pass ran in the flat Heart lab with night vision.
