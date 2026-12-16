@@ -1,6 +1,7 @@
 package com.frozendawn.client.renderer;
 
 import com.frozendawn.FrozenDawn;
+import com.frozendawn.client.model.FounderEchoModel;
 import com.frozendawn.entity.ShadowFigureEntity;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -25,10 +26,12 @@ public class ShadowFigureRenderer extends EntityRenderer<ShadowFigureEntity> {
             ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "textures/entity/shadow_blank.png");
 
     private final ModelPart playerRoot;
+    private final ModelPart founderRoot;
 
     public ShadowFigureRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.playerRoot = context.bakeLayer(ModelLayers.PLAYER);
+        this.founderRoot = context.bakeLayer(FounderEchoModel.LAYER);
     }
 
     @Override
@@ -44,6 +47,8 @@ public class ShadowFigureRenderer extends EntityRenderer<ShadowFigureEntity> {
 
         boolean isWatcher = entity.isWatcher();
         boolean isEcho = entity.isEcho();
+        boolean isFounder = isEcho && entity.isFounder();
+        ModelPart figure = isFounder ? founderRoot : playerRoot;
         float cameraYaw = this.entityRenderDispatcher.camera.getYRot();
 
         // ── Single pass: body + eyes + hat all in one coordinate space ──
@@ -55,7 +60,7 @@ public class ShadowFigureRenderer extends EntityRenderer<ShadowFigureEntity> {
         poseStack.translate(0.0f, -1.501f, 0.0f);
 
         // Reset model to standing pose
-        resetModelPose(playerRoot);
+        resetModelPose(figure);
 
         // Watcher: rotate head pitch to track player
         if (isWatcher || isEcho) {
@@ -67,19 +72,20 @@ public class ShadowFigureRenderer extends EntityRenderer<ShadowFigureEntity> {
                 double horizDist = Math.sqrt(toPlayer.x * toPlayer.x + toPlayer.z * toPlayer.z);
                 float headPitch = (float) Math.atan2(toPlayer.y, horizDist);
 
-                ModelPart head = playerRoot.getChild("head");
+                ModelPart head = figure.getChild("head");
                 head.xRot = Mth.clamp(headPitch, -0.5f, 0.5f);
-                ModelPart hat = playerRoot.getChild("hat");
-                hat.xRot = head.xRot;
+                if (!isFounder) {
+                    playerRoot.getChild("hat").xRot = head.xRot;
+                }
             }
         }
 
-        // Render player model body
+        // Render the body: the player model, or her outline for the last node
         VertexConsumer bodyVC = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(TEXTURE));
         int bodyColor = isEcho
                 ? FastColor.ARGB32.color((int) (alpha * 205), 2, 18, 29)
                 : FastColor.ARGB32.color((int) (alpha * 180), 10, 10, 15);
-        playerRoot.render(poseStack, bodyVC, 0xF000F0, OverlayTexture.NO_OVERLAY, bodyColor);
+        figure.render(poseStack, bodyVC, 0xF000F0, OverlayTexture.NO_OVERLAY, bodyColor);
 
         // ── Eyes: render in model coordinate space so they align with the head ──
         // In this space (after scale -1,-1,1 and translate 0,-1.501,0):
