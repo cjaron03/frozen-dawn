@@ -1378,6 +1378,8 @@
   "block.frozendawn.panel_light": "ORSA Panel Light",
   "item.frozendawn.power_cell": "ORSA Power Cell",
   "item.frozendawn.power_cell.hint": "Charge in a Battery Bank; carry to a Cell Dock.",
+  "block.frozendawn.wall_tracker": "Wall Tracker",
+  "block.frozendawn.wall_tracker.hint": "Sees movement all round, 24 blocks, through walls. Redstone signal rises as the nearest mover closes. 1 kW grid load.",
   "item.frozendawn.proximity_tracker": "Proximity Tracker",
   "item.frozendawn.proximity_tracker.model": "ORSA MT-2",
   "item.frozendawn.proximity_tracker.on": "On",

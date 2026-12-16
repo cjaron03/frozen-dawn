@@ -6,7 +6,10 @@ import com.frozendawn.init.ModItems;
 import com.frozendawn.item.PowerCellItem;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
+import com.frozendawn.gametest.GameTestPacing;
+import java.util.function.Consumer;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -39,12 +42,24 @@ final class TrackerFixtures {
         return player;
     }
 
-    /** A floating mob that paces 0.2 blocks a tick along x, turning every 10 ticks, from (x, y, z). */
+    /**
+     * A floating mob that paces 0.2 blocks a tick along x, turning every 10 ticks, from (x, y, z). It paces on a
+     * sequence of its own, which is safe to start from inside another sequence's step; tick-time tasks are not.
+     */
     static <T extends Mob> T walker(GameTestHelper h, EntityType<T> type, double x, double y, double z) {
         T mob = still(h, type, x, y, z);
         long start = h.getTick();
-        h.onEachTick(() -> mob.setDeltaMovement(((h.getTick() - start) / 10) % 2 == 0 ? 0.2 : -0.2, 0, 0));
+        h.startSequence().thenExecuteFor(100_000,
+                () -> mob.setDeltaMovement(((h.getTick() - start) / 10) % 2 == 0 ? 0.2 : -0.2, 0, 0));
         return mob;
+    }
+
+    /**
+     * Runs the body on a fresh sequence once the fixture's chunks have their entities loaded. A block entity placed
+     * before then gets no ticker and never pings, and a mob there never moves; a test may run as a server's first batch.
+     */
+    static void ready(GameTestHelper h, Consumer<GameTestSequence> body) {
+        GameTestPacing.whenTicking(h, () -> body.accept(h.startSequence()));
     }
 
     /** A floating mob that never moves. */

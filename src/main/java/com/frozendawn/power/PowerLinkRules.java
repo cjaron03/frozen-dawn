@@ -28,6 +28,7 @@ public final class PowerLinkRules {
                 || state.getBlock() instanceof com.frozendawn.block.IsotopeColumnBlock
                 || state.getBlock() instanceof com.frozendawn.block.UplinkConsoleBlock
                 || state.getBlock() instanceof com.frozendawn.block.PlumbLineBlock
+                || state.getBlock() instanceof com.frozendawn.block.WallTrackerBlock
                 || state.getBlock() instanceof com.frozendawn.block.PowerMonitorBlock
                 || state.getBlock() instanceof com.frozendawn.block.AirlockControllerBlock
                 || state.getBlock() instanceof com.frozendawn.block.ResistiveHeaterBlock

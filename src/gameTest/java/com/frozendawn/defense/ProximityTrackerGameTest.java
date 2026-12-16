@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -63,36 +64,33 @@ public final class ProximityTrackerGameTest {
         h.succeed();
     }
 
-    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "proximity_tracker", timeoutTicks = 100)
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "proximity_tracker", timeoutTicks = 200)
     public static void theTrackerSeesAWalkingMobThroughAWall(GameTestHelper h) {
         var p = holder(h, 10.5, 4.5, 0, FULL);  // yaw 0 looks south, +z
-        for (int x = 8; x <= 13; x++) for (int y = 2; y <= 8; y++) h.setBlock(new BlockPos(x, y, 8), Blocks.STONE);
-        var pig = walker(h, EntityType.PIG, 10.5, 4, 14.5);
-        h.runAfterDelay(5, () -> {
+        Mob[] pig = new Mob[1];
+        ready(h, s -> s.thenExecute(() -> {
+            for (int x = 8; x <= 13; x++) for (int y = 2; y <= 8; y++) h.setBlock(new BlockPos(x, y, 8), Blocks.STONE);
+            pig[0] = walker(h, EntityType.PIG, 10.5, 4, 14.5);
+        }).thenExecuteAfter(5, () -> {
             var blips = ProximityTrackerItem.scan(h.getLevel(), p);
             h.assertTrue(blips.size() == 1, "A pig walking 10 blocks ahead, behind stone, is one blip: " + blips);
             h.assertTrue(Math.abs(blips.get(0).distance() - 10) < 1.5, "at about ten blocks: " + blips);
-            pig.discard();
-            var still = still(h, EntityType.PIG, 10.5, 4, 14.5);
-            h.runAfterDelay(3, () -> {
-                h.assertTrue(ProximityTrackerItem.scan(h.getLevel(), p).isEmpty(), "The same pig standing still is none");
-                still.discard();
-                h.succeed();
-            });
-        });
+            pig[0].discard();
+            still(h, EntityType.PIG, 10.5, 4, 14.5);
+        }).thenExecuteAfter(3, () ->
+            h.assertTrue(ProximityTrackerItem.scan(h.getLevel(), p).isEmpty(), "The same pig standing still is none")
+        ).thenSucceed());
     }
 
-    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "proximity_tracker", timeoutTicks = 100)
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "proximity_tracker", timeoutTicks = 200)
     public static void theTrackerIgnoresWhatIsBehind(GameTestHelper h) {
         var p = holder(h, 10.5, 14.5, 0, FULL);
-        walker(h, EntityType.PIG, 10.5, 4, 4.5);
-        h.runAfterDelay(5, () -> {
+        ready(h, s -> s.thenExecute(() -> walker(h, EntityType.PIG, 10.5, 4, 4.5)).thenExecuteAfter(5, () -> {
             h.assertTrue(ProximityTrackerItem.scan(h.getLevel(), p).isEmpty(), "A pig walking 10 blocks behind is no blip");
             p.setYRot(180);
             p.setYHeadRot(180);
             h.assertTrue(ProximityTrackerItem.scan(h.getLevel(), p).size() == 1, "Turned round, the holder sees it");
-            h.succeed();
-        });
+        }).thenSucceed());
     }
 
     private static int cell(net.minecraft.server.level.ServerPlayer p) {

@@ -152,10 +152,75 @@ TRACKER_DISPLAY = {
 }
 
 
+# ---------------------------------------------------------------- the wall tracker: models face north on a wall
+
+LENS = {'off': 'glass', 'on': 'cyan', 'blink': 'glint'}
+
+
+def wall_tracker_textures():
+    base = 'block/wall_tracker/'
+    plate = tile('wt-plate', 'steel', 'steel2')
+    for x, y in ((1, 1), (14, 1), (1, 14), (14, 14)):
+        plate.putpixel((x, y), P['black'] + (255,))
+    for x in range(3, 13, 2):
+        plate.putpixel((x, 13), P['black'] + (255,))
+    save(plate, base + 'plate.png')
+    save(tile('wt-body', 'mid', 'steel2'), base + 'body.png')
+    save(tile('wt-copper', 'copper', 'copper2'), base + 'copper.png')
+    for state, c in LENS.items():
+        lens = solid(c)
+        if state != 'off':
+            rect(lens, 0, 0, 3, 0, 'cyan2' if state == 'on' else 'cyan')
+            rect(lens, 0, 3, 3, 3, 'cyan2' if state == 'on' else 'cyan')
+            lens.putpixel((1, 1), P['glint'] + (255,))
+        else:
+            lens.putpixel((1, 1), P['glass2'] + (255,))
+        save(lens, base + f'lens_{state}.png')
+    for state, c in (('off', 'steel2'), ('on', 'cyan2'), ('blink', 'amber')):
+        save(solid(c), base + f'led_{state}.png')
+
+
+def wall_tracker_model(state, floor):
+    t = 'frozendawn:block/wall_tracker/'
+    textures = {'particle': t + 'plate', 'plate': t + 'plate', 'body': t + 'body', 'copper': t + 'copper',
+                'lens': t + f'lens_{state}', 'led': t + f'led_{state}'}
+    lit = state != 'off'
+    if floor:
+        elements = [element('plate', (2, 0, 2), (14, 2, 14), 'plate'), element('body', (4, 2, 4), (12, 4, 12), 'body'),
+                    element('ring', (5, 4, 5), (11, 5, 11), 'copper'), element('lens', (6, 4, 6), (10, 6, 10), 'lens', bright=lit),
+                    element('led', (12, 2, 3), (13, 3, 4), 'led', bright=lit)]
+    else:
+        elements = [element('plate', (2, 2, 14), (14, 14, 16), 'plate'), element('body', (4, 4, 12), (12, 12, 14), 'body'),
+                    element('ring', (5, 5, 11), (11, 11, 12), 'copper'), element('lens', (6, 6, 10), (10, 10, 12), 'lens', bright=lit),
+                    element('led', (12, 12, 13), (13, 13, 14), 'led', bright=lit)]
+    name = f'wall_tracker_floor_{state}' if floor else f'wall_tracker_{state}'
+    write_json(f'models/block/{name}.json', {'parent': 'minecraft:block/block', 'textures': textures, 'elements': elements})
+
+
+def wall_tracker_blockstate():
+    variants = {}
+    for face in ('floor', 'wall'):
+        for facing, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270)):
+            for powered in ('false', 'true'):
+                for active in ('false', 'true'):
+                    for blink in ('false', 'true'):
+                        state = 'off' if powered == 'false' else 'blink' if blink == 'true' else 'on'
+                        model = f'frozendawn:block/wall_tracker_{"floor_" if face == "floor" else ""}{state}'
+                        key = f'active={active},blink={blink},face={face},facing={facing},powered={powered}'
+                        variants[key] = {'model': model, 'y': y} if y else {'model': model}
+    write_json('blockstates/wall_tracker.json', {'variants': variants})
+    write_json('models/item/wall_tracker.json', {'parent': 'frozendawn:block/wall_tracker_off'})
+
+
 def main():
     tracker_textures()
     for state in ('off', 'on', 'dead'):
         tracker_model(state)
+    wall_tracker_textures()
+    for state in LENS:
+        for floor in (False, True):
+            wall_tracker_model(state, floor)
+    wall_tracker_blockstate()
 
 
 if __name__ == '__main__':
