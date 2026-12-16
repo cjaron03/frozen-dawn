@@ -1,5 +1,6 @@
 package com.frozendawn.entity;
 
+import com.frozendawn.homo.HeartEchoPolicy;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -18,6 +19,8 @@ public class ShadowFigureEntity extends Entity {
             SynchedEntityData.defineId(ShadowFigureEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_IS_ECHO =
             SynchedEntityData.defineId(ShadowFigureEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_IS_FOUNDER =
+            SynchedEntityData.defineId(ShadowFigureEntity.class, EntityDataSerializers.BOOLEAN);
 
     private int ticksAlive = 0;
     private boolean fading = false;
@@ -34,6 +37,7 @@ public class ShadowFigureEntity extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_IS_WATCHER, false);
         builder.define(DATA_IS_ECHO, false);
+        builder.define(DATA_IS_FOUNDER, false);
     }
 
     @Override
@@ -72,6 +76,9 @@ public class ShadowFigureEntity extends Entity {
 
     public void setWatcher(boolean watcher) {
         entityData.set(DATA_IS_WATCHER, watcher);
+        if (watcher) {
+            entityData.set(DATA_IS_FOUNDER, false);
+        }
     }
 
     public boolean isEcho() {
@@ -82,6 +89,18 @@ public class ShadowFigureEntity extends Entity {
         entityData.set(DATA_IS_ECHO, echo);
         if (echo) {
             entityData.set(DATA_IS_WATCHER, false);
+        }
+    }
+
+    /** The Heart's last Echo, drawn in her outline. Only an Echo is ever hers. */
+    public boolean isFounder() {
+        return entityData.get(DATA_IS_FOUNDER);
+    }
+
+    public void setFounder(boolean founder) {
+        entityData.set(DATA_IS_FOUNDER, founder);
+        if (founder) {
+            setEcho(true);
         }
     }
 
@@ -108,11 +127,11 @@ public class ShadowFigureEntity extends Entity {
     public int getMaxFadeOutTicks() { return maxFadeOutTicks; }
 
     /**
-     * Compute alpha for rendering: fade in over 20 ticks, fade out when fading, max 70%.
+     * Compute alpha for rendering: fade in over 20 ticks (40 for hers), fade out when fading, max 70%.
      */
     public float computeAlpha(float partialTick) {
         float age = ticksAlive + partialTick;
-        float fadeIn = Math.min(1.0f, age / 20.0f);
+        float fadeIn = HeartEchoPolicy.fadeIn(age, isFounder());
         float fadeOut = fading ? Math.max(0.0f, 1.0f - (fadeOutTicks + partialTick) / maxFadeOutTicks) : 1.0f;
         return fadeIn * fadeOut * (isEcho() ? 0.9f : 0.7f);
     }

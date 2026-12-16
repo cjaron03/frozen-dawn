@@ -58,7 +58,7 @@ public final class HeartEchoClient {
             return;
         }
         if (payload.state() == HeartEchoStatePayload.ACTIVE) {
-            spawnEcho();
+            spawnEcho(founderFor(payload));
             spawnArrival();
             gazeTicks = 0;
             actionSent = false;
@@ -140,7 +140,13 @@ public final class HeartEchoClient {
         reset();
     }
 
-    private static void spawnEcho() {
+    /** Read from each ACTIVE payload, never kept between spawns. */
+    static boolean founderFor(HeartEchoStatePayload payload) {
+        return payload.state() == HeartEchoStatePayload.ACTIVE
+                && HeartEchoPolicy.isFounderNode(payload.nodeIndex());
+    }
+
+    private static void spawnEcho(boolean founder) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null) {
             return;
@@ -151,6 +157,7 @@ public final class HeartEchoClient {
             return;
         }
         echo.setEcho(true);
+        echo.setFounder(founder);
         echo.setPos(echoPosition.x, echoPosition.y, echoPosition.z);
         minecraft.level.addEntity(echo);
     }
