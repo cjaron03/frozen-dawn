@@ -71,11 +71,14 @@ public final class HelionDescentClearanceGameTest {
         int x = (chunk[0] << 4) + 8, z = (chunk[1] << 4) + 8;
         BoundingBox box = new BoundingBox(x + 40, -50, z - 10, x + 60, -20, z + 10);
         withDescent(level, box, null, () -> {
+            UplinkSavedData data = UplinkSavedData.get(level.getServer());
             var reveal = UplinkRewards.helionReveal(level, new BlockPos(x, -50, z));
-            h.assertFalse(UplinkSavedData.get(level.getServer()).promised(chunk[0], chunk[1]),
-                    "the candidate 40 blocks from the descent is not promised");
-            h.assertTrue(reveal == null || reveal.chunkX() != chunk[0] || reveal.chunkZ() != chunk[1],
-                    "nor plotted");
+            try {
+                h.assertFalse(data.promised(chunk[0], chunk[1]), "the candidate 40 blocks from the descent is not promised");
+                h.assertTrue(reveal == null || reveal.chunkX() != chunk[0] || reveal.chunkZ() != chunk[1], "nor plotted");
+            } finally {
+                if (reveal != null) data.forgetPromiseForTest(reveal.chunkX(), reveal.chunkZ());  // what it promised instead
+            }
         });
         h.succeed();
     }
