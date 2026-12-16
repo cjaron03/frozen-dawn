@@ -13,7 +13,7 @@
 
 **Spec:** [payoff-roadmap.md](payoff-roadmap.md), branch 9; [the-descent-plan.md](the-descent-plan.md), slice 4. Notion: the payoff branch spec, section 6f, "At the Heart". Canon: CH-42, with CH-14, CH-28, CH-32 and CH-45. The canon's design truth stays on Notion; this plan only says what is built.
 
-**Status:** approved by the owner as written, 2026-12-12, Rulings 1 to 6 included. On 2026-12-13 the owner added Task 3, the Helion hall fix from slice 3's deferred minors, and left the descent pointer out of this slice. Task 0's mockup may still change the outline and drop Ruling 4. Nothing is built.
+**Status:** approved by the owner as written, 2026-12-12, Rulings 1 to 6 included. On 2026-12-13 the owner added Task 3, the Helion hall fix from slice 3's deferred minors, and left the descent pointer out of this slice. On 2026-12-15 the owner approved Task 0's mockup, outline B, and kept Ruling 4 ("B, keep 40 ticks"). Ruling 3 now lists B's boxes.
 
 **Branch:** `feat/the-descent-echo` in `/Volumes/SSD/Work/frozen-dawn-the-descent-echo`, cut from `feat/maeve-director` once this plan has merged. The build session starts in that worktree and works there. PR into `feat/maeve-director`. The branch review runs on Opus, because the branch merges into a long-lived branch.
 
@@ -50,7 +50,13 @@
    - **Skirt:** three stacked boxes from the waist to the ground, each wider than the one above, the widest 12 pixels across.
    - **Size:** the same overall height as today's Echo, after its 1.08 stretch, so the gaze target (1.45 blocks) and the hit ray (1.0 block) still fall on her.
    - **Drawn like an Echo:** the same body colour, the same emissive cyan aperture at the same face height, and the same blink.
-   - The mockup in Task 0 fixes her exact pixel boxes.
+   - **Outline B, approved in Task 0.** In player-model pixels (head top at y -8, feet at y 24, front at -z):
+     - head (-4, -8, -4) to (4, 0, 4);
+     - bonnet crown (-5, -9, -3) to (5, -8, 5); its front ring, top (-6, -9, -6) to (6, -8, -5) and sides (-6, -8, -6) to (-4, -1, -5) and (4, -8, -6) to (6, -1, -5); bonnet sides (-5, -8, -5) to (-4, -1, 5) and (4, -8, -5) to (5, -1, 5); bonnet back (-4, -8, 4) to (4, -1, 5);
+     - shawl over the shoulders (-5, 0, -3) to (5, 3, 3), over the arms (-6, 3, -3) to (6, 10, 3), and its crossed ends (-2, 10, -4) to (2, 12, -3);
+     - skirt (-4, 9, -3) to (4, 14, 3), (-5, 14, -3.5) to (5, 19, 3.5), and the hem (-6, 19, -4) to (6, 24, 4).
+   - **As dense as an Echo.** Each box has a twin grown by 0.25, as the player layer has its outer layer, so she is as opaque as today's Echo. Her height is 33.5 pixels against today's 32.75.
+   - Only her front is ever seen: the renderer turns every Echo to face the camera.
 4. **Oldest: she surfaces slowly.** Her fade-in takes 40 ticks against 20 for other Echoes (`HeartEchoPolicy.FOUNDER_FADE_IN_TICKS = 40`). Her patience (160 ticks) is unchanged, so the player has less time to look at her before she screams. If the owner prefers equal timing in Task 0, this ruling is dropped.
 5. **No sound of her own.** She uses the Echo's existing appear, acknowledge, scream and break sounds. The descent's melody is not played at the Heart: CH-46 keeps it to the instruments and chamber zero.
 6. **Multiplayer.** Echoes are private to each player, as today. Each player who reaches node 5 sees her for themselves.
@@ -67,12 +73,12 @@
 
 ### Task 0: Mockup
 
-- [ ] **Step 1: Draw** at 16 pixels per block, Minecraft style, nothing smoothed:
+- [x] **Step 1: Draw** at 16 pixels per block, Minecraft style, nothing smoothed:
   - her Echo from the front, side and back, beside today's Echo at the same scale;
   - both standing in the Heart's chamber at node 5, at the distance an Echo appears (7 to 13 blocks);
   - the 1816 portrait beside her, for the outline.
-- [ ] **Step 2: Show the fade.** Two strips of five frames each: hers over 40 ticks and a plain Echo's over 20.
-- [ ] **Step 3: Record** the owner's rulings in this plan's Status: the outline and Ruling 4. Nothing below starts before they approve.
+- [x] **Step 2: Show the fade.** Two strips of five frames each: hers over 40 ticks and a plain Echo's over 20.
+- [x] **Step 3: Record** the owner's rulings in this plan's Status: the outline and Ruling 4. Nothing below starts before they approve.
 
 ### Task 1: The choice
 
