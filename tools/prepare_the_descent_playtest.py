@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Fresh descent labs: Descent Pieces Check (slice 1), Descent Chambers Check (slice 2) and Descent Worldgen Check
-(slice 3).
+"""Fresh descent labs: Descent Pieces Check (slice 1), Descent Chambers Check (slice 2), Descent Worldgen Check
+(slice 3) and Founder Echo Check (slice 4).
 
 Descent Pieces Check: the descent's slice 1 pieces laid out as the descent runs.
 
@@ -20,8 +20,14 @@ descent and builds it when the owner reaches fresh ground at the candidate. Chat
 answer carries a button to the candidate or, once built, to the hatch. The same advancement pack and locked
 difficulty as the Chambers save; the phase is paused.
 
+Founder Echo Check: the Heart lab as Heart Memory Check builds it (a flat Survival lab in Phase 2, paused, with an
+INTACT Major Hearth and a LIVE Heart), with nodes 1 to 4 already broken, so the next Echo is the last node's. Chat
+buttons open the Heart's pit, set Cognitive Load to 60 so an Echo comes, break node 5, reset the nodes, and break
+nodes 1 and 2 for a node 3 Echo to compare. The 1816 portrait hangs on a wall behind the spawn, on the pit's south
+rim. Difficulty is locked and advancement popups are off.
+
 Usage (lab client, run-lab/ directory); each save that does not exist yet is prepared, an existing one is left:
-  python3 tools/prepare_the_descent_playtest.py --source <any closed level.dat> [--save pieces|chambers|both|worldgen]
+  python3 tools/prepare_the_descent_playtest.py --source <any closed level.dat> [--save pieces|chambers|both|worldgen|echo]
 """
 import argparse
 import fcntl
@@ -31,6 +37,7 @@ import json
 from pathlib import Path
 
 import prepare_blind_architect_playtest as nbt
+import prepare_heart_memory_node_playtest as heart
 from prepare_power_network_playtest import prepare, pack_only
 
 TITLE = 'Descent Pieces Check'
@@ -262,6 +269,102 @@ def prepare_worldgen_world(source, destination):
     print(destination.resolve())
 
 
+ECHO_TITLE = 'Founder Echo Check'
+ECHO_NS = 'founder_echo_check'
+ECHO_PACK = 'founder-echo-check'
+ECHO_OBJECTIVE = 'founderecho'
+ECHO_DESTINATION = DESTINATION.parent/ECHO_TITLE
+
+
+def echo_scripts():
+    cx, cz = heart.major_center()
+    sx, sz, y = cx, cz + heart.SPAWN_OFFSET, heart.SURFACE_Y
+    guard = f'execute unless score #built {ECHO_OBJECTIVE} matches 1 run return 0'
+    setup = [f'execute unless score #built {ECHO_OBJECTIVE} matches -1 run return 0',
+             f'scoreboard players set #built {ECHO_OBJECTIVE} -2', 'gamemode survival @s',
+             'gamerule doMobSpawning false', 'gamerule doDaylightCycle false', 'gamerule doWeatherCycle false',
+             'gamerule doFireTick false', 'gamerule keepInventory true', 'gamerule doImmediateRespawn false',
+             'gamerule commandBlockOutput false', 'gamerule announceAdvancements false',
+             # A Hearth builds only on caught-up chunks, and chunk catch-up starts in Phase 2.
+             'time set 6000', 'weather clear', 'fd world set phase 2', 'fd world pause',
+             'tp @s 0.5 65 0.5 180 0',
+             'execute at @s run fd hearth force-select',
+             f'fd hearth advance ticks {heart.INTACT_TICKS}',
+             'fd heart set-stage live',
+             f'function {ECHO_NS}:first_four',
+             f'setworldspawn {sx} {y} {sz}', f'spawnpoint @s {sx} {y} {sz}',
+             f'scoreboard players set #portrait {ECHO_OBJECTIVE} 0',
+             f'tp @s {sx + 0.5} {y} {sz + 0.5} 180 0',
+             f'scoreboard players set #built {ECHO_OBJECTIVE} 1', f'function {ECHO_NS}:controls', 'return 1']
+    controls = [guard,
+                tell('FOUNDER ECHO CHECK: nodes 1 to 4 are broken, so the next Echo is the last node\'s. Open the '
+                     'Heart, then raise the load; an Echo comes when it reaches 50.'),
+                tell('[Go to the Heart]', f'/function {ECHO_NS}:heart', 'aqua'),
+                tell('[Cognitive Load 60]', '/fd heart load set 60', 'aqua'),
+                tell('[Break node 5]', '/fd heart nodes destroy 5', 'light_purple'),
+                tell('[Reset nodes]', '/fd heart nodes reset confirm', 'gray'),
+                tell('[Break nodes 1-4: the last node next]', f'/function {ECHO_NS}:first_four', 'light_purple'),
+                tell('[Break nodes 1-2: a node 3 Echo]', f'/function {ECHO_NS}:first_two', 'light_purple'),
+                tell('[Sword]', '/give @s minecraft:netherite_sword', 'gold'),
+                tell('[Calm the Hearth]', '/fd hearth relationship set neutral', 'green'),
+                tell('[Heart status]', '/fd heart nodes', 'gray'),
+                tell('[Controls]', f'/function {ECHO_NS}:controls', 'gray'), 'return 1']
+    return {
+        'load': f'scoreboard objectives add {ECHO_OBJECTIVE} dummy\n'
+                f'execute unless score #built {ECHO_OBJECTIVE} matches -2..1 run scoreboard players set #built {ECHO_OBJECTIVE} 0\n'
+                f'execute if score #built {ECHO_OBJECTIVE} matches -2..-1 run scoreboard players set #built {ECHO_OBJECTIVE} 0',
+        'bootstrap': '\n'.join([f'execute unless score #built {ECHO_OBJECTIVE} matches 0 run return 0',
+                                'forceload add -16 -16 16 16', f'scoreboard players set #built {ECHO_OBJECTIVE} -1',
+                                'return 1']),
+        'tick': '\n'.join([f'execute if score #built {ECHO_OBJECTIVE} matches 0 as @a[limit=1] run function {ECHO_NS}:bootstrap',
+                           f'execute if score #built {ECHO_OBJECTIVE} matches -1 if loaded -16 65 -16 if loaded 16 65 16 '
+                           f'as @a[limit=1] run function {ECHO_NS}:setup',
+                           f'execute if score #built {ECHO_OBJECTIVE} matches 1 run forceload remove -16 -16 16 16',
+                           f'execute if score #portrait {ECHO_OBJECTIVE} matches 0 if loaded {sx} {y} {sz + 3} '
+                           f'run function {ECHO_NS}:portrait']),
+        # The portrait on a wall behind the spawn, facing north over the pit, once its chunk has loaded.
+        'portrait': '\n'.join([f'scoreboard players set #portrait {ECHO_OBJECTIVE} 1',
+                               f'fill {sx - 1} {y} {sz + 3} {sx + 1} {y + 3} {sz + 3} minecraft:smooth_stone',
+                               f'summon minecraft:painting {sx} {y + 1} {sz + 2} '
+                               f'{{facing:2b,variant:"frozendawn:descent/portrait_1816",'
+                               f'block_pos:[I;{sx},{y + 1},{sz + 2}]}}']),
+        'setup': '\n'.join(setup),
+        'controls': '\n'.join(controls),
+        # The Heart's pit, open to the sky, as Heart Memory Check opens it, and the player on its south rim.
+        'heart': '\n'.join([guard] + [
+            f'fill {cx - 24} {py} {cz - 24} {cx + 24} {min(py + 13, y - 1)} {cz + 20} minecraft:air'
+            for py in range(heart.HEART_Y - 6, y, 14)] + [
+            f'tp @s {cx + 0.5} {y} {cz + 22.5} 180 35',
+            'effect give @s minecraft:night_vision infinite 0 true', 'return 1']),
+        'first_four': '\n'.join([f'fd heart nodes destroy {n}' for n in (1, 2, 3, 4)] + ['return 1']),
+        'first_two': '\n'.join(['fd heart nodes reset confirm', 'fd heart nodes destroy 1', 'fd heart nodes destroy 2',
+                                'return 1'])}
+
+
+def prepare_echo_world(source, destination):
+    with (source.parent/'session.lock').open('rb') as lock:
+        fcntl.lockf(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        prepare(source, destination, title=ECHO_TITLE, namespace=ECHO_NS, pack=ECHO_PACK, build_scripts=echo_scripts,
+                surface=128, structures=False)
+    level = destination/'level.dat'
+    stream = io.BytesIO(gzip.decompress(level.read_bytes()))
+    assert stream.read(1) == b'\x0a'
+    nbt.string(stream)
+    root = nbt.read(stream, 10)
+    assert root['Data'][1]['WorldGenSettings'][1]['seed'] == (4, heart.SEED), 'The Hearth center assumes the lab seed'
+    root['Data'][1].update({'DifficultyLocked': (1, 1), 'GameType': (3, 0), 'LevelName': (8, destination.name)})
+    level.write_bytes(gzip.compress(b'\x0a'+nbt.utf('')+nbt.write(10, root)))
+    cx, cz = heart.major_center()
+    report = destination/'preparation.json'
+    info = json.loads(report.read_text())
+    info.update({'mode': 'Survival', 'phase': '2, paused', 'majorHearthCenter': [cx, cz],
+                 'spawn': [cx, heart.SURFACE_Y, cz + heart.SPAWN_OFFSET],
+                 'fixtures': 'force-selected INTACT Major Hearth with a LIVE Heart, nodes 1 to 4 broken; the 1816 '
+                             'portrait behind the spawn; buttons for the pit, load 60, node 5, resets and a node 3 Echo'})
+    report.write_text(json.dumps(info, indent=2)+'\n')
+    print(destination.resolve(), 'Major Hearth center', (cx, cz))
+
+
 def prepare_world(source, destination):
     with (source.parent/'session.lock').open('rb') as lock:
         fcntl.lockf(lock, fcntl.LOCK_SH | fcntl.LOCK_NB)
@@ -288,11 +391,14 @@ if __name__ == '__main__':
     parser.add_argument('--destination', type=Path, default=DESTINATION, help='the Pieces save')
     parser.add_argument('--chambers-destination', type=Path, default=CHAMBERS_DESTINATION, help='the Chambers save')
     parser.add_argument('--worldgen-destination', type=Path, default=WORLDGEN_DESTINATION, help='the Worldgen save')
-    parser.add_argument('--save', choices=('pieces', 'chambers', 'both', 'worldgen'), default='both')
+    parser.add_argument('--echo-destination', type=Path, default=ECHO_DESTINATION, help='the Founder Echo save')
+    parser.add_argument('--save', choices=('pieces', 'chambers', 'both', 'worldgen', 'echo'), default='both')
     parser.add_argument('--pack-only', type=Path)
     args = parser.parse_args()
     if args.pack_only:
-        if args.save == 'worldgen':
+        if args.save == 'echo':
+            pack_only(args.pack_only, title=ECHO_TITLE, namespace=ECHO_NS, build_scripts=echo_scripts)
+        elif args.save == 'worldgen':
             pack_only(args.pack_only, title=WORLDGEN_TITLE, namespace=WORLDGEN_NS, build_scripts=worldgen_scripts)
         elif args.save == 'chambers':
             pack_only(args.pack_only, title=CHAMBERS_TITLE, namespace=CHAMBERS_NS, build_scripts=chamber_scripts)
@@ -301,8 +407,9 @@ if __name__ == '__main__':
     elif args.source:
         for name, make, destination in (('pieces', prepare_world, args.destination),
                                         ('chambers', prepare_chambers_world, args.chambers_destination),
-                                        ('worldgen', prepare_worldgen_world, args.worldgen_destination)):
-            if args.save != name and not (args.save == 'both' and name != 'worldgen'):
+                                        ('worldgen', prepare_worldgen_world, args.worldgen_destination),
+                                        ('echo', prepare_echo_world, args.echo_destination)):
+            if args.save != name and not (args.save == 'both' and name in ('pieces', 'chambers')):
                 continue
             if destination.exists():
                 print(f'Leaving the existing save: {destination}')
