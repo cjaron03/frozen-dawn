@@ -15,7 +15,12 @@
 
 **Spec:** the Notion pages "ORSA MT-2 Proximity Tracker" (drafted 2026-10-23) and "Power System" (the ORSA Floodlight row); [sever-lash.md](sever-lash.md), whose slice table lists this as slice 3. The specs' design truth stays on Notion; this plan only says what is built.
 
-**Status:** approved by the owner as written, 2026-12-15, Rulings 1 to 9 included. Drafted 2026-12-12. The owner chose to fold the floodlight into this plan (2026-12-12), then parked it until the descent was done. Rechecked against `feat/maeve-director` at a76277df on 2026-12-15: every class and method it names still exists as described. Nothing is built.
+**Status:** approved by the owner as written, 2026-12-15, Rulings 1 to 9 included. Drafted 2026-12-12. The owner chose to fold the floodlight into this plan (2026-12-12), then parked it until the descent was done. Rechecked against `feat/maeve-director` at a76277df on 2026-12-15: every class and method it names still exists as described.
+
+**Task 0 rulings (owner, 2026-12-15, "Approve as drawn"):** the mockups in `docs/art/proximity-tracker/` (`make_mockups.py`) and the beeps from `tools/generate_tracker_sounds.py` are approved as drawn. That settles three open points:
+- **The HUD panel** sits low left, above the chat line, clear of the held tracker low right.
+- **The floodlight on a floor** stands on a short base and aims level, along the placer's horizontal facing. On a wall it aims straight out. So `FACING` is horizontal and a fifth blockstate, `FACE` (floor or wall), tells the two mounts apart. The wall tracker uses the same pair.
+- **The beam** keeps `HeadlampBeam`'s sampling (a source every 2 blocks from 4), with its fall-off stretched by `16 / range`. At range 24 that gives light 15 near the lamp, 10 at 20 blocks and 9 at 24. At range 16 it is the headlamp's own beam, unchanged.
 
 **Branch:** `feat/proximity-tracker` in `/Volumes/SSD/Work/frozen-dawn-proximity-tracker`, cut from `feat/maeve-director` once this plan has merged. The build session starts in that worktree and works there. PR into `feat/maeve-director`. The branch review runs on Opus, because the branch adds a power-network load and merges into a long-lived branch.
 
@@ -101,13 +106,13 @@
 
 ### Task 0: Mockups and sound
 
-- [ ] **Step 1: Draw** at 16 pixels per block, Minecraft style, nothing smoothed:
+- [x] **Step 1: Draw** at 16 pixels per block, Minecraft style, nothing smoothed:
   - the handheld in hand, first and third person;
   - its HUD panel with three blips, one marked `ABOVE`;
   - the wall tracker on a wall and on a floor, unpowered, powered and blinking;
   - the floodlight on a wall and a floor, off and lit, with its beam across a dark cave.
-- [ ] **Step 2: Make the beeps.** A script `tools/generate_tracker_sounds.py` synthesizes `ping.ogg` and `return.ogg`: a short electronic ping and a softer return. The script is committed and its output is deterministic. Play both for the owner at three pitches (0.8, 1.2 and 1.6).
-- [ ] **Step 3: Record** the owner's rulings in this plan's Status. Nothing below starts before they approve.
+- [x] **Step 2: Make the beeps.** A script `tools/generate_tracker_sounds.py` synthesizes `ping.ogg` and `return.ogg`: a short electronic ping and a softer return. The script is committed and its output is deterministic. Play both for the owner at three pitches (0.8, 1.2 and 1.6).
+- [x] **Step 3: Record** the owner's rulings in this plan's Status. Nothing below starts before they approve.
 
 ### Task 1: The scan
 
