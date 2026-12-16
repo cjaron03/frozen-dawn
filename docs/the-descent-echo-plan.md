@@ -13,7 +13,7 @@
 
 **Spec:** [payoff-roadmap.md](payoff-roadmap.md), branch 9; [the-descent-plan.md](the-descent-plan.md), slice 4. Notion: the payoff branch spec, section 6f, "At the Heart". Canon: CH-42, with CH-14, CH-28, CH-32 and CH-45. The canon's design truth stays on Notion; this plan only says what is built.
 
-**Status:** approved by the owner as written, 2026-12-12, Rulings 1 to 6 included. On 2026-12-13 the owner added Task 3, the Helion hall fix from slice 3's deferred minors, and left the descent pointer out of this slice. Task 0's mockup may still change the outline and drop Ruling 4. Nothing is built.
+**Status:** approved by the owner as written, 2026-12-12, Rulings 1 to 6 included. On 2026-12-13 the owner added Task 3, the Helion hall fix from slice 3's deferred minors, and left the descent pointer out of this slice. On 2026-12-15 the owner approved Task 0's mockup, outline B, and kept Ruling 4 ("B, keep 40 ticks"). Ruling 3 now lists B's boxes. Built 2026-12-15; see the checkpoint's slice 4 section.
 
 **Branch:** `feat/the-descent-echo` in `/Volumes/SSD/Work/frozen-dawn-the-descent-echo`, cut from `feat/maeve-director` once this plan has merged. The build session starts in that worktree and works there. PR into `feat/maeve-director`. The branch review runs on Opus, because the branch merges into a long-lived branch.
 
@@ -50,7 +50,13 @@
    - **Skirt:** three stacked boxes from the waist to the ground, each wider than the one above, the widest 12 pixels across.
    - **Size:** the same overall height as today's Echo, after its 1.08 stretch, so the gaze target (1.45 blocks) and the hit ray (1.0 block) still fall on her.
    - **Drawn like an Echo:** the same body colour, the same emissive cyan aperture at the same face height, and the same blink.
-   - The mockup in Task 0 fixes her exact pixel boxes.
+   - **Outline B, approved in Task 0.** In player-model pixels (head top at y -8, feet at y 24, front at -z):
+     - head (-4, -8, -4) to (4, 0, 4);
+     - bonnet crown (-5, -9, -3) to (5, -8, 5); its front ring, top (-6, -9, -6) to (6, -8, -5) and sides (-6, -8, -6) to (-4, -1, -5) and (4, -8, -6) to (6, -1, -5); bonnet sides (-5, -8, -5) to (-4, -1, 5) and (4, -8, -5) to (5, -1, 5); bonnet back (-4, -8, 4) to (4, -1, 5);
+     - shawl over the shoulders (-5, 0, -3) to (5, 3, 3), over the arms (-6, 3, -3) to (6, 10, 3), and its crossed ends (-2, 10, -4) to (2, 12, -3);
+     - skirt (-4, 9, -3) to (4, 14, 3), (-5, 14, -3.5) to (5, 19, 3.5), and the hem (-6, 19, -4) to (6, 24, 4).
+   - **As dense as an Echo.** Each box has a twin grown by 0.25, as the player layer has its outer layer, so she is as opaque as today's Echo. Her height is 33.5 pixels against today's 32.75.
+   - Only her front is ever seen: the renderer turns every Echo to face the camera.
 4. **Oldest: she surfaces slowly.** Her fade-in takes 40 ticks against 20 for other Echoes (`HeartEchoPolicy.FOUNDER_FADE_IN_TICKS = 40`). Her patience (160 ticks) is unchanged, so the player has less time to look at her before she screams. If the owner prefers equal timing in Task 0, this ruling is dropped.
 5. **No sound of her own.** She uses the Echo's existing appear, acknowledge, scream and break sounds. The descent's melody is not played at the Heart: CH-46 keeps it to the instruments and chamber zero.
 6. **Multiplayer.** Echoes are private to each player, as today. Each player who reaches node 5 sees her for themselves.
@@ -67,12 +73,12 @@
 
 ### Task 0: Mockup
 
-- [ ] **Step 1: Draw** at 16 pixels per block, Minecraft style, nothing smoothed:
+- [x] **Step 1: Draw** at 16 pixels per block, Minecraft style, nothing smoothed:
   - her Echo from the front, side and back, beside today's Echo at the same scale;
   - both standing in the Heart's chamber at node 5, at the distance an Echo appears (7 to 13 blocks);
   - the 1816 portrait beside her, for the outline.
-- [ ] **Step 2: Show the fade.** Two strips of five frames each: hers over 40 ticks and a plain Echo's over 20.
-- [ ] **Step 3: Record** the owner's rulings in this plan's Status: the outline and Ruling 4. Nothing below starts before they approve.
+- [x] **Step 2: Show the fade.** Two strips of five frames each: hers over 40 ticks and a plain Echo's over 20.
+- [x] **Step 3: Record** the owner's rulings in this plan's Status: the outline and Ruling 4. Nothing below starts before they approve.
 
 ### Task 1: The choice
 
@@ -83,16 +89,16 @@
 **Interfaces:**
 - Produces: `HeartEchoPolicy.isFounderNode(int): boolean`; `HeartEchoPolicy.FOUNDER_FADE_IN_TICKS = 40`; `HeartEchoPolicy.fadeIn(float age, boolean founder): float` (0 to 1, used by `ShadowFigureEntity.computeAlpha`); `ShadowFigureEntity.isFounder()` and `setFounder(boolean)`; `HeartEchoClient.founderFor(HeartEchoStatePayload): boolean`, package-private for the test.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `onlyTheLastNodeIsTheFounders`: `isFounderNode(4)` is true; 0, 1, 2, 3, −1 and 5 are false.
   - `herFadeTakesForty`: `fadeIn(20, true)` is 0.5 and `fadeIn(40, true)` is 1.0; `fadeIn(20, false)` is 1.0.
   - `patienceIsUnchanged`: `PATIENCE_TICKS` is still 160.
   - `eachSpawnChoosesAfresh`: `founderFor` gives true for an `ACTIVE` payload with node 4, then false for node 2.
   - GameTest `aWatcherIsNeverTheFounder`, on a `ShadowFigureEntity` created but not added to the level: setting founder and then watcher leaves `isFounder()` false. Setting watcher and then founder leaves `isWatcher()` false.
-- [ ] **Step 2: Run** `./gradlew test --tests '*HeartEchoPolicyTest*' --tests '*FounderEchoChoiceTest*'` and `./gradlew gameTestQuick -PfdTests=aWatcherIsNeverTheFounder`, and expect them to fail.
-- [ ] **Step 3: Implement** Rulings 1, 2 and 4.
-- [ ] **Step 4: Run** them and expect them to pass, with the rest of `HeartEchoPolicyTest` unchanged.
-- [ ] **Step 5: Commit** `feat: choose the founder's echo at the last node`.
+- [x] **Step 2: Run** `./gradlew test --tests '*HeartEchoPolicyTest*' --tests '*FounderEchoChoiceTest*'` and `./gradlew gameTestQuick -PfdTests=aWatcherIsNeverTheFounder`, and expect them to fail.
+- [x] **Step 3: Implement** Rulings 1, 2 and 4.
+- [x] **Step 4: Run** them and expect them to pass, with the rest of `HeartEchoPolicyTest` unchanged.
+- [x] **Step 5: Commit** `feat: choose the founder's echo at the last node`.
 
 ### Task 2: Her shape
 
@@ -105,13 +111,13 @@
 - Consumes: `ShadowFigureEntity.isFounder()`.
 - Produces: `FounderEchoModel.LAYER`, `FounderEchoModel.createLayer(): LayerDefinition`, `FounderEchoModel.heightPixels(): int`.
 
-- [ ] **Step 1: Write the failing test.**
+- [x] **Step 1: Write the failing test.**
   - `herHeightMatchesAnEcho`: `heightPixels()` is 32, a player model's height before the renderer's 1.08 stretch, within one pixel.
   - `sheHasNoLegs`: the layer has no `left_leg` or `right_leg` part.
-- [ ] **Step 2: Run** `./gradlew test --tests '*FounderEchoModelTest*'` and expect it to fail.
-- [ ] **Step 3: Implement** Ruling 3 to the approved mockup. The renderer draws her layer in place of the player model when `isFounder()`, with the same colour, aperture and blink code.
-- [ ] **Step 4: Run** it and expect it to pass.
-- [ ] **Step 5: Commit** `feat: draw the founder's echo`.
+- [x] **Step 2: Run** `./gradlew test --tests '*FounderEchoModelTest*'` and expect it to fail.
+- [x] **Step 3: Implement** Ruling 3 to the approved mockup. The renderer draws her layer in place of the player model when `isFounder()`, with the same colour, aperture and blink code.
+- [x] **Step 4: Run** it and expect it to pass.
+- [x] **Step 5: Commit** `feat: draw the founder's echo`.
 
 ### Task 3: Keep Helion halls clear of the descent
 
@@ -132,35 +138,35 @@ The rules:
 **Interfaces:**
 - Produces: `HelionSitePlacement.clearOfDescent(ServerLevel, int, int): boolean`; `HelionSitePlacement.promisedHall(ServerLevel, int, int): @Nullable BlockPos`.
 
-- [ ] **Step 1: Write the failing GameTests.** Each arms the world's `DescentSiteState` and `HelionSiteState` (`setVaultForTest`) and restores them after, as `DescentSiteGameTest`'s save test does.
+- [x] **Step 1: Write the failing GameTests.** Each arms the world's `DescentSiteState` and `HelionSiteState` (`setVaultForTest`) and restores them after, as `DescentSiteGameTest`'s save test does.
   - `aPromisedHallKeepsClearOfTheDescent`: with a built descent recorded, `promisedHall` for a deep column 40 blocks from its box is null; for one 300 blocks away it is not.
   - `theFirstHallKeepsItsVaultClearOfTheDescent`: with a descent box 100 blocks east of a column at the same z, `clearOfDescent` is false while no vault exists and true once a vault is set elsewhere.
   - `theUplinkPromisesNoHallNearTheDescent`: take the seed candidate nearest a console (`siteChunk`), record a descent 40 blocks from it, call `helionReveal`; that candidate's chunk is not promised.
   - `aDescentKeepsClearOfTheTerminusVault`: with a vault at a hall, `DescentSitePlacement.unsuitable` for a stack whose box starts 90 blocks east of the hall returns "near terminus vault"; for one 250 blocks east it returns anything else.
-- [ ] **Step 2: Run** `./gradlew gameTestQuick -PfdTests=aPromisedHallKeepsClear,theFirstHallKeepsItsVault,theUplinkPromisesNoHall,aDescentKeepsClearOfTheTerminusVault` and expect all four to fail.
-- [ ] **Step 3: Implement** the rules above.
-- [ ] **Step 4: Run** them and expect them to pass, with `DescentSiteGameTest` and the Helion and Uplink GameTests unchanged (`-PfdTests=Descent,Helion,Uplink`).
-- [ ] **Step 5: Commit** `fix: keep helion halls and the terminus vault clear of the descent`.
+- [x] **Step 2: Run** `./gradlew gameTestQuick -PfdTests=aPromisedHallKeepsClear,theFirstHallKeepsItsVault,theUplinkPromisesNoHall,aDescentKeepsClearOfTheTerminusVault` and expect all four to fail.
+- [x] **Step 3: Implement** the rules above.
+- [x] **Step 4: Run** them and expect them to pass, with `DescentSiteGameTest` and the Helion and Uplink GameTests unchanged (`-PfdTests=Descent,Helion,Uplink`).
+- [x] **Step 5: Commit** `fix: keep helion halls and the terminus vault clear of the descent`.
 
 ### Task 4: Playtest, gates and handback
 
-- [ ] **Step 1: Add** a `--save echo` mode to `tools/prepare_the_descent_playtest.py`, writing the save "Founder Echo Check". It builds the Heart lab as `prepare_heart_memory_node_playtest.py` does, with its helpers imported and not copied:
+- [x] **Step 1: Add** a `--save echo` mode to `tools/prepare_the_descent_playtest.py`, writing the save "Founder Echo Check". It builds the Heart lab as `prepare_heart_memory_node_playtest.py` does, with its helpers imported and not copied:
   - nodes 0 to 3 broken, so the next Echo is hers;
   - a button to set Cognitive Load to 60;
   - a button to break node 4 and reset it;
   - the portrait hung at the spawn.
 
   Advancement popups are off and difficulty is preselected, as AGENTS.md requires. It never overwrites a save.
-- [ ] **Step 2: Run both gates,** `./gradlew architectVerify` and then `./gradlew architectMonkey`, in the background.
-- [ ] **Step 3: Launch** `./gradlew runClientLab -PfdLabWorld='Founder Echo Check' --console=plain` in the background. Record the owner's unprompted account first. The owner checks:
+- [x] **Step 2: Run both gates,** `./gradlew architectVerify` and then `./gradlew architectMonkey`, in the background.
+- [x] **Step 3: Launch** `./gradlew runClientLab -PfdLabWorld='Founder Echo Check' --console=plain` in the background. Record the owner's unprompted account first. The owner checks:
   - her outline against the portrait;
   - her slow fade;
   - gazing at her and striking her;
   - that a node 2 Echo is plain;
   - that she has no text anywhere.
-- [ ] **Step 4: Fix** what the pass finds, each with a failing test first.
-- [ ] **Step 5: Branch review.** Dispatch the Opus review, see **Branch**. Fix real findings, each with a failing test first.
-- [ ] **Step 6: Hand back.**
+- [x] **Step 4: Fix** what the pass finds, each with a failing test first.
+- [x] **Step 5: Branch review.** Dispatch the Opus review, see **Branch**. Fix real findings, each with a failing test first.
+- [x] **Step 6: Hand back.**
   - Add a slice 4 section to [the-descent-checkpoint.md](the-descent-checkpoint.md), striking the Helion minor from slice 3's deferred list as fixed by Task 3.
   - In [payoff-roadmap.md](payoff-roadmap.md), mark row 9 built, with slice 3 as PR 189 (e9259e4e) and slice 4's own result.
   - Commit, run both gates on the final head, and offer the PR.

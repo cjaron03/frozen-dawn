@@ -31,4 +31,27 @@ class HeartEchoPolicyTest {
         assertEquals(30.0F, HeartEchoPolicy.nextViolenceFloor(29.0F));
         assertEquals(30.0F, HeartEchoPolicy.nextViolenceFloor(30.0F));
     }
+
+    @Test
+    void onlyTheLastNodeIsTheFounders() {
+        assertTrue(HeartEchoPolicy.isFounderNode(4));
+        for (int node : new int[] {-1, 0, 1, 2, 3, 5}) {
+            assertFalse(HeartEchoPolicy.isFounderNode(node), "node " + node);
+        }
+    }
+
+    @Test
+    void herFadeTakesForty() {
+        assertEquals(40, HeartEchoPolicy.FOUNDER_FADE_IN_TICKS);
+        assertEquals(0.5F, HeartEchoPolicy.fadeIn(20.0F, true), 1.0E-6F);
+        assertEquals(1.0F, HeartEchoPolicy.fadeIn(40.0F, true), 1.0E-6F);
+        assertEquals(1.0F, HeartEchoPolicy.fadeIn(60.0F, true), 1.0E-6F);
+        assertEquals(0.5F, HeartEchoPolicy.fadeIn(10.0F, false), 1.0E-6F);
+        assertEquals(1.0F, HeartEchoPolicy.fadeIn(20.0F, false), 1.0E-6F);
+    }
+
+    @Test
+    void patienceIsUnchanged() {
+        assertEquals(160, HeartEchoPolicy.PATIENCE_TICKS);
+    }
 }

@@ -350,6 +350,9 @@ public class ClientEvents {
                 ResonantModel.LAYER_LOCATION, ResonantModel::createBodyLayer);
         event.registerLayerDefinition(
                 FrostwritheModel.LAYER_LOCATION, FrostwritheModel::createBodyLayer);
+        event.registerLayerDefinition(
+                com.frozendawn.client.model.FounderEchoModel.LAYER,
+                com.frozendawn.client.model.FounderEchoModel::createLayer);
     }
 
     @SubscribeEvent

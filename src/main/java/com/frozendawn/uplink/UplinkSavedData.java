@@ -103,6 +103,9 @@ public final class UplinkSavedData extends SavedData {
     public boolean promised(int chunkX, int chunkZ) { return promisedSites.contains(key(chunkX, chunkZ)); }
     public void promise(int chunkX, int chunkZ) { if (promisedSites.size() < 256 && promisedSites.add(key(chunkX, chunkZ))) setDirty(); }
 
+    /** GameTest isolation only: takes back a promise a test made. */
+    public void forgetPromiseForTest(int chunkX, int chunkZ) { if (promisedSites.remove(key(chunkX, chunkZ))) setDirty(); }
+
     /** GameTest isolation only: each Uplink batch starts from a fresh world-shared state. */
     void clearForTests() {
         archiveDelivered = 0; nextTransmit = 0; lastReward = null;

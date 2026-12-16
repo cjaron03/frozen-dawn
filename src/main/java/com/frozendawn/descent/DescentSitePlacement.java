@@ -3,6 +3,7 @@ package com.frozendawn.descent;
 import com.frozendawn.FrozenDawn;
 import com.frozendawn.data.DescentSiteState;
 import com.frozendawn.data.HelionSiteState;
+import com.frozendawn.vault.TerminusVaultBuilder;
 import com.frozendawn.world.LandmarkBiomeRules;
 import com.frozendawn.world.ReactorSitePlacement;
 import java.util.ArrayList;
@@ -116,6 +117,9 @@ public final class DescentSitePlacement {
         }
         for (BlockPos hall : HelionSiteState.get(level.getServer()).built())
             if (flatDistanceSq(stack, hall.getX(), hall.getZ()) < (long) HELION_CLEARANCE * HELION_CLEARANCE) return "near helion site";
+        BlockPos vault = HelionSiteState.get(level.getServer()).vault();
+        if (vault != null && flatDistanceSq(stack, vault.getX(), vault.getX() + TerminusVaultBuilder.REACH, vault.getZ())
+                < (long) HELION_CLEARANCE * HELION_CLEARANCE) return "near terminus vault";
         int[][] corners = {{stack.minX(), stack.minZ()}, {stack.maxX(), stack.minZ()}, {stack.minX(), stack.maxZ()},
                 {stack.maxX(), stack.maxZ()}};
         for (int[] c : corners) {
@@ -182,11 +186,16 @@ public final class DescentSitePlacement {
 
     /** True within {@code clearance} blocks, across the ground, of the planned candidate or any recorded descent. */
     public static boolean nearDescent(ServerLevel level, int x, int z, int clearance) {
+        return nearDescentAlong(level, x, x, z, clearance);
+    }
+
+    /** As {@link #nearDescent}, for any point of the run from {@code x0} east to {@code x1} at {@code z}. */
+    public static boolean nearDescentAlong(ServerLevel level, int x0, int x1, int z, int clearance) {
         DescentSiteState state = DescentSiteState.get(level.getServer());
         long near = (long) clearance * clearance;
         BlockPos top = state.built() ? null : candidate(level, state);
-        if (top != null && flatDistanceSq(DescentLayout.box(top), x, z) < near) return true;
-        for (BoundingBox box : state.boxes()) if (flatDistanceSq(box, x, z) < near) return true;
+        if (top != null && flatDistanceSq(DescentLayout.box(top), x0, x1, z) < near) return true;
+        for (BoundingBox box : state.boxes()) if (flatDistanceSq(box, x0, x1, z) < near) return true;
         return false;
     }
 
@@ -200,7 +209,12 @@ public final class DescentSitePlacement {
     }
 
     private static long flatDistanceSq(BoundingBox box, int x, int z) {
-        long dx = Math.max(0, Math.max(box.minX() - x, x - box.maxX())), dz = Math.max(0, Math.max(box.minZ() - z, z - box.maxZ()));
+        return flatDistanceSq(box, x, x, z);
+    }
+
+    /** Squared distance across the ground from the box to the nearest point of the run from x0 to x1 at z. */
+    private static long flatDistanceSq(BoundingBox box, int x0, int x1, int z) {
+        long dx = Math.max(0, Math.max(box.minX() - x1, x0 - box.maxX())), dz = Math.max(0, Math.max(box.minZ() - z, z - box.maxZ()));
         return dx * dx + dz * dz;
     }
 }
