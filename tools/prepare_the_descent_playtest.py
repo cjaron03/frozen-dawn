@@ -20,8 +20,8 @@ descent and builds it when the owner reaches fresh ground at the candidate. Chat
 answer carries a button to the candidate or, once built, to the hatch. The same advancement pack and locked
 difficulty as the Chambers save; the phase is paused.
 
-Founder Echo Check: the Heart lab as Heart Memory Check builds it (a flat Survival lab in Phase 2, paused, with an
-INTACT Major Hearth and a LIVE Heart), with nodes 1 to 4 already broken, so the next Echo is the last node's. Chat
+Founder Echo Check: the Heart lab as Heart Memory Check builds it (a flat lab in Phase 2, paused, with an INTACT
+Major Hearth and a LIVE Heart), in Creative so the Hearth leaves the player be, with nodes 1 to 4 already broken, so the next Echo is the last node's. Chat
 buttons open the Heart's pit, set Cognitive Load to 60 so an Echo comes, break node 5, reset the nodes, and break
 nodes 1 and 2 for a node 3 Echo to compare. The 1816 portrait hangs on a wall behind the spawn, on the pit's south
 rim. Difficulty is locked and advancement popups are off.
@@ -281,7 +281,9 @@ def echo_scripts():
     sx, sz, y = cx, cz + heart.SPAWN_OFFSET, heart.SURFACE_Y
     guard = f'execute unless score #built {ECHO_OBJECTIVE} matches 1 run return 0'
     setup = [f'execute unless score #built {ECHO_OBJECTIVE} matches -1 run return 0',
-             f'scoreboard players set #built {ECHO_OBJECTIVE} -2', 'gamemode survival @s',
+             # Creative: the Hearth's residents and the scavenger waves leave the player be, and Cognitive Load and the
+             # Echo work as in Survival (only Spectator is exempt).
+             f'scoreboard players set #built {ECHO_OBJECTIVE} -2', 'gamemode creative @s',
              'gamerule doMobSpawning false', 'gamerule doDaylightCycle false', 'gamerule doWeatherCycle false',
              'gamerule doFireTick false', 'gamerule keepInventory true', 'gamerule doImmediateRespawn false',
              'gamerule commandBlockOutput false', 'gamerule announceAdvancements false',
@@ -352,12 +354,12 @@ def prepare_echo_world(source, destination):
     nbt.string(stream)
     root = nbt.read(stream, 10)
     assert root['Data'][1]['WorldGenSettings'][1]['seed'] == (4, heart.SEED), 'The Hearth center assumes the lab seed'
-    root['Data'][1].update({'DifficultyLocked': (1, 1), 'GameType': (3, 0), 'LevelName': (8, destination.name)})
+    root['Data'][1].update({'DifficultyLocked': (1, 1), 'GameType': (3, 1), 'LevelName': (8, destination.name)})
     level.write_bytes(gzip.compress(b'\x0a'+nbt.utf('')+nbt.write(10, root)))
     cx, cz = heart.major_center()
     report = destination/'preparation.json'
     info = json.loads(report.read_text())
-    info.update({'mode': 'Survival', 'phase': '2, paused', 'majorHearthCenter': [cx, cz],
+    info.update({'mode': 'Creative', 'phase': '2, paused', 'majorHearthCenter': [cx, cz],
                  'spawn': [cx, heart.SURFACE_Y, cz + heart.SPAWN_OFFSET],
                  'fixtures': 'force-selected INTACT Major Hearth with a LIVE Heart, nodes 1 to 4 broken; the 1816 '
                              'portrait behind the spawn; buttons for the pit, load 60, node 5, resets and a node 3 Echo'})
