@@ -18,7 +18,8 @@ P = {k: tuple(bytes.fromhex(v)) for k, v in dict(
     black='0b0f12', dark='171c21', steel='283039', steel2='2f373f', mid='414950', light='667077', pale='8c969c',
     lead='3a3d4a', lead2='545869', copper='976344', copper2='c18054',
     screen='07141c', screen2='153843', cyan='2dd4d2', cyan2='1c7584', cyan3='0f3f48', glint='e8fffd',
-    amber='e5a064', amber2='8a5a2e', glass='1c2a33', glass2='2b3d48').items()}
+    amber='e5a064', amber2='8a5a2e', glass='1c2a33', glass2='2b3d48',
+    lensoff='9a9c94', lensoff2='7d7f78', warm='fff3d6', hot='ffffff', warm2='ffe0a6').items()}
 
 
 def noise(x, y, salt):
@@ -212,6 +213,73 @@ def wall_tracker_blockstate():
     write_json('models/item/wall_tracker.json', {'parent': 'frozendawn:block/wall_tracker_off'})
 
 
+# ---------------------------------------------------------------- the floodlight: models face north, beam north
+
+
+def floodlight_textures():
+    base = 'block/floodlight/'
+    body = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            body.putpixel((x, y), P['mid' if (x + y) % 4 else 'light'] + (255,))
+    save(body, base + 'body.png')
+    save(tile('fl-plate', 'steel', 'steel2'), base + 'plate.png')
+    save(tile('fl-arm', 'steel2', 'steel'), base + 'arm.png')
+    save(tile('fl-copper', 'copper', 'copper2'), base + 'copper.png')
+    off = Image.new('RGBA', (16, 16))
+    on = Image.new('RGBA', (16, 16))
+    for v in range(16):
+        for u in range(16):
+            off.putpixel((u, v), P['lensoff2' if (u + v) % 3 == 0 else 'lensoff'] + (255,))
+            on.putpixel((u, v), P['hot' if 2 <= u <= 5 and 2 <= v <= 5 else 'warm2' if u in (0, 7) or v in (0, 7) else 'warm'] + (255,))
+    save(off, base + 'lens_off.png')
+    save(on, base + 'lens_on.png')
+    save(solid('steel'), base + 'lamp_off.png')
+    save(solid('amber'), base + 'lamp_sentinel.png')
+
+
+def floodlight_model(floor, lit, sentinel):
+    t = 'frozendawn:block/floodlight/'
+    textures = {'particle': t + 'body', 'body': t + 'body', 'plate': t + 'plate', 'arm': t + 'arm',
+                'copper': t + 'copper', 'lens': t + ('lens_on' if lit else 'lens_off'),
+                'lamp': t + ('lamp_sentinel' if sentinel else 'lamp_off')}
+    if floor:
+        y0, z0 = 5, 7  # the stand lifts the housing; its lens is at z 6
+        elements = [element('base', (3, 0, 3), (13, 1, 13), 'body'), element('post', (7, 1, 8), (9, 3, 10), 'plate'),
+                    element('crossbar', (2, 3, 8), (14, 4, 10), 'plate'),
+                    element('yoke_west', (2, 4, 8), (3, 9, 10), 'plate'), element('yoke_east', (13, 4, 8), (14, 9, 10), 'plate')]
+    else:
+        y0, z0 = 3, 5
+        elements = [element('plate', (5, 3, 15), (11, 13, 16), 'plate'), element('arm', (7, 7, 12), (9, 9, 15), 'arm')]
+    elements += [element('housing', (3, y0, z0), (13, y0 + 10, z0 + 7), 'body'),
+                 element('rim', (3, y0, z0 - 1), (13, y0 + 10, z0), 'copper'),
+                 element('lens', (4, y0 + 1, z0 - 1.2), (12, y0 + 9, z0 - 1), {'north': 'lens'}, bright=lit)]
+    for x in (4, 6, 8, 10, 12):
+        elements.append(element(f'fin_{x}', (x, y0 + 10, z0 + 1), (x + 1, y0 + 11, z0 + 6), 'arm'))
+    elements.append(element('sentinel_lamp', (11, y0 + 10, z0 + 6), (12, y0 + 11, z0 + 7), 'lamp', bright=sentinel))
+    name = floodlight_name(floor, lit, sentinel)
+    write_json(f'models/block/{name}.json', {'parent': 'minecraft:block/block', 'textures': textures, 'elements': elements})
+
+
+def floodlight_name(floor, lit, sentinel):
+    return f'floodlight_{"floor" if floor else "wall"}_{"on" if lit else "off"}{"_sentinel" if sentinel else ""}'
+
+
+def floodlight_blockstate():
+    variants = {}
+    for face in ('floor', 'wall'):
+        for facing, y in (('north', 0), ('east', 90), ('south', 180), ('west', 270)):
+            for alert in ('false', 'true'):
+                for enabled in ('false', 'true'):
+                    for lit in ('false', 'true'):
+                        for sentinel in ('false', 'true'):
+                            model = 'frozendawn:block/' + floodlight_name(face == 'floor', lit == 'true', sentinel == 'true')
+                            key = f'alert={alert},enabled={enabled},face={face},facing={facing},lit={lit},sentinel={sentinel}'
+                            variants[key] = {'model': model, 'y': y} if y else {'model': model}
+    write_json('blockstates/floodlight.json', {'variants': variants})
+    write_json('models/item/floodlight.json', {'parent': 'frozendawn:block/floodlight_floor_off'})
+
+
 def main():
     tracker_textures()
     for state in ('off', 'on', 'dead'):
@@ -221,6 +289,12 @@ def main():
         for floor in (False, True):
             wall_tracker_model(state, floor)
     wall_tracker_blockstate()
+    floodlight_textures()
+    for floor in (False, True):
+        for lit in (False, True):
+            for sentinel in (False, True):
+                floodlight_model(floor, lit, sentinel)
+    floodlight_blockstate()
 
 
 if __name__ == '__main__':

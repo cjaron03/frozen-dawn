@@ -56,7 +56,9 @@ public final class WallTrackerBlockEntity extends BlockEntity implements Powered
         nearest = blips.isEmpty() ? -1 : blips.get(0).distance();
         count = blips.size();
         var state = getBlockState().setValue(WallTrackerBlock.ACTIVE, count > 0).setValue(WallTrackerBlock.BLINK, count > 0);
+        boolean wasActive = getBlockState().getValue(WallTrackerBlock.ACTIVE);
         if (state != getBlockState()) l.setBlock(worldPosition, state, 3);
+        if (wasActive != count > 0) FloodlightBlock.trackerChanged(l, worldPosition);
         if (signal() != before) l.updateNeighborsAt(worldPosition, state.getBlock());
         setChanged();
     }

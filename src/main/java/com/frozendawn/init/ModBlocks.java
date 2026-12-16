@@ -165,6 +165,10 @@ public class ModBlocks {
     public static final DeferredBlock<com.frozendawn.block.WallTrackerBlock> WALL_TRACKER = BLOCKS.register("wall_tracker",
             () -> new com.frozendawn.block.WallTrackerBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
                     .strength(2f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.DESTROY)));
+    public static final DeferredBlock<com.frozendawn.block.FloodlightBlock> FLOODLIGHT = BLOCKS.register("floodlight",
+            () -> new com.frozendawn.block.FloodlightBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
+                    .strength(2f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion()
+                    .pushReaction(PushReaction.DESTROY).lightLevel(state -> state.getValue(com.frozendawn.block.FloodlightBlock.LIT) ? 12 : 0)));
 
     public static final DeferredBlock<com.frozendawn.block.UplinkConsoleBlock> UPLINK_CONSOLE = BLOCKS.register("uplink_console",
             () -> new com.frozendawn.block.UplinkConsoleBlock(BlockBehaviour.Properties.of().strength(4f).requiresCorrectToolForDrops().sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)

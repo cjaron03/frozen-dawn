@@ -60,6 +60,8 @@
     "frozendawn:uplink_dish",
     "frozendawn:plumb_line",
     "frozendawn:work_lamp",
+    "frozendawn:wall_tracker",
+    "frozendawn:floodlight",
     "frozendawn:sfr_controller",
     "frozendawn:sfr_fuel_port",
     "frozendawn:sfr_power_port",
