@@ -1,5 +1,6 @@
 package com.frozendawn.block;
 
+import com.frozendawn.defense.TrackerGlitch;
 import com.frozendawn.defense.TrackerScan;
 import com.frozendawn.init.ModBlockEntities;
 import com.frozendawn.item.ProximityTrackerItem;
@@ -66,7 +67,10 @@ public final class WallTrackerBlockEntity extends BlockEntity implements Powered
     private List<TrackerScan.Blip> scan(ServerLevel l) {
         var centre = worldPosition.getCenter();
         List<Entity> nearby = l.getEntities((Entity) null, new AABB(worldPosition).inflate(RANGE), e -> !e.isSpectator());
-        return TrackerScan.blips(ProximityTrackerItem.movers(nearby), centre, null, 360, RANGE);
+        var blips = TrackerScan.blips(ProximityTrackerItem.movers(nearby), centre, null, 360, RANGE);
+        if (!TrackerGlitch.near(l, centre)) return blips;
+        long index = Math.floorDiv(l.getGameTime(), TrackerScan.PING_TICKS);
+        return blips.stream().filter(b -> !TrackerScan.dropped(index, ProximityTrackerItem.key(nearby.get(b.mover())))).toList();
     }
 
     @Override public void onLoad() { super.onLoad(); if (level instanceof ServerLevel l) PowerNetworks.machineLoaded(l, worldPosition); }

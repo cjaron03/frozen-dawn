@@ -3,6 +3,7 @@ package com.frozendawn.defense;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -18,6 +19,8 @@ public final class TrackerScan {
     public static final double MIN_SIZE = 0.2;
     /** Off level means more than this many blocks above or below the scan's origin. */
     public static final double LEVEL_BAND = 2;
+    /** Snow noise appears this near and this far. */
+    public static final double NOISE_NEAR = 4, NOISE_FAR = 24;
 
     private TrackerScan() {}
 
@@ -36,6 +39,27 @@ public final class TrackerScan {
 
     public static boolean isPing(long gameTime) {
         return gameTime % PING_TICKS == 0;
+    }
+
+    /** Snow noise: random bearings within the arc (all round at 360), 4 to 24 blocks out, level. Never a mover. */
+    public static List<Blip> noise(RandomSource random, int count, double arcDegrees) {
+        double half = Math.min(arcDegrees, 360) / 2;
+        var out = new ArrayList<Blip>(count);
+        for (int i = 0; i < count; i++)
+            out.add(new Blip(NOISE_NEAR + random.nextDouble() * (NOISE_FAR - NOISE_NEAR), (random.nextDouble() * 2 - 1) * half, Height.LEVEL, -1));
+        out.sort(Comparator.comparingDouble(Blip::distance));
+        return out;
+    }
+
+    /**
+     * The stillpoint glitch: whether this ping drops the mover with this key, at even odds. Keyed by ping and mover, not
+     * by list order, so the holder's screen and the server's count drop the same blips.
+     */
+    public static boolean dropped(long pingIndex, long moverKey) {
+        long z = pingIndex * 0x9E3779B97F4A7C15L + moverKey;
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        return ((z ^ (z >>> 31)) & 1) == 0;
     }
 
     /** Moving movers within range and the arc, nearest first. A null facing scans all round. */

@@ -12,6 +12,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -35,7 +36,9 @@ public final class ProximityTrackerHud {
     private static List<TrackerScan.Blip> blips = List.of();
     private static long pingIndex = Long.MIN_VALUE, pingTime, returnAt = -1;
     private static float returnPitch;
-    private static boolean shown;
+    private static boolean shown, glitch;
+    /** The glitch shakes the screen: a fresh offset every frame. */
+    private static final RandomSource JITTER = RandomSource.create();
 
     private ProximityTrackerHud() {}
 
@@ -53,13 +56,15 @@ public final class ProximityTrackerHud {
         if (player == null || mc.level == null) { shown = false; return; }
         long time = mc.level.getGameTime();
         shown = !live(player).isEmpty();
-        if (!shown) { blips = List.of(); returnAt = -1; return; }
+        if (!shown) { blips = List.of(); glitch = false; returnAt = -1; return; }
         // Ping once per 40-tick window, so a corrected client clock can neither skip a ping nor ring one twice.
         long index = Math.floorDiv(time, TrackerScan.PING_TICKS);
         if (index != pingIndex) {
             pingIndex = index;
             pingTime = time;
-            blips = ProximityTrackerItem.scan(mc.level, player);
+            var ping = ProximityTrackerItem.ping(mc.level, player);
+            blips = ping.shown();
+            glitch = ping.glitch();
             mc.level.playLocalSound(player.getX(), player.getEyeY(), player.getZ(), ModSounds.PROXIMITY_TRACKER_PING.get(),
                     SoundSource.PLAYERS, 0.6f, 1f, false);
             if (!blips.isEmpty()) {
@@ -84,7 +89,7 @@ public final class ProximityTrackerHud {
     public static void render(GuiGraphics g, DeltaTracker delta) {
         var mc = Minecraft.getInstance();
         if (!shown || mc.player == null || mc.level == null || mc.options.hideGui) return;
-        int x0 = MARGIN, y0 = g.guiHeight() - H - ABOVE_HOTBAR;
+        int x0 = MARGIN + shake(), y0 = g.guiHeight() - H - ABOVE_HOTBAR + shake();
         g.fill(x0, y0, x0 + W, y0 + H, BEZEL);
         g.renderOutline(x0 + 1, y0 + 1, W - 2, H - 2, FRAME);
         g.fill(x0 + 2, y0 + 2, x0 + W - 2, y0 + H - 2, GLASS);
@@ -102,7 +107,7 @@ public final class ProximityTrackerHud {
         var font = mc.font;
         for (var blip : blips) {
             double a = Math.toRadians(blip.bearingDegrees()), r = blip.distance() * RADIUS / ProximityTrackerItem.RANGE;
-            int bx = ax + (int) Math.round(r * Math.sin(a)), by = ay - (int) Math.round(r * Math.cos(a));
+            int bx = ax + (int) Math.round(r * Math.sin(a)) + shake(), by = ay - (int) Math.round(r * Math.cos(a)) + shake();
             g.fill(bx, by, bx + 2, by + 2, colour);
             if (blip.height() != TrackerScan.Height.LEVEL) {
                 var label = Component.translatable(blip.height() == TrackerScan.Height.ABOVE
@@ -117,6 +122,11 @@ public final class ProximityTrackerHud {
         String readout = blips.isEmpty() ? "--" : String.format("%02d", Math.min(99, (int) blips.get(0).distance()));
         g.fill(x0 + 4, y0 + 4, x0 + 6 + font.width(readout), y0 + 13, READOUT);
         g.drawString(font, readout, x0 + 5, y0 + 5, 0xFF000000 | CYAN, false);
+    }
+
+    /** -1, 0 or 1 pixel while this ping is glitched, else 0. */
+    private static int shake() {
+        return glitch ? JITTER.nextInt(3) - 1 : 0;
     }
 
     private static void dot(GuiGraphics g, int ax, int ay, int r, int degrees, int size, int colour) {

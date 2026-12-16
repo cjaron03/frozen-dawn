@@ -94,4 +94,33 @@ class TrackerScanTest {
         assertFalse(TrackerScan.isPing(39));
         assertFalse(TrackerScan.isPing(41));
     }
+
+    @Test
+    void noiseLiesInTheArcFourToTwentyFourBlocksOut() {
+        var random = net.minecraft.util.RandomSource.create(7);
+        for (int i = 0; i < 200; i++) {
+            var noise = TrackerScan.noise(random, 2, 120);
+            assertEquals(2, noise.size());
+            for (var blip : noise) {
+                assertTrue(blip.noise());
+                assertEquals(Height.LEVEL, blip.height());
+                assertTrue(Math.abs(blip.bearingDegrees()) <= 60, "bearing " + blip.bearingDegrees());
+                assertTrue(blip.distance() >= 4 && blip.distance() <= 24, "distance " + blip.distance());
+            }
+        }
+        assertTrue(TrackerScan.noise(random, 0, 360).isEmpty());
+    }
+
+    @Test
+    void theGlitchDropsAboutHalfTheSameWayEachTime() {
+        int dropped = 0;
+        for (long key = 0; key < 2000; key++) {
+            assertEquals(TrackerScan.dropped(12, key), TrackerScan.dropped(12, key));
+            if (TrackerScan.dropped(12, key)) dropped++;
+        }
+        assertTrue(dropped > 850 && dropped < 1150, "dropped " + dropped);
+        int changed = 0;
+        for (long key = 0; key < 200; key++) if (TrackerScan.dropped(12, key) != TrackerScan.dropped(13, key)) changed++;
+        assertTrue(changed > 50, "a new ping draws again: " + changed);
+    }
 }
