@@ -203,6 +203,7 @@ public class ModItems {
     public static final DeferredItem<com.frozendawn.item.PowerCellItem> POWER_CELL = ITEMS.register("power_cell", () -> new com.frozendawn.item.PowerCellItem(new Item.Properties()));
     public static final DeferredItem<com.frozendawn.item.TerminusItem> TERMINUS = ITEMS.register("terminus", () -> new com.frozendawn.item.TerminusItem(new Item.Properties()));
     public static final DeferredItem<com.frozendawn.item.SeverLashItem> SEVER_LASH = ITEMS.register("sever_lash", () -> new com.frozendawn.item.SeverLashItem(new Item.Properties()));
+    public static final DeferredItem<com.frozendawn.item.ProximityTrackerItem> PROXIMITY_TRACKER = ITEMS.register("proximity_tracker", () -> new com.frozendawn.item.ProximityTrackerItem(new Item.Properties().stacksTo(1)));
     /** The bare diagnostic emitter salvaged from Helion and CFU-7 sites; crafts into the Sever Lash. */
     public static final DeferredItem<Item> LASH_EMITTER = ITEMS.registerSimpleItem("lash_emitter", new Item.Properties().rarity(Rarity.UNCOMMON));
     public static final DeferredItem<BlockItem> BATTERY_BANK = ITEMS.registerSimpleBlockItem("battery_bank", ModBlocks.BATTERY_BANK);
@@ -816,6 +817,7 @@ public class ModItems {
                         output.accept(SEVER_LASH.get());
                         output.accept(LASH_EMITTER.get());
                         output.accept(TERMINUS.get());
+                        output.accept(PROXIMITY_TRACKER.get());
                         output.accept(BATTERY_BANK.get());
                         output.accept(CELL_DOCK.get());
                         output.accept(CONDUIT_BINDER.get());

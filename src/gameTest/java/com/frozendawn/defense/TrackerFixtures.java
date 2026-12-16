@@ -1,0 +1,57 @@
+package com.frozendawn.defense;
+
+import com.frozendawn.gametest.GameTestPlayers;
+import com.frozendawn.init.ModDataComponents;
+import com.frozendawn.init.ModItems;
+import com.frozendawn.item.PowerCellItem;
+import com.mojang.authlib.GameProfile;
+import java.util.UUID;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ClientInformation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.phys.Vec3;
+
+/** Shared set-up for the proximity tracker's GameTests: a holder, and mobs that pace or stand still. */
+final class TrackerFixtures {
+    private TrackerFixtures() {}
+
+    /** A survival player at (x, 4, z) in the test's frame, looking level at yaw, with a switched-on tracker. */
+    static ServerPlayer holder(GameTestHelper h, double x, double z, float yaw, int joules) {
+        var level = h.getLevel();
+        var profile = new GameProfile(UUID.randomUUID(), "tracker_holder");
+        var player = new ServerPlayer(level.getServer(), level, profile, ClientInformation.createDefault());
+        player.connection = new net.neoforged.neoforge.common.util.FakePlayer(level, profile).connection;
+        player.setPos(h.absoluteVec(new Vec3(x, 4, z)));
+        player.setGameMode(GameType.SURVIVAL);
+        GameTestPlayers.join(h, player);
+        var tracker = new ItemStack(ModItems.PROXIMITY_TRACKER.get());
+        tracker.set(ModDataComponents.TRACKER_ON.get(), true);
+        player.setItemInHand(InteractionHand.MAIN_HAND, tracker);
+        if (joules > 0) player.getInventory().setItem(1, PowerCellItem.charged(joules));
+        player.setYRot(yaw);
+        player.setYHeadRot(yaw);
+        player.setXRot(0);
+        return player;
+    }
+
+    /** A floating mob that paces 0.2 blocks a tick along x, turning every 10 ticks, from (x, y, z). */
+    static <T extends Mob> T walker(GameTestHelper h, EntityType<T> type, double x, double y, double z) {
+        T mob = still(h, type, x, y, z);
+        long start = h.getTick();
+        h.onEachTick(() -> mob.setDeltaMovement(((h.getTick() - start) / 10) % 2 == 0 ? 0.2 : -0.2, 0, 0));
+        return mob;
+    }
+
+    /** A floating mob that never moves. */
+    static <T extends Mob> T still(GameTestHelper h, EntityType<T> type, double x, double y, double z) {
+        T mob = h.spawnWithNoFreeWill(type, new Vec3(x, y, z));
+        mob.setNoGravity(true);
+        mob.setDeltaMovement(Vec3.ZERO);
+        return mob;
+    }
+}

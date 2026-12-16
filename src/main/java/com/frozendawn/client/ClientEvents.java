@@ -175,6 +175,7 @@ public class ClientEvents {
         event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "icarus_flash"), IcarusBlastEffects::renderFlash);
         event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "radiation_flashes"), RadiationClient::renderFlashes);
         event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "geiger_readout"), RadiationClient::renderReadout);
+        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "proximity_tracker"), ProximityTrackerHud::render);
         event.registerAboveAll(
                 ResourceLocation.fromNamespaceAndPath(
                         FrozenDawn.MOD_ID, "frostwrithe_overrun"),
@@ -294,6 +295,10 @@ public class ClientEvents {
             // Firing swaps in models held along the raised arm (SeverLashHold); other players see it through the synced use.
             ItemProperties.register(ModItems.SEVER_LASH.get(), ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "firing"),
                     (stack, level, entity, seed) -> entity != null && com.frozendawn.item.SeverLashItem.firing(entity, stack) ? 1 : 0);
+            // The Proximity Tracker's screen: 0 off, 0.5 on with no charge, 1 on and paid for.
+            ItemProperties.register(ModItems.PROXIMITY_TRACKER.get(), ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "tracker"),
+                    (stack, level, entity, seed) -> !com.frozendawn.item.ProximityTrackerItem.on(stack) ? 0
+                            : com.frozendawn.item.ProximityTrackerItem.powered(stack) ? 1 : 0.5f);
             // The Terminus shows one mote in its glass per discharge left, and winds up in four stages (TerminusHold).
             ItemProperties.register(ModItems.TERMINUS.get(), ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "motes"),
                     (stack, level, entity, seed) -> Math.min(3, stack.getOrDefault(ModDataComponents.TERMINUS_LOG.get(),
