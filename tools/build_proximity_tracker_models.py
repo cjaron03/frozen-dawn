@@ -137,19 +137,32 @@ def tracker_model(state):
             {'predicate': {'frozendawn:tracker': 0.5}, 'model': 'frozendawn:item/proximity_tracker_dead'},
             {'predicate': {'frozendawn:tracker': 1}, 'model': 'frozendawn:item/proximity_tracker_on'},
         ]
+    if state == 'on':
+        # The live screen is drawn over the glass by ProximityTrackerScreen, a custom item renderer: the item model is
+        # builtin/entity with the display transforms, and the geometry is a standalone model it renders beneath.
+        write_json('models/item/proximity_tracker_on_body.json', model)
+        write_json('models/item/proximity_tracker_on.json', {'parent': 'builtin/entity',
+                                                             'textures': {'particle': textures['particle']},
+                                                             'display': TRACKER_DISPLAY})
+        return
     name = 'proximity_tracker' if state == 'off' else f'proximity_tracker_{state}'
     write_json(f'models/item/{name}.json', model)
 
+
+# Pose A (owner, 2026-12-16): one hand, raised lower right, the screen tipped toward the eye. The mockup's pose (pitch
+# 62, yaw -12, roll -8, in that order) as the XYZ Euler angles Minecraft applies.
+FIRST_PERSON = {'rotation': [62, -12.7, 6.9], 'translation': [-1.7, 7.4, -1.5], 'scale': [0.6, 0.6, 0.6]}
 
 # Display transforms start from the Sever Lash's, solved for a one-block model held by a grip under its middle.
 TRACKER_DISPLAY = {
     'thirdperson_righthand': {'rotation': [72, 0, 0], 'translation': [0, 2.4, 2.6], 'scale': [0.6, 0.6, 0.6]},
     'thirdperson_lefthand': {'rotation': [72, 0, 0], 'translation': [0, 2.4, 2.6], 'scale': [0.6, 0.6, 0.6]},
-    'firstperson_righthand': {'rotation': [10, 0, 0], 'translation': [-1, 3, 0], 'scale': [0.6, 0.6, 0.6]},
-    'firstperson_lefthand': {'rotation': [10, 0, 0], 'translation': [-1, 3, 0], 'scale': [0.6, 0.6, 0.6]},
+    'firstperson_righthand': FIRST_PERSON,
+    'firstperson_lefthand': FIRST_PERSON,
     'gui': {'rotation': [30, 225, 0], 'translation': [0, 0.5, 0], 'scale': [0.75, 0.75, 0.75]},
     'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.5, 0.5, 0.5]},
-    'fixed': {'rotation': [0, -90, 0], 'translation': [0, 0, 0], 'scale': [0.75, 0.75, 0.75]},
+    # In an item frame the screen faces out, nose up, clear of the wall.
+    'fixed': {'rotation': [90, 0, 0], 'translation': [0, 0, 4], 'scale': [0.75, 0.75, 0.75]},
 }
 
 

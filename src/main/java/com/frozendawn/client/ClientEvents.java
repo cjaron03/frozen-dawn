@@ -175,7 +175,6 @@ public class ClientEvents {
         event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "icarus_flash"), IcarusBlastEffects::renderFlash);
         event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "radiation_flashes"), RadiationClient::renderFlashes);
         event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "geiger_readout"), RadiationClient::renderReadout);
-        event.registerAboveAll(ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "proximity_tracker"), ProximityTrackerHud::render);
         event.registerAboveAll(
                 ResourceLocation.fromNamespaceAndPath(
                         FrozenDawn.MOD_ID, "frostwrithe_overrun"),
@@ -324,6 +323,7 @@ public class ClientEvents {
     public static void onRegisterClientExtensions(RegisterClientExtensionsEvent event) {
         event.registerItem(new com.frozendawn.client.SeverLashHold(), ModItems.SEVER_LASH.get());
         event.registerItem(new com.frozendawn.client.TerminusHold(), ModItems.TERMINUS.get());
+        event.registerItem(ProximityTrackerScreen.extensions(), ModItems.PROXIMITY_TRACKER.get());
         event.registerFluidType(new IClientFluidTypeExtensions() {
             @Override
             public ResourceLocation getStillTexture() {
@@ -450,6 +450,7 @@ public class ClientEvents {
     @SubscribeEvent
     public static void onRegisterAdditionalModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
         event.register(com.frozendawn.client.renderer.UplinkDishRenderer.REFLECTOR);
+        event.register(ProximityTrackerScreen.BODY);
     }
 
     @SubscribeEvent

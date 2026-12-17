@@ -4,6 +4,9 @@ Draft for owner approval, 2026-12-15; nothing here is in the game yet. Drawn at 
 texel and a block is 16, rendered as blocky isometric texel quads with no smoothing. Light follows vanilla block light
 (one level lost a block, brightness curve at the default gamma). Block textures come from the vanilla 1.21.1 jar.
 Run from anywhere: python3 docs/art/proximity-tracker/make_mockups.py
+
+The HUD panel sheet was superseded on 2026-12-16 by the in-hand screen (make_mockups_in_hand.py); the handheld
+sheet's first-person view still shows the old panel, as approved on 2026-12-15.
 """
 import math
 import zipfile
@@ -439,28 +442,6 @@ def sheet_handheld():
     return out
 
 
-def sheet_hud():
-    out = Image.new('RGB', (1500, 660), C['bg'])
-    label(out, (10, 8), 'HUD PANEL, GUI pixels x5. Three blips: 07 is the nearest (whole metres); one marked ABOVE. '
-                        'Forward is up; rings at 8, 16, 24 and 32 blocks.')
-    x = 10
-    for age, name in ((0, 'tick 0: the ping'), (20, 'tick 20: fading'), (38, 'tick 38: before the next ping')):
-        p = scaled(hud(age), 5)
-        label(out, (x, 30), name)
-        bg = Image.new('RGB', p.size, mul(C['bg'], 0.6)); bg.paste(p, (0, 0), p)
-        out.paste(bg, (x, 48))
-        x += p.width + 40
-    p = scaled(hud(2, blips=[(-30, 7, 'LEVEL'), (-40, 27, 'LEVEL')], jitter=2), 5)
-    label(out, (10, 340), 'near a Stillpoint or Aggregate: half the blips drop, the panel jitters for that ping')
-    bg = Image.new('RGB', p.size, mul(C['bg'], 0.6)); bg.paste(p, (0, 0), p)
-    out.paste(bg, (10, 358))
-    p = scaled(hud(2, blips=[]), 5)
-    label(out, (520, 340), 'no blip: no return beep, readout --')
-    bg = Image.new('RGB', p.size, mul(C['bg'], 0.6)); bg.paste(p, (0, 0), p)
-    out.paste(bg, (520, 358))
-    return out
-
-
 def sheet_wall_tracker():
     out = Image.new('RGB', (1500, 900), C['bg'])
     label(out, (10, 8), 'WALL TRACKER, 360 degrees, 24 blocks, 1 kW. Dim room, light 5. '
@@ -508,7 +489,7 @@ def sheet_floodlight():
 
 
 def main():
-    for name, fn in (('handheld', sheet_handheld), ('hud', sheet_hud), ('wall-tracker', sheet_wall_tracker),
+    for name, fn in (('handheld', sheet_handheld), ('wall-tracker', sheet_wall_tracker),
                      ('floodlight', sheet_floodlight)):
         path = HERE / f'mockup-{name}.png'
         fn().save(path)
