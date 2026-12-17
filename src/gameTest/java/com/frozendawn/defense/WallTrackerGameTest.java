@@ -12,6 +12,7 @@ import com.frozendawn.power.PowerLinkRules;
 import com.frozendawn.power.PowerNetworks;
 import java.util.ArrayList;
 import java.util.List;
+import com.frozendawn.item.ProximityTrackerItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
@@ -46,6 +47,46 @@ public final class WallTrackerGameTest {
                     h.assertTrue(h.getLevel().getBestNeighborSignal(h.absolutePos(new BlockPos(4, 4, 5))) == 8,
                             "The block beside it reads the signal");
                 }).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "wall_tracker", timeoutTicks = 400)
+    public static void theWallTrackerSeesAWalkingPlayer(GameTestHelper h) {
+        var tracker = h.absolutePos(AT);
+        ready(h, s -> s.thenExecute(() -> { placeTracker(h, AT); power(h, tracker, 10); })
+                .thenExecute(() -> pacer(h, 4.5, 16.5, POWERED_PING + 2 * TrackerScan.PING_TICKS))  // 12 blocks south
+                .thenExecuteAfter(POWERED_PING + TrackerScan.PING_TICKS, () -> {
+                    var be = entity(h, tracker);
+                    h.assertTrue(be.powered(), "The tracker is on the grid: " + PowerNetworks.monitorReading(h.getLevel(), tracker));
+                    h.assertTrue(active(h, tracker) && be.signal() == 8, "A walking player blips: signal 8, not " + be.signal());
+                }).thenExecuteAfter(3 * TrackerScan.PING_TICKS, () ->
+                        h.assertTrue(!active(h, tracker), "Once the player stands still, it stops blipping"))
+                .thenSucceed());
+    }
+
+    /**
+     * A mob in a chunk that does not tick its entities keeps whatever step it last took: it is not moving. A wall tracker
+     * ticks in such a chunk at the edge of the loaded area and must not blip on it forever. An unloaded chunk stands in.
+     */
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "wall_tracker")
+    public static void aMobWhoseChunkDoesNotTickIsStill(GameTestHelper h) {
+        var level = h.getLevel();
+        var origin = h.absolutePos(AT);
+        var at = origin.offset(-4000, 0, -4000);
+        h.assertTrue(!level.isPositionEntityTicking(at), "The far chunk does not tick entities");
+        var pig = EntityType.PIG.create(level);
+        pig.moveTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        pig.xo -= 0.2;  // frozen mid-stride
+        var blips = TrackerScan.blips(ProximityTrackerItem.movers(List.of(pig)), pig.position().add(4, 0, 0), null, 360,
+                WallTrackerBlockEntity.RANGE);
+        h.assertTrue(blips.isEmpty(), "A mob that is not ticking is not moving");
+        ready(h, s -> s.thenExecute(() -> {
+            // Control: the same step where entities tick is a blip.
+            pig.moveTo(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+            pig.xo -= 0.2;
+            h.assertTrue(level.isPositionEntityTicking(origin), "The test area ticks entities");
+            h.assertTrue(TrackerScan.blips(ProximityTrackerItem.movers(List.of(pig)), pig.position().add(4, 0, 0), null, 360,
+                    WallTrackerBlockEntity.RANGE).size() == 1, "A ticking mob's step is a blip");
+        }).thenSucceed());
     }
 
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "wall_tracker", timeoutTicks = 300)

@@ -1,5 +1,6 @@
 package com.frozendawn.item;
 
+import com.frozendawn.defense.PlayerSteps;
 import com.frozendawn.defense.TrackerGlitch;
 import com.frozendawn.defense.TrackerScan;
 import com.frozendawn.event.WorldTickHandler;
@@ -10,6 +11,7 @@ import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -129,9 +131,19 @@ public final class ProximityTrackerItem extends Item {
     public static List<TrackerScan.Mover> movers(List<Entity> entities) {
         var out = new ArrayList<TrackerScan.Mover>(entities.size());
         for (var e : entities)
-            out.add(new TrackerScan.Mover(e.position(), new Vec3(e.xo, e.yo, e.zo), e.getBbWidth(), e.getBbHeight(),
+            out.add(new TrackerScan.Mover(e.position(), lastPos(e), e.getBbWidth(), e.getBbHeight(),
                     e instanceof ItemEntity || e instanceof FallingBlockEntity));
         return out;
+    }
+
+    /**
+     * Where the entity stood a tick ago. A server player's step is measured against {@link PlayerSteps}. An entity whose
+     * chunk does not tick entities keeps the last step it took, so it counts as standing where it is.
+     */
+    private static Vec3 lastPos(Entity e) {
+        if (e.level() instanceof ServerLevel level && !level.isPositionEntityTicking(e.blockPosition())) return e.position();
+        if (e instanceof ServerPlayer player) return PlayerSteps.last(player);
+        return new Vec3(e.xo, e.yo, e.zo);
     }
 
     @Override public boolean shouldCauseReequipAnimation(ItemStack from, ItemStack to, boolean slotChanged) {

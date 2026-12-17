@@ -8,6 +8,12 @@ import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import com.frozendawn.gametest.GameTestPacing;
 import java.util.function.Consumer;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestRunner;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.level.ClientInformation;
@@ -25,13 +31,7 @@ final class TrackerFixtures {
 
     /** A survival player at (x, 4, z) in the test's frame, looking level at yaw, with a switched-on tracker. */
     static ServerPlayer holder(GameTestHelper h, double x, double z, float yaw, int joules) {
-        var level = h.getLevel();
-        var profile = new GameProfile(UUID.randomUUID(), "tracker_holder");
-        var player = new ServerPlayer(level.getServer(), level, profile, ClientInformation.createDefault());
-        player.connection = new net.neoforged.neoforge.common.util.FakePlayer(level, profile).connection;
-        player.setPos(h.absoluteVec(new Vec3(x, 4, z)));
-        player.setGameMode(GameType.SURVIVAL);
-        GameTestPlayers.join(h, player);
+        var player = player(h, x, z);
         var tracker = new ItemStack(ModItems.PROXIMITY_TRACKER.get());
         tracker.set(ModDataComponents.TRACKER_ON.get(), true);
         player.setItemInHand(InteractionHand.MAIN_HAND, tracker);
@@ -39,6 +39,39 @@ final class TrackerFixtures {
         player.setYRot(yaw);
         player.setYHeadRot(yaw);
         player.setXRot(0);
+        return player;
+    }
+
+    /** A survival player at (x, 4, z) in the test's frame, empty-handed. */
+    static ServerPlayer player(GameTestHelper h, double x, double z) {
+        var level = h.getLevel();
+        var profile = new GameProfile(UUID.randomUUID(), "tracker_player");
+        var player = new ServerPlayer(level.getServer(), level, profile, ClientInformation.createDefault());
+        player.connection = new net.neoforged.neoforge.common.util.FakePlayer(level, profile).connection;
+        player.setPos(h.absoluteVec(new Vec3(x, 4, z)));
+        player.setGameMode(GameType.SURVIVAL);
+        return GameTestPlayers.join(h, player);
+    }
+
+    /**
+     * A player that paces 0.2 blocks a tick along x for this many ticks, turning every 10. It moves after everything else
+     * at the end of each server tick, where a real player's move packets land, so the server never sees it step during
+     * a tick. A test's own steps run inside the tick and would not do.
+     */
+    static ServerPlayer pacer(GameTestHelper h, double x, double z, int ticks) {
+        var player = player(h, x, z);
+        int[] tick = {0};
+        Consumer<ServerTickEvent.Post> step = event -> {
+            if (tick[0] < ticks && !player.isRemoved())
+                player.setPos(player.getX() + ((tick[0]++ / 10) % 2 == 0 ? 0.2 : -0.2), player.getY(), player.getZ());
+        };
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ServerTickEvent.Post.class, step);
+        h.testInfo.addListener(new GameTestListener() {
+            public void testStructureLoaded(GameTestInfo info) { }
+            public void testPassed(GameTestInfo info, GameTestRunner runner) { NeoForge.EVENT_BUS.unregister(step); }
+            public void testFailed(GameTestInfo info, GameTestRunner runner) { NeoForge.EVENT_BUS.unregister(step); }
+            public void testAddedForRerun(GameTestInfo old, GameTestInfo next, GameTestRunner runner) { }
+        });
         return player;
     }
 
