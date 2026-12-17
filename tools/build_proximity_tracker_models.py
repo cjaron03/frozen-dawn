@@ -131,27 +131,19 @@ def tracker_model(state):
         element('led', (6, 9, 5), (7, 10, 6), 'led', bright=state != 'off'),
         element('emitter', (7, 6, 0), (9, 7, 1), 'emitter', bright=lit),
     ]
-    model = {'textures': textures, 'elements': elements, 'display': TRACKER_DISPLAY}
+    # ProximityTrackerScreen, a custom item renderer, draws the body for the stack's state, then the live glass and, in
+    # first person, the holder's arm. The item model is builtin/entity and carries only the display transforms.
+    write_json(f'models/item/proximity_tracker_{state}_body.json', {'textures': textures, 'elements': elements})
     if state == 'off':
-        model['overrides'] = [
-            {'predicate': {'frozendawn:tracker': 0.5}, 'model': 'frozendawn:item/proximity_tracker_dead'},
-            {'predicate': {'frozendawn:tracker': 1}, 'model': 'frozendawn:item/proximity_tracker_on'},
-        ]
-    if state == 'on':
-        # The live screen is drawn over the glass by ProximityTrackerScreen, a custom item renderer: the item model is
-        # builtin/entity with the display transforms, and the geometry is a standalone model it renders beneath.
-        write_json('models/item/proximity_tracker_on_body.json', model)
-        write_json('models/item/proximity_tracker_on.json', {'parent': 'builtin/entity',
-                                                             'textures': {'particle': textures['particle']},
-                                                             'display': TRACKER_DISPLAY})
-        return
-    name = 'proximity_tracker' if state == 'off' else f'proximity_tracker_{state}'
-    write_json(f'models/item/{name}.json', model)
+        write_json('models/item/proximity_tracker.json', {'parent': 'builtin/entity',
+                                                          'textures': {'particle': textures['particle']},
+                                                          'display': TRACKER_DISPLAY})
 
 
 # Pose A (owner, 2026-12-16): one hand, raised lower right, the screen tipped toward the eye. The mockup's pose (pitch
 # 62, yaw -12, roll -8, in that order) as the XYZ Euler angles Minecraft applies.
-FIRST_PERSON = {'rotation': [62, -12.7, 6.9], 'translation': [-1.7, 7.4, -1.5], 'scale': [0.6, 0.6, 0.6]}
+# Owner pass 2 found it far too big: scale 0.4, held lower in the corner, the forearm running off the bottom edge.
+FIRST_PERSON = {'rotation': [55, -12.7, 6.9], 'translation': [0.5, 4.2, -1.5], 'scale': [0.4, 0.4, 0.4]}
 
 # Display transforms start from the Sever Lash's, solved for a one-block model held by a grip under its middle.
 TRACKER_DISPLAY = {

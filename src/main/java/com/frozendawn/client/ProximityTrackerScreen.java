@@ -8,6 +8,13 @@ import com.frozendawn.init.ModSounds;
 import com.frozendawn.item.ProximityTrackerItem;
 import com.google.common.base.Suppliers;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.world.entity.player.PlayerModelPart;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -36,15 +43,20 @@ import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 
 /**
  * The handheld tracker's live screen, drawn on the glass of the tracker itself (owner, 2026-12-16): in first person,
- * third person, the hotbar and item frames. Each player holding a live tracker gets the same scan the server runs,
+ * third person, the hotbar and item frames. In first person the holder's own arm holds it (owner pass 2). Each player holding a live tracker gets the same scan the server runs,
  * on the same ping; the local holder also hears the ping and, when the wave reaches the nearest dot, the return beep.
  * A tracker with no holder (an item frame, the ground) shows the fan and the wave with no dots.
  */
 @EventBusSubscriber(modid = FrozenDawn.MOD_ID, value = Dist.CLIENT)
 public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRenderer {
-    /** The lit tracker's geometry; its item model is builtin/entity so this renderer can draw the glass over it. */
-    public static final ModelResourceLocation BODY =
-            ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "item/proximity_tracker_on_body"));
+    /**
+     * The tracker's geometry off, on with no charge and on: its item model is builtin/entity, so this renderer draws the
+     * body for the stack's state, the glass over it and, in first person, the holder's arm.
+     */
+    private static final ModelResourceLocation OFF = body("off"), DEAD = body("dead"), ON = body("on");
+    public static final List<ModelResourceLocation> BODIES = List.of(OFF, DEAD, ON);
+    /** The arm holds the grip, its forearm running back under the tracker and off the bottom of the view. */
+    private static final float GRIP_X = 8 / 16f, GRIP_Y = 2 / 16f, GRIP_Z = 10.5f / 16, FOREARM_TILT = -60, FIST_Y = 8;
     /** Other holders' screens are scanned within this distance of the local player. */
     private static final double REMOTE_RANGE = 64;
     /** The glass on the model's top face, in model units: texels u1..6, v1..9 of the screen face at x 4, z 4. */
@@ -61,6 +73,10 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
             private final Supplier<ProximityTrackerScreen> renderer = Suppliers.memoize(ProximityTrackerScreen::new);
             @Override public BlockEntityWithoutLevelRenderer getCustomRenderer() { return renderer.get(); }
         };
+    }
+
+    private static ModelResourceLocation body(String state) {
+        return ModelResourceLocation.standalone(ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "item/proximity_tracker_" + state + "_body"));
     }
 
     private ProximityTrackerScreen() {
@@ -171,14 +187,49 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
         return (float) (0.8 + 0.8 * (1 - Mth.clamp(distance / ProximityTrackerItem.RANGE, 0, 1)));
     }
 
+    /** The holder's own arm, skin and sleeve, slim or wide, its fist round the grip. */
+    private static void arm(Minecraft mc, AbstractClientPlayer holder, boolean left, PoseStack pose, MultiBufferSource buffers,
+                            int light) {
+        if (!(mc.getEntityRenderDispatcher().getRenderer(holder) instanceof PlayerRenderer renderer)) return;
+        var model = renderer.getModel();
+        var arm = left ? model.leftArm : model.rightArm;
+        var sleeve = left ? model.leftSleeve : model.rightSleeve;
+        boolean slim = holder.getSkin().model() == PlayerSkin.Model.SLIM;
+        // The arm's box runs from the shoulder (y -2) to the fist (y 10), centred here across.
+        float centre = (slim ? 0.5f : 1f) * (left ? 1 : -1);
+        var armPose = arm.storePose();
+        var sleevePose = sleeve.storePose();
+        arm.loadPose(PartPose.ZERO);
+        sleeve.loadPose(PartPose.ZERO);
+        boolean armVisible = arm.visible, sleeveVisible = sleeve.visible;
+        arm.visible = true;
+        sleeve.visible = holder.isModelPartShown(left ? PlayerModelPart.LEFT_SLEEVE : PlayerModelPart.RIGHT_SLEEVE);
+        pose.pushPose();
+        pose.translate(GRIP_X, GRIP_Y, GRIP_Z);
+        pose.mulPose(Axis.XP.rotationDegrees(FOREARM_TILT));
+        pose.mulPose(Axis.YP.rotationDegrees(180));
+        pose.translate(-centre / 16, -FIST_Y / 16, 0);
+        var skin = holder.getSkin().texture();
+        arm.render(pose, buffers.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
+        sleeve.render(pose, buffers.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
+        pose.popPose();
+        arm.loadPose(armPose);
+        sleeve.loadPose(sleevePose);
+        arm.visible = armVisible;
+        sleeve.visible = sleeveVisible;
+    }
+
     @Override public void renderByItem(ItemStack stack, ItemDisplayContext context, PoseStack pose, MultiBufferSource buffers,
                                        int light, int overlay) {
         var mc = Minecraft.getInstance();
-        var model = mc.getModelManager().getModel(BODY);
+        boolean lit = ProximityTrackerItem.on(stack) && ProximityTrackerItem.powered(stack);
+        var model = mc.getModelManager().getModel(lit ? ON : ProximityTrackerItem.on(stack) ? DEAD : OFF);
         for (var type : model.getRenderTypes(stack, true))
             mc.getItemRenderer().renderModelLists(model, stack, light, overlay, pose,
                     ItemRenderer.getFoilBufferDirect(buffers, type, true, stack.hasFoil()));
-        if (mc.level == null) return;
+        if (context.firstPerson() && mc.getCameraEntity() instanceof AbstractClientPlayer holder && !holder.isInvisible())
+            arm(mc, holder, context == ItemDisplayContext.FIRST_PERSON_LEFT_HAND, pose, buffers, light);
+        if (!lit || mc.level == null) return;
         long time = mc.level.getGameTime();
         var screen = BY_STACK.get(stack);
         if (screen == null) {
