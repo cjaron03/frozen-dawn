@@ -52,7 +52,7 @@ public final class PowerNetworks {
         final Map<BlockPos, Long> machineTicks = new HashMap<>();
     }
     private static final class HeaterGrant {
-        final int watts,generation;final long tick;final List<BlockPos> stores;double used;int batteryPaid;
+        final int watts,generation;final long tick;final List<BlockPos> stores;double used;int batteryPaid,deIce;
         HeaterGrant(int watts,int generation,long tick,List<BlockPos> stores){this.watts=watts;this.generation=generation;this.tick=tick;this.stores=stores;}
     }
     private static final class PumpGrant {
@@ -106,7 +106,8 @@ public final class PowerNetworks {
     public static void heaterLoaded(ServerLevel l,BlockPos p){runtime(l).heaters.add(p.immutable());}
     public static void heaterRemoved(ServerLevel l,BlockPos p){var r=runtime(l);r.heaters.remove(p);r.heaterGrants.remove(p);}
     public static List<BlockPos> heaters(ServerLevel l){var r=runtime(l);r.heaters.removeIf(p->!l.isLoaded(p)||!(l.getBlockEntity(p) instanceof com.frozendawn.block.ResistiveHeaterBlockEntity));return List.copyOf(r.heaters);}
-    public static int heaterGrant(ServerLevel l,BlockPos p){var g=runtime(l).heaterGrants.get(p);return g!=null&&g.tick==l.getGameTime()?g.watts:0;}
+    /** The grant left for room heating: an Arc Fence de-icing load is paid before rooms see it. */
+    public static int heaterGrant(ServerLevel l,BlockPos p){var g=runtime(l).heaterGrants.get(p);return g!=null&&g.tick==l.getGameTime()?g.watts-g.deIce:0;}
     /** Pay before delivery. Fractional joules round up cumulatively, at most one joule per heater-second. */
     public static double consumeHeaterEnergy(ServerLevel l,BlockPos p,double joules){
         var g=runtime(l).heaterGrants.get(p);
@@ -117,6 +118,12 @@ public final class PowerNetworks {
         if(stores.stream().mapToLong(EnergyStore::availableEnergy).sum()<debt)return 0;
         int needed=debt;for(var store:stores){int drawn=(int)store.drawEnergy(needed);needed-=drawn;store.publishHeaterDraw(drawn);if(needed==0)break;}
         g.batteryPaid+=debt;g.used+=q;h.paid(q);return q;
+    }
+    /** A heater's flat de-icing load is paid whole, up front, or not at all. */
+    private static void payDeIce(ServerLevel l,HeaterGrant g,BlockPos p,com.frozendawn.block.ResistiveHeaterBlockEntity heater){
+        int watts=heater.deIceWatts();
+        if(watts<=0||g.deIce>0||g.watts<watts)return;
+        if(consumeHeaterEnergy(l,p,watts)>=watts-1e-9){g.deIce=watts;heater.deIced(l.getGameTime());}
     }
     public static void pixieLoaded(ServerLevel l,BlockPos p){runtime(l).lifeSupport.add(p.immutable());}
     public static void pixieRemoved(ServerLevel l,BlockPos p){runtime(l).lifeSupport.remove(p);}
@@ -498,6 +505,7 @@ public final class PowerNetworks {
                 else if(level.getBlockEntity(load) instanceof com.frozendawn.block.ResistiveHeaterBlockEntity heater) {
                     rt.heaterGrants.putIfAbsent(load,new HeaterGrant(watts,fromCore,level.getGameTime(),storePositions));
                     heater.allocation(rt.heaterGrants.get(load).watts);
+                    payDeIce(level,rt.heaterGrants.get(load),load,heater);
                 }
                 else if(level.getBlockEntity(load) instanceof PoweredMachine)
                     machineGrants.put(load,new MachineGrant(fromCore,storePositions,level.getGameTime()+20));

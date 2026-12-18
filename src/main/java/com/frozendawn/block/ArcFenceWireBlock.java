@@ -1,6 +1,7 @@
 package com.frozendawn.block;
 
 import com.frozendawn.defense.ArcFenceGrid;
+import com.frozendawn.defense.ArcFenceIcing;
 import com.mojang.serialization.MapCodec;
 import com.frozendawn.entity.ArchitectEntity;
 import com.frozendawn.init.ModDamageTypes;
@@ -8,7 +9,14 @@ import com.frozendawn.init.ModSounds;
 import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -45,6 +53,9 @@ public class ArcFenceWireBlock extends IronBarsBlock {
     public static final BooleanProperty LIVE = BooleanProperty.create("live");
     public static final int MAX_ICE = 3;
     public static final IntegerProperty ICE = IntegerProperty.create("ice", 0, MAX_ICE);
+
+    /** A paid Resistive Heater this many blocks or nearer keeps the wire clear of ice. */
+    public static final int HEATER_REACH = 4;
 
     public static final float DAMAGE = 4.0F;
     public static final double KNOCKBACK = 0.6, REACH = 0.05;
@@ -90,7 +101,33 @@ public class ArcFenceWireBlock extends IronBarsBlock {
 
     @Override protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState old, boolean moved) {
         super.onPlace(state, level, pos, old, moved);
-        if (!level.isClientSide() && !old.is(this)) level.scheduleTick(pos, this, 1);
+        // New wire, or ice reaching or leaving a full sheet, changes the span: look at it again.
+        if (!level.isClientSide() && (!old.is(this) || sheeted(old) != sheeted(state))) level.scheduleTick(pos, this, 1);
+    }
+
+    private static boolean sheeted(BlockState state) {
+        return state.getValue(ICE) == MAX_ICE;
+    }
+
+    @Override protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        ArcFenceIcing.randomTick(level, pos, state);
+    }
+
+    /** A pickaxe or shovel knocks the ice off, and on live wire the user takes the shock. */
+    @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos,
+            Player player, InteractionHand hand, BlockHitResult hit) {
+        if (state.getValue(ICE) == 0 || !(stack.is(ItemTags.PICKAXES) || stack.is(ItemTags.SHOVELS))) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (level instanceof ServerLevel server) {
+            server.setBlock(pos, state.setValue(ICE, 0), UPDATE_CLIENTS);
+            server.playSound(null, pos, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 0.7F, 1.2F);
+            var centre = pos.getCenter();
+            server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState()),
+                    centre.x, centre.y, centre.z, 12 * state.getValue(ICE), 0.3, 0.4, 0.3, 0.05);
+            if (state.getValue(LIVE)) shock(server, pos, player);
+        }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide());
     }
 
     @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moved) {
