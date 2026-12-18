@@ -9,11 +9,11 @@ Each slice is its own branch and PR off `feat/maeve-director`.
 
 | # | Slice | Status |
 |---|---|---|
-| 1 | Lash core, Seared, acquisition, world effects, overheat glow, hellwhip memo | This branch, `feat/sever-lash`, PR #143 open; built, awaiting the owner's playtest and merge approval |
-| 2 | Beam render, hum and sounds, 3D model and texture; the Lash modules wait for the ORSA Fabricator | `feat/sever-lash-2` off `feat/sever-lash`; built, awaiting the owner's playtest |
-| T | ORSA TR-0 Terminus, inserted by the owner 2026-11-03; tracked in `docs/terminus.md` | `feat/terminus` off `feat/sever-lash-2`; planning |
-| 3 | Proximity Tracker (handheld, then wall-mounted), with the ORSA Floodlight and its Sentinel mode | Built on `feat/proximity-tracker`, owner's visual pass accepted 2026-12-16; awaiting merge approval. See [proximity-tracker-checkpoint.md](proximity-tracker-checkpoint.md) |
-| 4 | Arc Fence | Not started |
+| 1 | Lash core, Seared, acquisition, world effects, overheat glow, hellwhip memo | Merged as PR 143 (`feat/sever-lash`) |
+| 2 | Beam render, hum and sounds, 3D model and texture; the Lash modules wait for the ORSA Fabricator | Merged as PR 145 (`feat/sever-lash-2`) |
+| T | ORSA TR-0 Terminus, inserted by the owner 2026-11-03; tracked in `docs/terminus.md` | In `feat/maeve-director`; see `docs/terminus.md` |
+| 3 | Proximity Tracker (handheld, then wall-mounted), with the ORSA Floodlight and its Sentinel mode | Merged as PR 193 (735455c8). See [proximity-tracker-checkpoint.md](proximity-tracker-checkpoint.md) |
+| 4 | Arc Fence | Planned: [arc-fence-plan.md](arc-fence-plan.md), approved 2026-12-17 |
 | 5 | Sweep Turret (needs 1 and 3) | Not started |
 | 6 | Maeve interplay for all four | Not started |
 
