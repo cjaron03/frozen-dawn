@@ -4,8 +4,13 @@ import com.frozendawn.FrozenDawn;
 import com.frozendawn.block.ArcFencePostBlock;
 import com.frozendawn.block.ArcFencePostBlockEntity;
 import com.frozendawn.block.ArcFenceWireBlock;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.WeakHashMap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -24,6 +29,9 @@ public final class ArcFenceGrid {
             ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "arc_fence_shorts"));
     /** LIVE and ICE change nothing a neighbor depends on: tell clients, never the neighbors. */
     private static final int QUIET = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+
+    /** Each live wire's paying post, as the last refresh of its span found it, so a shock never searches. */
+    private static final Map<Level, Map<BlockPos, BlockPos>> PAYERS = new WeakHashMap<>();
 
     /** What one refresh found for a span. */
     public record Result(ArcFenceSpans.Span span, boolean live, boolean intact) {
@@ -78,8 +86,12 @@ public final class ArcFenceGrid {
         }
         boolean intact = ArcFenceSpans.live(span, p -> true, p -> shorted(level, p));
         boolean live = intact && ArcFenceSpans.live(span, p -> paid(level, p), p -> false);
+        var payers = PAYERS.computeIfAbsent(level, l -> new HashMap<>());
+        BlockPos payer = live ? span.posts().stream().filter(p -> paid(level, p)).min(Comparator.naturalOrder()).orElse(null) : null;
         boolean changed = false;
         for (BlockPos wire : span.wires()) {
+            if (payer != null) payers.put(wire, payer);
+            else payers.remove(wire);
             BlockState state = level.getBlockState(wire);
             if (state.getValue(ArcFenceWireBlock.LIVE) != live) {
                 level.setBlock(wire, state.setValue(ArcFenceWireBlock.LIVE, live), QUIET);
@@ -99,6 +111,13 @@ public final class ArcFenceGrid {
             }
         }
         return new Result(span, live, intact);
+    }
+
+    /** The post that pays for a shock on this live wire. */
+    public static Optional<ArcFencePostBlockEntity> payer(Level level, BlockPos wire) {
+        BlockPos post = PAYERS.getOrDefault(level, Map.of()).get(wire);
+        return post != null && level.isLoaded(post) && level.getBlockEntity(post) instanceof ArcFencePostBlockEntity entity
+                ? Optional.of(entity) : Optional.empty();
     }
 
     /** The wire just past a capped span's edge. */

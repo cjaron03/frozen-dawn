@@ -908,6 +908,9 @@ public class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SEVER_LASH_START = register("item.sever_lash.start");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMITY_TRACKER_PING = register("item.proximity_tracker.ping");
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMITY_TRACKER_RETURN = register("item.proximity_tracker.return");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARC_FENCE_HUM = register("block.arc_fence.hum");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARC_FENCE_ARC = register("block.arc_fence.arc");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARC_FENCE_ZAP = register("block.arc_fence.zap");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEVER_LASH_HUM = register("item.sever_lash.hum");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEVER_LASH_CRACK = register("item.sever_lash.crack");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEVER_LASH_SIZZLE = register("item.sever_lash.sizzle");

@@ -1,0 +1,241 @@
+package com.frozendawn.defense;
+
+import static com.frozendawn.defense.ArcFenceGameTest.*;
+
+import com.frozendawn.FrozenDawn;
+import com.frozendawn.block.ArcFenceWireBlock;
+import com.frozendawn.entity.ArchitectEntity;
+import com.frozendawn.gametest.GameTestTemplates;
+import com.frozendawn.init.ModEntities;
+import com.frozendawn.init.ModItems;
+import com.frozendawn.power.PowerNetworks;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.gametest.GameTestHolder;
+import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+
+/** The Arc Fence's shock and the Architect stun: Rulings 5 and 6 of docs/arc-fence-plan.md. */
+@GameTestHolder(FrozenDawn.MOD_ID)
+@PrefixGameTestTemplate(false)
+public final class ArcFenceShockGameTest {
+    /** Where a 0.6-wide body stands pressed against the south face of the wire at (4, Y, Z). */
+    static final Vec3 AGAINST = new Vec3(4.5, Y, Z + 9 / 16.0 + 0.3 + 0.01);
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 300)
+    public static void aLiveWireShocks(GameTestHelper h) {
+        Zombie[] zombie = {null};
+        double[] health = {0};
+        ready(h, s -> s.thenExecute(() -> poweredFence(h, 10))
+                .thenExecuteAfter(FIRST_LIVE, () -> {
+                    h.assertTrue(live(h, 4), "The span is live");
+                    zombie[0] = TrackerFixtures.still(h, EntityType.HUSK, AGAINST.x, AGAINST.y, AGAINST.z);
+                    health[0] = zombie[0].getHealth();
+                }).thenExecuteAfter(2, () -> {
+                    var z = zombie[0];
+                    h.assertTrue(Math.abs(health[0] - z.getHealth() - 4) < 1e-4, "4 damage, not " + (health[0] - z.getHealth()));
+                    var slow = z.getEffect(MobEffects.MOVEMENT_SLOWDOWN);
+                    h.assertTrue(slow != null && slow.getAmplifier() == 1 && slow.getDuration() > 50 && slow.getDuration() <= 60,
+                            "Slowness II for 60 ticks: " + slow);
+                    h.assertTrue(z.getZ() > h.absoluteVec(AGAINST).z + 0.1, "Knocked back off the wire, south: " + z.getZ());
+                }).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 300)
+    public static void aDeadWireDoesNot(GameTestHelper h) {
+        Zombie[] zombie = {null};
+        ready(h, s -> s.thenExecute(() -> {
+            fence(h, 2, 7);  // no supply: dead
+            floor(h);
+        }).thenExecuteAfter(FIRST_LIVE, () -> {
+            h.assertTrue(!live(h, 4), "Unpowered, the span is dead");
+            zombie[0] = TrackerFixtures.still(h, EntityType.HUSK, AGAINST.x, AGAINST.y, AGAINST.z);
+        }).thenExecuteAfter(20, () -> {
+            var z = zombie[0];
+            h.assertTrue(z.getHealth() == z.getMaxHealth() && !z.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "Dead wire does nothing");
+        }).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 300)
+    public static void aPlayerWithABadgeIsShockedToo(GameTestHelper h) {
+        ready(h, s -> s.thenExecute(() -> poweredFence(h, 10))
+                .thenExecuteAfter(FIRST_LIVE, () -> {
+                    var player = TrackerFixtures.player(h, AGAINST.x, AGAINST.z);
+                    player.getInventory().setItem(0, new ItemStack(ModItems.ORSA_ID_BADGE.get()));
+                    vulnerable(player);
+                    h.runAfterDelay(3, () -> {
+                        h.assertTrue(player.getHealth() <= player.getMaxHealth() - 4 + 1e-4,
+                                "The badge makes no difference: " + player.getHealth());
+                        h.assertTrue(player.hasEffect(MobEffects.MOVEMENT_SLOWDOWN), "and the player is slowed");
+                        h.succeed();
+                    });
+                }));
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 400)
+    public static void aPinnedMobIsShockedEveryTenTicks(GameTestHelper h) {
+        var core = h.absolutePos(new BlockPos(4, Y, 8));
+        Zombie[] zombie = {null};
+        // (game time, health, network demand) each tick while pinned and a little after.
+        List<long[]> samples = new ArrayList<>();
+        ready(h, s -> s.thenExecute(() -> {
+            fence(h, 2, 7);
+            floor(h);
+            // Only the west post is bound: it pays for every shock.
+            supply(h, core, 50, post(h, 2));
+        }).thenExecuteAfter(FIRST_LIVE, () -> {
+            h.assertTrue(live(h, 4), "The span is live");
+            var z = TrackerFixtures.still(h, EntityType.HUSK, AGAINST.x, AGAINST.y, AGAINST.z);
+            z.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100);
+            z.setHealth(100);
+            zombie[0] = z;
+        }).thenExecuteFor(140, () -> {
+            var z = zombie[0];
+            if (samples.size() < 100) {
+                z.setPos(h.absoluteVec(AGAINST));
+                z.setDeltaMovement(Vec3.ZERO);
+            }
+            samples.add(new long[]{h.getLevel().getGameTime(), (long) Math.round(z.getHealth() * 1000),
+                    PowerNetworks.monitorReading(h.getLevel(), core).demandWatts()});
+        }).thenExecute(() -> {
+            // Shocks seen in the 100 pinned ticks, and in each grid window: a shock at tick t is billed in window (t - 1) / 20.
+            int shocks = 0;
+            java.util.Map<Long, Integer> byWindow = new java.util.HashMap<>();
+            for (int i = 1; i < samples.size(); i++) {
+                if (samples.get(i)[1] < samples.get(i - 1)[1]) {
+                    if (i < 100) shocks++;
+                    byWindow.merge(Math.floorDiv(samples.get(i)[0] - 1, 20), 1, Integer::sum);
+                }
+            }
+            h.assertTrue(shocks == 10, "Ten shocks in 100 pinned ticks, not " + shocks);
+            // The allocation at tick T (seen from the tick after) bills the shocks of the window that ends at T.
+            int checked = 0;
+            for (int i = 1; i < samples.size(); i++) {
+                long seen = samples.get(i)[0] - 1;
+                if (seen % 20 != 0 || seen <= samples.get(0)[0]) continue;
+                long window = Math.floorDiv(seen - 1, 20);
+                long want = 500 + 1000L * byWindow.getOrDefault(window, 0);
+                h.assertTrue(samples.get(i)[2] == want, "Allocation at " + seen + " should ask " + want + " W, not " + samples.get(i)[2]);
+                checked++;
+            }
+            h.assertTrue(checked >= 5, "Checked the allocations: " + checked);
+        }).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 400)
+    public static void anArchitectIsStunnedForTwoSeconds(GameTestHelper h) {
+        ArchitectEntity[] architect = {null};
+        LivingEntity[] player = {null};
+        ready(h, s -> s.thenExecute(() -> {
+            poweredFence(h, 10);
+            architect[0] = h.spawn(ModEntities.ARCHITECT.get(), new BlockPos(4, Y, 9));
+        }).thenExecuteAfter(FIRST_LIVE, () -> {
+            h.assertTrue(live(h, 4), "The span is live");
+            h.assertTrue(ArcFenceWireBlock.shock(h.getLevel(), h.absolutePos(new BlockPos(4, Y, Z)), architect[0]), "It is shocked");
+            h.assertTrue(architect[0].isStunned(), "and stunned");
+            player[0] = TrackerFixtures.player(h, 4.5, 13.5);
+        }).thenExecuteFor(20, () -> h.assertTrue(architect[0].isStunned() && player[0].getHealth() == player[0].getMaxHealth(),
+                        "Stunned, it attacks no one"))
+                .thenExecute(() -> h.assertTrue(ArcFenceWireBlock.shock(h.getLevel(), h.absolutePos(new BlockPos(4, Y, Z)), architect[0]),
+                        "A second shock at tick 20"))
+                .thenExecuteAfter(37, () -> h.assertTrue(architect[0].isStunned(), "Still stunned at tick 57: the second shock restarted it"))
+                .thenExecuteAfter(5, () -> h.assertTrue(!architect[0].isStunned(), "Free by tick 62, not held to 80"))
+                .thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 300)
+    public static void aStunnedArchitectHoldsStill(GameTestHelper h) {
+        ArchitectEntity[] architect = {null};
+        Vec3[] held = {null};
+        LivingEntity[] player = {null};
+        ready(h, s -> s.thenExecute(() -> {
+            floor(h);
+            architect[0] = h.spawn(ModEntities.ARCHITECT.get(), new BlockPos(4, Y, 6));
+        }).thenExecuteAfter(FIRST_LIVE, () -> {
+            // A survival player three blocks off: an Architect free to act would close on it.
+            player[0] = TrackerFixtures.player(h, 4.5, 9.5);
+            architect[0].stunFor(40);
+        }).thenExecuteAfter(3, () -> held[0] = architect[0].position())
+                .thenExecuteFor(35, () -> still(h, architect[0], held[0], player[0]))
+                .thenExecute(() -> h.assertTrue(architect[0].isStunned(), "Stunned at tick 38"))
+                .thenExecuteAfter(4, () -> h.assertTrue(!architect[0].isStunned(), "Free at tick 42"))
+                .thenExecute(() -> {
+                    architect[0].stunFor(400);
+                    h.assertTrue(architect[0].isStunned(), "A stun is never longer than 40 ticks");
+                }).thenExecuteAfter(42, () -> h.assertTrue(!architect[0].isStunned(), "even when asked for 400"))
+                .thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 200)
+    public static void theStunIsNotSaved(GameTestHelper h) {
+        ready(h, s -> s.thenExecute(() -> {
+            floor(h);
+            var architect = h.spawn(ModEntities.ARCHITECT.get(), new BlockPos(4, Y, 9));
+            architect.stunFor(40);
+            h.assertTrue(architect.isStunned(), "Stunned before the save");
+            CompoundTag tag = architect.saveWithoutId(new CompoundTag());
+            var loaded = ModEntities.ARCHITECT.get().create(h.getLevel());
+            loaded.load(tag);
+            h.assertTrue(!loaded.isStunned(), "A reload ends the stun");
+        }).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 200)
+    public static void aNoAiArchitectIsNeverStunned(GameTestHelper h) {
+        ready(h, s -> s.thenExecute(() -> {
+            floor(h);
+            var lab = h.spawn(ModEntities.ARCHITECT.get(), new BlockPos(3, Y, 9));
+            lab.setNoAi(true);
+            lab.stunFor(40);
+            h.assertTrue(!lab.isStunned(), "A NoAI Architect is never stunned");
+            var resident = h.spawn(ModEntities.ARCHITECT.get(), new BlockPos(6, Y, 9));
+            resident.bindToHearthPopulation(UUID.randomUUID(), resident.blockPosition(), 0);
+            resident.stunFor(40);
+            h.assertTrue(!resident.isStunned(), "nor is a Hearth resident");
+        }).thenSucceed());
+    }
+
+    // ---------------------------------------------------------------- fixtures
+
+    /** Posts at x 2 and 7 with four wires between, both bound to a core at share percent of 20 kW, over a floor. */
+    static void poweredFence(GameTestHelper h, int share) {
+        fence(h, 2, 7);
+        floor(h);
+        supply(h, h.absolutePos(new BlockPos(9, Y, 10)), share, post(h, 2), post(h, 7));
+    }
+
+    /** A test player is never ticked, so its spawn protection never runs out: end it. */
+    static void vulnerable(net.minecraft.server.level.ServerPlayer player) {
+        try {
+            var field = net.minecraft.server.level.ServerPlayer.class.getDeclaredField("spawnInvulnerableTime");
+            field.setAccessible(true);
+            field.setInt(player, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    static void floor(GameTestHelper h) {
+        for (int x = 0; x < 12; x++) for (int z = 0; z < 14; z++) h.setBlock(new BlockPos(x, Y - 1, z), Blocks.STONE);
+    }
+
+    /** The stunned Architect stays put and hurts no one. */
+    static void still(GameTestHelper h, ArchitectEntity architect, Vec3 at, LivingEntity player) {
+        h.assertTrue(architect.isStunned(), "Stunned");
+        var moved = architect.position().subtract(at);
+        h.assertTrue(moved.horizontalDistance() < 0.05, "A stunned Architect does not move: " + moved);
+        h.assertTrue(player.getHealth() == player.getMaxHealth(), "nor attack");
+    }
+}

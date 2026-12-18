@@ -18,12 +18,39 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public final class ArcFencePostBlockEntity extends BlockEntity implements PoweredMachine {
     public static final int WATTS = 500, PULSE_WATTS = 1000;
-    private boolean paid, intact, dirty = true;
+    private boolean paid, intact, dirty = true, paying;
+    /** Shocks this post pays for, counted by grid window: a shock at tick t falls in window (t - 1) / 20. */
+    private long shockWindow = Long.MIN_VALUE;
+    private int shocksInWindow, shocksInWindowBefore;
 
     public ArcFencePostBlockEntity(BlockPos pos, BlockState state) { super(ModBlockEntities.ARC_FENCE_POST.get(), pos, state); }
 
     @Override public boolean wantsPower() { return intact; }
-    @Override public int demandWatts() { return WATTS; }
+    /**
+     * 500 W, and 1 kW more for each shock of the window being billed. The grid's allocation at the end of a window asks
+     * for that window's shocks; the ticks after it pay for them.
+     */
+    @Override public int demandWatts() {
+        if (level == null) return WATTS;
+        long window = Math.floorDiv(level.getGameTime() - 1, 20) - (paying ? 1 : 0);
+        return WATTS + PULSE_WATTS * shocksIn(window);
+    }
+
+    private int shocksIn(long window) {
+        return window == shockWindow ? shocksInWindow : window == shockWindow - 1 ? shocksInWindowBefore : 0;
+    }
+
+    /** A shock on a span this post pays for. */
+    public void shocked() {
+        if (level == null) return;
+        long window = Math.floorDiv(level.getGameTime() - 1, 20);
+        if (window != shockWindow) {
+            shocksInWindowBefore = window == shockWindow + 1 ? shocksInWindow : 0;
+            shockWindow = window;
+            shocksInWindow = 0;
+        }
+        shocksInWindow++;
+    }
 
     /** Paid for this tick by the grid. */
     public boolean paid() { return paid; }
@@ -34,7 +61,12 @@ public final class ArcFencePostBlockEntity extends BlockEntity implements Powere
     public void serverTick() {
         if (!(level instanceof ServerLevel l)) return;
         boolean was = paid;
-        paid = intact && PowerNetworks.consumeMachineTick(l, worldPosition);
+        paying = true;
+        try {
+            paid = intact && PowerNetworks.consumeMachineTick(l, worldPosition);
+        } finally {
+            paying = false;
+        }
         if (dirty || paid != was || l.getGameTime() % 20 == 1) refresh(l);
     }
 

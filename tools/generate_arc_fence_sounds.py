@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Arc Fence sounds: the hum of live wire (a seamless loop) and the zap of a shock.
+"""Arc Fence sounds: the hum of live wire (a seamless loop), its random arcing, and the zap of a shock.
 
 Pure synthesis. The crackle and the zap's noise come from a fixed-seed generator, so the output is the same on every
 run. Writes mono 44.1 kHz Vorbis (oggenc -q 5 with a fixed serial; Minecraft attenuates only mono sounds by distance)
-to src/main/resources/assets/frozendawn/sounds/block/arc_fence/{hum,zap}.ogg.
+to src/main/resources/assets/frozendawn/sounds/block/arc_fence/{hum,zap,arc1,arc2,arc3}.ogg.
 
 The hum is exactly 2 s and every partial and modulation fits a whole number of cycles in it, so it loops without a
-click. Pass --audition DIR to also write WAV files: each sound alone, the hum looped three times, and the hum with
-zaps at pitches 0.9, 1.0 and 1.1 laid over it, as a mob pinned on the wire would hear them (one every 10 ticks).
+click. The arcs are three short crackles the game picks from at random while a wire is live. Pass --audition DIR to
+also write WAV files: each sound alone, the hum looped three times, 12 s of hum with arcs, and the hum with zaps at pitches 0.9, 1.0 and 1.1 laid over it, as a mob pinned on the wire would hear them (one every 10 ticks).
 """
 import argparse
 import math
@@ -77,6 +77,29 @@ def zap():
     return [0.9 * s / peak for s in out]
 
 
+def arc(seed, length, snaps):
+    """A cluster of dry snaps, each a millisecond or two of noise, over a brief 240 Hz buzz that flickers with them."""
+    n = int(length * RATE)
+    noise = Noise(seed)
+    times = sorted(int(abs(noise.next()) * (n - 0.03 * RATE)) for _ in range(snaps))
+    out, env, buzz_env, phase = [0.0] * n, 0.0, 0.0, 0.0
+    starts = set(times)
+    for i in range(n):
+        if i in starts:
+            env = 0.6 + 0.4 * abs(noise.next())
+            buzz_env = 1.0
+        env *= 0.9
+        buzz_env *= 0.9992
+        phase += 2 * math.pi * 240 / RATE
+        buzz = math.tanh(3 * math.sin(phase)) * buzz_env * 0.18
+        out[i] = noise.next() * env + buzz * (1 + 0.5 * noise.next())
+    tail = int(0.01 * RATE)
+    for i in range(tail):
+        out[n - 1 - i] *= i / tail
+    peak = max(abs(s) for s in out)
+    return [0.8 * s / peak for s in out]
+
+
 def pitched(samples, pitch):
     """Resample as the sound engine does: pitch 2 plays twice as fast and an octave up."""
     out, pos = [], 0.0
@@ -107,7 +130,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--audition', type=Path, help='also write WAV auditions to this folder')
     args = parser.parse_args()
-    sounds = {'hum': hum(), 'zap': zap()}
+    sounds = {'hum': hum(), 'zap': zap(),
+              'arc1': arc(2711, 0.18, 4), 'arc2': arc(5153, 0.30, 7), 'arc3': arc(8087, 0.12, 2)}
     OUT.mkdir(parents=True, exist_ok=True)
     for name, samples in sounds.items():
         write_ogg(OUT / f'{name}.ogg', samples)
@@ -118,6 +142,17 @@ def main():
             write_wav(args.audition / f'{name}.wav', samples)
         loop = sounds['hum'] * 3
         write_wav(args.audition / 'hum-looped-3x.wav', loop)
+        # Standing by live wire: the hum with an arc every 1.5 to 4 s, at 0.6 volume and pitch 0.8 to 1.2.
+        arcs = sounds['hum'] * 6
+        noise, t = Noise(77), 0.7
+        while t < 11.5:
+            name = ('arc1', 'arc2', 'arc3')[int(abs(noise.next()) * 3) % 3]
+            start = int(t * RATE)
+            for i, s in enumerate(pitched(sounds[name], 1.0 + 0.2 * noise.next())):
+                if start + i < len(arcs):
+                    arcs[start + i] += 0.6 * s
+            t += 1.5 + 2.5 * abs(noise.next())
+        write_wav(args.audition / 'hum-with-arcs.wav', arcs)
         # A mob pinned on the wire: a zap every 10 ticks (0.5 s) over the hum, pitch varying as the game would.
         mix = list(loop)
         for k, pitch in enumerate((1.0, 0.9, 1.1, 1.0, 0.9, 1.1, 1.0, 0.95)):
