@@ -16,7 +16,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * Bodies the Arc Fence reaches each tick. A mob finds the wire through {@code entityInside} as it moves; a player moves
  * by packets between ticks, and one leaning still on the wire sends none, so each tick looks round every player's box.
  * Live wire also arcs to an Architect within {@link ArcFenceWireBlock#ARC_REACH}, touching or not, so one scaffolding
- * up beside the fence is shocked and stunned.
+ * up beside the fence is shocked and stunned: only one that acts for itself ({@link ArchitectEntity#isStunnable}).
  */
 @EventBusSubscriber(modid = FrozenDawn.MOD_ID)
 public final class ArcFenceContact {
@@ -28,16 +28,17 @@ public final class ArcFenceContact {
             if (player.isAlive() && !player.isSpectator() && !player.isCreative()) reach(level, player, ArcFenceWireBlock.REACH);
         }
         for (ArchitectEntity architect : level.getEntities(EntityTypeTest.forClass(ArchitectEntity.class),
-                architect -> architect.isAlive() && !architect.isNoAi())) {
+                architect -> architect.isAlive() && architect.isStunnable() && level.isPositionEntityTicking(architect.blockPosition()))) {
             reach(level, architect, ArcFenceWireBlock.ARC_REACH);
         }
     }
 
     /** Shocks the body from the first live wire within reach of its box. */
-    private static void reach(ServerLevel level, LivingEntity body, double reach) {
+    static void reach(ServerLevel level, LivingEntity body, double reach) {
         var box = body.getBoundingBox().inflate(reach);
         for (BlockPos pos : BlockPos.betweenClosed((int) Math.floor(box.minX), (int) Math.floor(box.minY), (int) Math.floor(box.minZ),
                 (int) Math.floor(box.maxX), (int) Math.floor(box.maxY), (int) Math.floor(box.maxZ))) {
+            if (!level.isLoaded(pos)) continue;   // never load a chunk to look
             var state = level.getBlockState(pos);
             if (state.getBlock() instanceof ArcFenceWireBlock && state.getValue(ArcFenceWireBlock.LIVE)
                     && ArcFenceWireBlock.touches(state, level, pos, body, reach)) {

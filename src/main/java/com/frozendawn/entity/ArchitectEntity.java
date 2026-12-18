@@ -1247,9 +1247,14 @@ public class ArchitectEntity extends Monster implements com.frozendawn.defense.T
      * restarts the count and never adds to it. Architects that ignore combat damage are never stunned.
      */
     public void stunFor(int ticks) {
-        if (level().isClientSide() || isNoAi() || isMasterArchitectVisual() || isHearthAssessor()
-                || isHearthPopulationResident() || AggregateReinforcementManager.isChild(this)) return;
+        if (level().isClientSide() || !isStunnable()) return;
         arcFenceStunTicks = Math.clamp(ticks, 0, 40);
+    }
+
+    /** An Architect that acts on its own; the Arc Fence arcs only to these. */
+    public boolean isStunnable() {
+        return !isNoAi() && !isMasterArchitectVisual() && !isHearthAssessor() && !isHearthPopulationResident()
+                && !AggregateReinforcementManager.isChild(this);
     }
 
     public boolean isStunned() { return arcFenceStunTicks > 0; }

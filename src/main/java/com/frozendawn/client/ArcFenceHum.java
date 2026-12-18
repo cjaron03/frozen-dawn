@@ -47,7 +47,9 @@ public final class ArcFenceHum extends AbstractTickableSoundInstance {
         if (mc.player == null) return;
         double distance = mc.player.position().distanceTo(pos.getCenter());
         if (distance <= RANGE) {
-            if (playing == null || playing.isStopped() || playing.fading) {
+            // The engine drops a sound on disconnect, or never starts one without a free channel, and neither stops
+            // it: ask the engine whether it is still playing, or the hum would never start again this session.
+            if (playing == null || playing.fading || !mc.getSoundManager().isActive(playing)) {
                 playing = new ArcFenceHum(pos);
                 mc.getSoundManager().play(playing);
             } else if (distance < mc.player.position().distanceTo(playing.wire.getCenter())) {

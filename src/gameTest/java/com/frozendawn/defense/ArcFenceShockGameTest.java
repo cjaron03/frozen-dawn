@@ -176,6 +176,39 @@ public final class ArcFenceShockGameTest {
                 }).thenSucceed());
     }
 
+    /** The review: the arc reaches only Architects the stun would hold, so a Hearth resident near the wire is safe. */
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 300)
+    public static void theArcSparesAHearthResident(GameTestHelper h) {
+        double south = Z + 9 / 16.0;
+        ArchitectEntity[] resident = {null};
+        ready(h, s -> s.thenExecute(() -> poweredFence(h, 10))
+                .thenExecuteAfter(FIRST_LIVE, () -> {
+                    h.assertTrue(live(h, 4), "The span is live");
+                    resident[0] = architectAt(h, 4.5, south + 0.8 + 0.3);
+                    resident[0].bindToHearthPopulation(UUID.randomUUID(), resident[0].blockPosition(), 0);
+                }).thenExecuteAfter(3, () -> h.assertTrue(resident[0].getHealth() == resident[0].getMaxHealth(),
+                        "A Hearth resident 0.8 blocks off the wire is not arced to"))
+                .thenSucceed());
+    }
+
+    /** The review: no scan of the fence's may load a chunk, as one at the loaded area's edge would every tick. */
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 100)
+    public static void theFenceScansLoadNoChunk(GameTestHelper h) {
+        var level = h.getLevel();
+        // A chunk corner far out of any test's reach: nothing has loaded it.
+        var far = new BlockPos(29_000_000 - (h.absolutePos(BlockPos.ZERO).getX() & 0xFFF0), Y, 29_000_000);
+        h.assertTrue(!level.hasChunk(far.getX() >> 4, far.getZ() >> 4), "The far chunk starts unloaded");
+        ArcFenceIcing.wantsHeat(level, far);
+        ArcFenceIcing.heated(level, far);
+        var architect = ModEntities.ARCHITECT.get().create(level);
+        architect.moveTo(far.getCenter());
+        ArcFenceContact.reach(level, architect, ArcFenceWireBlock.ARC_REACH);
+        for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
+            h.assertTrue(!level.hasChunk((far.getX() >> 4) + dx, (far.getZ() >> 4) + dz), "No scan loaded a chunk round " + far);
+        }
+        h.succeed();
+    }
+
     static ArchitectEntity architectAt(GameTestHelper h, double x, double z) {
         var architect = ModEntities.ARCHITECT.get().create(h.getLevel());
         architect.moveTo(h.absoluteVec(new Vec3(x, Y, z)));

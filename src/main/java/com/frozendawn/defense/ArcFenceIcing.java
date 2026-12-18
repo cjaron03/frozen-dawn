@@ -34,6 +34,7 @@ public final class ArcFenceIcing {
     public static boolean wantsHeat(ServerLevel level, BlockPos heater) {
         int r = ArcFenceWireBlock.HEATER_REACH;
         for (var pos : BlockPos.betweenClosed(heater.offset(-r, -r, -r), heater.offset(r, r, r))) {
+            if (!level.isLoaded(pos)) continue;   // never load a chunk to look
             var state = level.getBlockState(pos);
             if (state.getBlock() instanceof ArcFenceWireBlock
                     && (state.getValue(ArcFenceWireBlock.ICE) > 0 || snowsOn(level, pos))) return true;
@@ -46,7 +47,7 @@ public final class ArcFenceIcing {
         int r = ArcFenceWireBlock.HEATER_REACH;
         long now = level.getGameTime();
         for (var pos : BlockPos.betweenClosed(wire.offset(-r, -r, -r), wire.offset(r, r, r))) {
-            if (level.getBlockEntity(pos) instanceof ResistiveHeaterBlockEntity heater && heater.deIcing(now)) return true;
+            if (level.isLoaded(pos) && level.getBlockEntity(pos) instanceof ResistiveHeaterBlockEntity heater && heater.deIcing(now)) return true;
         }
         return false;
     }
