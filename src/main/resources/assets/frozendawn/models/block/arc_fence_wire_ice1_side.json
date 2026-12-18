@@ -1,0 +1,101 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "copper": "frozendawn:block/arc_fence/copper",
+    "stay": "frozendawn:block/arc_fence/stay",
+    "rime": "frozendawn:block/arc_fence/rime",
+    "ice": "frozendawn:block/arc_fence/ice",
+    "icicles": "frozendawn:block/arc_fence/icicles",
+    "particle": "frozendawn:block/arc_fence/copper"
+  },
+  "elements": [
+    {
+      "from": [
+        7,
+        3,
+        0
+      ],
+      "to": [
+        9,
+        4,
+        7
+      ],
+      "faces": {
+        "up": {
+          "texture": "#rime"
+        },
+        "north": {
+          "texture": "#rime"
+        },
+        "south": {
+          "texture": "#rime"
+        },
+        "east": {
+          "texture": "#rime"
+        },
+        "west": {
+          "texture": "#rime"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        8,
+        0
+      ],
+      "to": [
+        9,
+        9,
+        7
+      ],
+      "faces": {
+        "up": {
+          "texture": "#rime"
+        },
+        "north": {
+          "texture": "#rime"
+        },
+        "south": {
+          "texture": "#rime"
+        },
+        "east": {
+          "texture": "#rime"
+        },
+        "west": {
+          "texture": "#rime"
+        }
+      }
+    },
+    {
+      "from": [
+        7,
+        13,
+        0
+      ],
+      "to": [
+        9,
+        14,
+        7
+      ],
+      "faces": {
+        "up": {
+          "texture": "#rime"
+        },
+        "north": {
+          "texture": "#rime"
+        },
+        "south": {
+          "texture": "#rime"
+        },
+        "east": {
+          "texture": "#rime"
+        },
+        "west": {
+          "texture": "#rime"
+        }
+      }
+    }
+  ]
+}

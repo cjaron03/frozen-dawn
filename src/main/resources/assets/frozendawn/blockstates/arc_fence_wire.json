@@ -1,0 +1,177 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_stay"
+      }
+    },
+    {
+      "when": {
+        "ice": "2"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice2_stay"
+      }
+    },
+    {
+      "when": {
+        "ice": "3"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice3_stay"
+      }
+    },
+    {
+      "when": {
+        "north": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_side"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "ice": "1"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice1_side"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "ice": "2"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice2_side"
+      }
+    },
+    {
+      "when": {
+        "north": "true",
+        "ice": "3"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice3_side"
+      }
+    },
+    {
+      "when": {
+        "east": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_side",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "ice": "1"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice1_side",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "ice": "2"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice2_side",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "east": "true",
+        "ice": "3"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice3_side",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "south": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_side",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "ice": "1"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice1_side",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "ice": "2"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice2_side",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "south": "true",
+        "ice": "3"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice3_side",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "west": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_side",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "ice": "1"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice1_side",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "ice": "2"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice2_side",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "west": "true",
+        "ice": "3"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_wire_ice3_side",
+        "y": 270
+      }
+    }
+  ]
+}
