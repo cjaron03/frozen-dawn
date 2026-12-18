@@ -155,6 +155,34 @@ public final class ArcFenceShockGameTest {
                 .thenSucceed());
     }
 
+    /** The owner's pass: Architects scaffolded over the fence. Live wire arcs to one within a block, touching or not. */
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 300)
+    public static void liveWireArcsToANearbyArchitect(GameTestHelper h) {
+        double south = Z + 9 / 16.0, north = Z + 7 / 16.0;
+        ArchitectEntity[] near = {null}, far = {null};
+        LivingEntity[] husk = {null};
+        ready(h, s -> s.thenExecute(() -> poweredFence(h, 10))
+                .thenExecuteAfter(FIRST_LIVE, () -> {
+                    h.assertTrue(live(h, 4), "The span is live");
+                    near[0] = architectAt(h, 3.5, south + 0.8 + 0.3);
+                    far[0] = architectAt(h, 4.5, north - 1.5 - 0.3);
+                    husk[0] = TrackerFixtures.still(h, EntityType.HUSK, 5.5, Y, south + 0.8 + 0.3);
+                }).thenExecuteAfter(3, () -> {
+                    h.assertTrue(near[0].getHealth() < near[0].getMaxHealth() && near[0].isStunned(),
+                            "An Architect 0.8 blocks off the wire is arced to and stunned");
+                    h.assertTrue(far[0].getHealth() == far[0].getMaxHealth() && !far[0].isStunned(),
+                            "One 1.5 blocks off is not");
+                    h.assertTrue(husk[0].getHealth() == husk[0].getMaxHealth(), "A husk 0.8 blocks off must still touch the wire");
+                }).thenSucceed());
+    }
+
+    static ArchitectEntity architectAt(GameTestHelper h, double x, double z) {
+        var architect = ModEntities.ARCHITECT.get().create(h.getLevel());
+        architect.moveTo(h.absoluteVec(new Vec3(x, Y, z)));
+        h.getLevel().addFreshEntity(architect);
+        return architect;
+    }
+
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 300)
     public static void aStunnedArchitectHoldsStill(GameTestHelper h) {
         ArchitectEntity[] architect = {null};

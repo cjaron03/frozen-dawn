@@ -59,6 +59,8 @@ public class ArcFenceWireBlock extends IronBarsBlock {
 
     public static final float DAMAGE = 4.0F;
     public static final double KNOCKBACK = 0.6, REACH = 0.05;
+    /** Live wire arcs to an Architect this close, so one cannot scaffold up beside the fence (owner, 2026-12-17). */
+    public static final double ARC_REACH = 1.0;
     public static final int SLOW_TICKS = 60, SHOCK_GAP = 10, STUN_TICKS = 40;
     /** When each entity was last shocked, so a pinned body takes one shock every 10 ticks. Server thread only. */
     private static final Map<Entity, Long> LAST_SHOCK = new WeakHashMap<>();
@@ -150,7 +152,12 @@ public class ArcFenceWireBlock extends IronBarsBlock {
 
     /** The body's box, grown by 0.05, meets the wire's collision shape. */
     public static boolean touches(BlockState state, Level level, BlockPos pos, Entity entity) {
-        AABB box = entity.getBoundingBox().inflate(REACH);
+        return touches(state, level, pos, entity, REACH);
+    }
+
+    /** The body's box, grown by reach, meets the wire's collision shape. */
+    public static boolean touches(BlockState state, Level level, BlockPos pos, Entity entity, double reach) {
+        AABB box = entity.getBoundingBox().inflate(reach);
         return state.getCollisionShape(level, pos).toAabbs().stream().anyMatch(b -> b.move(pos).intersects(box));
     }
 
