@@ -41,6 +41,15 @@ public class ModDataComponents {
             DATA_COMPONENTS.register("cell_joules", () -> DataComponentType.<Integer>builder()
                     .persistent(Codec.intRange(0, 500_000)).networkSynchronized(ByteBufCodecs.VAR_INT).build());
 
+    /** A Proximity Tracker switched on by its holder. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TRACKER_ON =
+            DATA_COMPONENTS.register("tracker_on", () -> DataComponentType.<Boolean>builder()
+                    .persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
+    /** A switched-on Proximity Tracker in hand that paid for this tick; the client draws its screen only while set. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Boolean>> TRACKER_POWERED =
+            DATA_COMPONENTS.register("tracker_powered", () -> DataComponentType.<Boolean>builder()
+                    .persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
+
     /** Sever Lash emitter heat; synced so the holder's client refuses to fire while it vents. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.frozendawn.defense.LashHeat>> LASH_HEAT =
             DATA_COMPONENTS.register("lash_heat", () -> DataComponentType.<com.frozendawn.defense.LashHeat>builder()

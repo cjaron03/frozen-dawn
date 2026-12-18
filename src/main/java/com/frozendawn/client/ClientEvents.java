@@ -319,6 +319,7 @@ public class ClientEvents {
     public static void onRegisterClientExtensions(RegisterClientExtensionsEvent event) {
         event.registerItem(new com.frozendawn.client.SeverLashHold(), ModItems.SEVER_LASH.get());
         event.registerItem(new com.frozendawn.client.TerminusHold(), ModItems.TERMINUS.get());
+        event.registerItem(ProximityTrackerScreen.extensions(), ModItems.PROXIMITY_TRACKER.get());
         event.registerFluidType(new IClientFluidTypeExtensions() {
             @Override
             public ResourceLocation getStillTexture() {
@@ -445,6 +446,7 @@ public class ClientEvents {
     @SubscribeEvent
     public static void onRegisterAdditionalModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
         event.register(com.frozendawn.client.renderer.UplinkDishRenderer.REFLECTOR);
+        ProximityTrackerScreen.BODIES.forEach(event::register);
     }
 
     @SubscribeEvent

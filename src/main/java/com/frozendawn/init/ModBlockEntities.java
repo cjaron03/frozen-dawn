@@ -115,6 +115,9 @@ public class ModBlockEntities {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.frozendawn.block.PlumbLineBlockEntity>> PLUMB_LINE =
             BLOCK_ENTITIES.register("plumb_line", () -> BlockEntityType.Builder.of(com.frozendawn.block.PlumbLineBlockEntity::new,ModBlocks.PLUMB_LINE.get()).build(null));
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.frozendawn.block.WallTrackerBlockEntity>> WALL_TRACKER =
+            BLOCK_ENTITIES.register("wall_tracker", () -> BlockEntityType.Builder.of(com.frozendawn.block.WallTrackerBlockEntity::new,ModBlocks.WALL_TRACKER.get()).build(null));
+
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.frozendawn.shepherd.ShepherdDockBlockEntity>> CS1_DOCK =
             BLOCK_ENTITIES.register("cs1_dock", () -> BlockEntityType.Builder.of(com.frozendawn.shepherd.ShepherdDockBlockEntity::new, ModBlocks.CS1_DOCK.get(), ModBlocks.VAULT_CS1_DOCK.get()).build(null));
 

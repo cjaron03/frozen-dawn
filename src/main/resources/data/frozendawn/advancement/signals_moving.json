@@ -1,0 +1,22 @@
+{
+  "parent": "frozendawn:root",
+  "display": {
+    "icon": {
+      "id": "frozendawn:proximity_tracker"
+    },
+    "title": {
+      "translate": "advancement.frozendawn.signals_moving.title"
+    },
+    "description": {
+      "translate": "advancement.frozendawn.signals_moving.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -19,6 +19,8 @@
     "frozendawn:uplink_console",
     "frozendawn:uplink_dish",
     "frozendawn:plumb_line",
-    "frozendawn:work_lamp"
+    "frozendawn:work_lamp",
+    "frozendawn:wall_tracker",
+    "frozendawn:floodlight"
   ]
 }

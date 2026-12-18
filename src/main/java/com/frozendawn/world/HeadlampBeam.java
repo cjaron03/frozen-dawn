@@ -25,6 +25,14 @@ public final class HeadlampBeam {
     }
 
     public static Map<BlockPos,Integer> project(ServerLevel level,Vec3 eye,Vec3 direction) {
+        return project(level,eye,direction,RANGE);
+    }
+
+    /**
+     * The same beam out to {@code range} blocks: sources every two blocks from the fourth, its fall-off stretched by
+     * 16/range so it still fades from 15 to 9 over its length (the floodlight's 24 gives 10 at 20 blocks, 9 at 24).
+     */
+    public static Map<BlockPos,Integer> project(ServerLevel level,Vec3 eye,Vec3 direction,int range) {
         if (direction.lengthSqr()<1e-8) return Map.of();
         // The clipper sees an unloaded chunk as a wall, never a request to load it.
         BlockGetter geometry=new BlockGetter() {
@@ -40,12 +48,12 @@ public final class HeadlampBeam {
         };
         var forward=direction.normalize();
         var result=new HashMap<BlockPos,Integer>();
-        var end=eye.add(forward.scale(RANGE));
+        var end=eye.add(forward.scale(range));
         var hit=geometry.clip(new ClipContext(eye,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,net.minecraft.world.phys.shapes.CollisionContext.empty()));
-        double limit=hit.getType()==HitResult.Type.MISS?RANGE:eye.distanceTo(hit.getLocation())-.02;
-        for (int distance=FIRST_DISTANCE;distance<=RANGE&&distance<=limit;distance+=2) {
+        double limit=hit.getType()==HitResult.Type.MISS?range:eye.distanceTo(hit.getLocation())-.02;
+        for (int distance=FIRST_DISTANCE;distance<=range&&distance<=limit;distance+=2) {
             var pos=BlockPos.containing(eye.add(forward.scale(distance)));
-            int brightness=MAX_BRIGHTNESS-(distance-FIRST_DISTANCE)/2;
+            int brightness=MAX_BRIGHTNESS-(distance-FIRST_DISTANCE)/2*RANGE/range;
             if (result.getOrDefault(pos,0)>=brightness || !replaceable(level,pos)) continue;
             // A voxel center must also be visible, preventing edge sampling from placing light around a wall.
             var visible=geometry.clip(new ClipContext(eye,pos.getCenter(),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,net.minecraft.world.phys.shapes.CollisionContext.empty()));

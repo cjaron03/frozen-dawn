@@ -1,0 +1,484 @@
+{
+  "variants": {
+    "alert=false,enabled=false,face=floor,facing=north,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off"
+    },
+    "alert=false,enabled=false,face=floor,facing=north,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel"
+    },
+    "alert=false,enabled=false,face=floor,facing=north,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on"
+    },
+    "alert=false,enabled=false,face=floor,facing=north,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel"
+    },
+    "alert=false,enabled=true,face=floor,facing=north,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off"
+    },
+    "alert=false,enabled=true,face=floor,facing=north,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel"
+    },
+    "alert=false,enabled=true,face=floor,facing=north,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on"
+    },
+    "alert=false,enabled=true,face=floor,facing=north,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel"
+    },
+    "alert=true,enabled=false,face=floor,facing=north,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off"
+    },
+    "alert=true,enabled=false,face=floor,facing=north,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel"
+    },
+    "alert=true,enabled=false,face=floor,facing=north,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on"
+    },
+    "alert=true,enabled=false,face=floor,facing=north,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel"
+    },
+    "alert=true,enabled=true,face=floor,facing=north,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off"
+    },
+    "alert=true,enabled=true,face=floor,facing=north,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel"
+    },
+    "alert=true,enabled=true,face=floor,facing=north,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on"
+    },
+    "alert=true,enabled=true,face=floor,facing=north,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel"
+    },
+    "alert=false,enabled=false,face=floor,facing=east,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off",
+      "y": 90
+    },
+    "alert=false,enabled=false,face=floor,facing=east,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel",
+      "y": 90
+    },
+    "alert=false,enabled=false,face=floor,facing=east,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on",
+      "y": 90
+    },
+    "alert=false,enabled=false,face=floor,facing=east,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel",
+      "y": 90
+    },
+    "alert=false,enabled=true,face=floor,facing=east,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off",
+      "y": 90
+    },
+    "alert=false,enabled=true,face=floor,facing=east,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel",
+      "y": 90
+    },
+    "alert=false,enabled=true,face=floor,facing=east,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on",
+      "y": 90
+    },
+    "alert=false,enabled=true,face=floor,facing=east,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel",
+      "y": 90
+    },
+    "alert=true,enabled=false,face=floor,facing=east,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off",
+      "y": 90
+    },
+    "alert=true,enabled=false,face=floor,facing=east,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel",
+      "y": 90
+    },
+    "alert=true,enabled=false,face=floor,facing=east,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on",
+      "y": 90
+    },
+    "alert=true,enabled=false,face=floor,facing=east,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel",
+      "y": 90
+    },
+    "alert=true,enabled=true,face=floor,facing=east,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off",
+      "y": 90
+    },
+    "alert=true,enabled=true,face=floor,facing=east,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel",
+      "y": 90
+    },
+    "alert=true,enabled=true,face=floor,facing=east,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on",
+      "y": 90
+    },
+    "alert=true,enabled=true,face=floor,facing=east,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel",
+      "y": 90
+    },
+    "alert=false,enabled=false,face=floor,facing=south,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off",
+      "y": 180
+    },
+    "alert=false,enabled=false,face=floor,facing=south,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel",
+      "y": 180
+    },
+    "alert=false,enabled=false,face=floor,facing=south,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on",
+      "y": 180
+    },
+    "alert=false,enabled=false,face=floor,facing=south,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel",
+      "y": 180
+    },
+    "alert=false,enabled=true,face=floor,facing=south,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off",
+      "y": 180
+    },
+    "alert=false,enabled=true,face=floor,facing=south,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel",
+      "y": 180
+    },
+    "alert=false,enabled=true,face=floor,facing=south,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on",
+      "y": 180
+    },
+    "alert=false,enabled=true,face=floor,facing=south,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel",
+      "y": 180
+    },
+    "alert=true,enabled=false,face=floor,facing=south,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off",
+      "y": 180
+    },
+    "alert=true,enabled=false,face=floor,facing=south,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel",
+      "y": 180
+    },
+    "alert=true,enabled=false,face=floor,facing=south,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on",
+      "y": 180
+    },
+    "alert=true,enabled=false,face=floor,facing=south,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel",
+      "y": 180
+    },
+    "alert=true,enabled=true,face=floor,facing=south,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off",
+      "y": 180
+    },
+    "alert=true,enabled=true,face=floor,facing=south,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel",
+      "y": 180
+    },
+    "alert=true,enabled=true,face=floor,facing=south,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on",
+      "y": 180
+    },
+    "alert=true,enabled=true,face=floor,facing=south,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel",
+      "y": 180
+    },
+    "alert=false,enabled=false,face=floor,facing=west,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off",
+      "y": 270
+    },
+    "alert=false,enabled=false,face=floor,facing=west,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel",
+      "y": 270
+    },
+    "alert=false,enabled=false,face=floor,facing=west,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on",
+      "y": 270
+    },
+    "alert=false,enabled=false,face=floor,facing=west,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel",
+      "y": 270
+    },
+    "alert=false,enabled=true,face=floor,facing=west,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off",
+      "y": 270
+    },
+    "alert=false,enabled=true,face=floor,facing=west,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel",
+      "y": 270
+    },
+    "alert=false,enabled=true,face=floor,facing=west,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on",
+      "y": 270
+    },
+    "alert=false,enabled=true,face=floor,facing=west,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel",
+      "y": 270
+    },
+    "alert=true,enabled=false,face=floor,facing=west,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off",
+      "y": 270
+    },
+    "alert=true,enabled=false,face=floor,facing=west,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel",
+      "y": 270
+    },
+    "alert=true,enabled=false,face=floor,facing=west,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on",
+      "y": 270
+    },
+    "alert=true,enabled=false,face=floor,facing=west,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel",
+      "y": 270
+    },
+    "alert=true,enabled=true,face=floor,facing=west,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_off",
+      "y": 270
+    },
+    "alert=true,enabled=true,face=floor,facing=west,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_off_sentinel",
+      "y": 270
+    },
+    "alert=true,enabled=true,face=floor,facing=west,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_floor_on",
+      "y": 270
+    },
+    "alert=true,enabled=true,face=floor,facing=west,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_floor_on_sentinel",
+      "y": 270
+    },
+    "alert=false,enabled=false,face=wall,facing=north,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off"
+    },
+    "alert=false,enabled=false,face=wall,facing=north,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel"
+    },
+    "alert=false,enabled=false,face=wall,facing=north,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on"
+    },
+    "alert=false,enabled=false,face=wall,facing=north,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel"
+    },
+    "alert=false,enabled=true,face=wall,facing=north,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off"
+    },
+    "alert=false,enabled=true,face=wall,facing=north,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel"
+    },
+    "alert=false,enabled=true,face=wall,facing=north,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on"
+    },
+    "alert=false,enabled=true,face=wall,facing=north,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel"
+    },
+    "alert=true,enabled=false,face=wall,facing=north,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off"
+    },
+    "alert=true,enabled=false,face=wall,facing=north,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel"
+    },
+    "alert=true,enabled=false,face=wall,facing=north,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on"
+    },
+    "alert=true,enabled=false,face=wall,facing=north,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel"
+    },
+    "alert=true,enabled=true,face=wall,facing=north,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off"
+    },
+    "alert=true,enabled=true,face=wall,facing=north,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel"
+    },
+    "alert=true,enabled=true,face=wall,facing=north,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on"
+    },
+    "alert=true,enabled=true,face=wall,facing=north,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel"
+    },
+    "alert=false,enabled=false,face=wall,facing=east,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off",
+      "y": 90
+    },
+    "alert=false,enabled=false,face=wall,facing=east,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel",
+      "y": 90
+    },
+    "alert=false,enabled=false,face=wall,facing=east,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on",
+      "y": 90
+    },
+    "alert=false,enabled=false,face=wall,facing=east,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel",
+      "y": 90
+    },
+    "alert=false,enabled=true,face=wall,facing=east,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off",
+      "y": 90
+    },
+    "alert=false,enabled=true,face=wall,facing=east,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel",
+      "y": 90
+    },
+    "alert=false,enabled=true,face=wall,facing=east,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on",
+      "y": 90
+    },
+    "alert=false,enabled=true,face=wall,facing=east,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel",
+      "y": 90
+    },
+    "alert=true,enabled=false,face=wall,facing=east,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off",
+      "y": 90
+    },
+    "alert=true,enabled=false,face=wall,facing=east,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel",
+      "y": 90
+    },
+    "alert=true,enabled=false,face=wall,facing=east,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on",
+      "y": 90
+    },
+    "alert=true,enabled=false,face=wall,facing=east,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel",
+      "y": 90
+    },
+    "alert=true,enabled=true,face=wall,facing=east,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off",
+      "y": 90
+    },
+    "alert=true,enabled=true,face=wall,facing=east,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel",
+      "y": 90
+    },
+    "alert=true,enabled=true,face=wall,facing=east,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on",
+      "y": 90
+    },
+    "alert=true,enabled=true,face=wall,facing=east,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel",
+      "y": 90
+    },
+    "alert=false,enabled=false,face=wall,facing=south,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off",
+      "y": 180
+    },
+    "alert=false,enabled=false,face=wall,facing=south,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel",
+      "y": 180
+    },
+    "alert=false,enabled=false,face=wall,facing=south,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on",
+      "y": 180
+    },
+    "alert=false,enabled=false,face=wall,facing=south,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel",
+      "y": 180
+    },
+    "alert=false,enabled=true,face=wall,facing=south,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off",
+      "y": 180
+    },
+    "alert=false,enabled=true,face=wall,facing=south,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel",
+      "y": 180
+    },
+    "alert=false,enabled=true,face=wall,facing=south,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on",
+      "y": 180
+    },
+    "alert=false,enabled=true,face=wall,facing=south,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel",
+      "y": 180
+    },
+    "alert=true,enabled=false,face=wall,facing=south,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off",
+      "y": 180
+    },
+    "alert=true,enabled=false,face=wall,facing=south,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel",
+      "y": 180
+    },
+    "alert=true,enabled=false,face=wall,facing=south,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on",
+      "y": 180
+    },
+    "alert=true,enabled=false,face=wall,facing=south,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel",
+      "y": 180
+    },
+    "alert=true,enabled=true,face=wall,facing=south,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off",
+      "y": 180
+    },
+    "alert=true,enabled=true,face=wall,facing=south,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel",
+      "y": 180
+    },
+    "alert=true,enabled=true,face=wall,facing=south,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on",
+      "y": 180
+    },
+    "alert=true,enabled=true,face=wall,facing=south,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel",
+      "y": 180
+    },
+    "alert=false,enabled=false,face=wall,facing=west,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off",
+      "y": 270
+    },
+    "alert=false,enabled=false,face=wall,facing=west,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel",
+      "y": 270
+    },
+    "alert=false,enabled=false,face=wall,facing=west,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on",
+      "y": 270
+    },
+    "alert=false,enabled=false,face=wall,facing=west,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel",
+      "y": 270
+    },
+    "alert=false,enabled=true,face=wall,facing=west,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off",
+      "y": 270
+    },
+    "alert=false,enabled=true,face=wall,facing=west,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel",
+      "y": 270
+    },
+    "alert=false,enabled=true,face=wall,facing=west,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on",
+      "y": 270
+    },
+    "alert=false,enabled=true,face=wall,facing=west,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel",
+      "y": 270
+    },
+    "alert=true,enabled=false,face=wall,facing=west,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off",
+      "y": 270
+    },
+    "alert=true,enabled=false,face=wall,facing=west,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel",
+      "y": 270
+    },
+    "alert=true,enabled=false,face=wall,facing=west,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on",
+      "y": 270
+    },
+    "alert=true,enabled=false,face=wall,facing=west,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel",
+      "y": 270
+    },
+    "alert=true,enabled=true,face=wall,facing=west,lit=false,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_off",
+      "y": 270
+    },
+    "alert=true,enabled=true,face=wall,facing=west,lit=false,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_off_sentinel",
+      "y": 270
+    },
+    "alert=true,enabled=true,face=wall,facing=west,lit=true,sentinel=false": {
+      "model": "frozendawn:block/floodlight_wall_on",
+      "y": 270
+    },
+    "alert=true,enabled=true,face=wall,facing=west,lit=true,sentinel=true": {
+      "model": "frozendawn:block/floodlight_wall_on_sentinel",
+      "y": 270
+    }
+  }
+}

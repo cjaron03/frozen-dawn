@@ -2209,6 +2209,20 @@
       "frozendawn:item/surveyor_lens_tick"
     ]
   },
+  "item.proximity_tracker.ping": {
+    "category": "player",
+    "subtitle": "subtitle.frozendawn.item.proximity_tracker.ping",
+    "sounds": [
+      "frozendawn:item/proximity_tracker/ping"
+    ]
+  },
+  "item.proximity_tracker.return": {
+    "category": "player",
+    "subtitle": "subtitle.frozendawn.item.proximity_tracker.return",
+    "sounds": [
+      "frozendawn:item/proximity_tracker/return"
+    ]
+  },
   "item.sever_lash.start": {
     "category": "player",
     "subtitle": "subtitle.frozendawn.item.sever_lash.start",

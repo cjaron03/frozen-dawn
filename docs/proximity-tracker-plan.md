@@ -15,7 +15,20 @@
 
 **Spec:** the Notion pages "ORSA MT-2 Proximity Tracker" (drafted 2026-10-23) and "Power System" (the ORSA Floodlight row); [sever-lash.md](sever-lash.md), whose slice table lists this as slice 3. The specs' design truth stays on Notion; this plan only says what is built.
 
-**Status:** approved by the owner as written, 2026-12-15, Rulings 1 to 9 included. Drafted 2026-12-12. The owner chose to fold the floodlight into this plan (2026-12-12), then parked it until the descent was done. Rechecked against `feat/maeve-director` at a76277df on 2026-12-15: every class and method it names still exists as described. Nothing is built.
+**Status:** approved by the owner as written, 2026-12-15, Rulings 1 to 9 included. Drafted 2026-12-12. The owner chose to fold the floodlight into this plan (2026-12-12), then parked it until the descent was done. Rechecked against `feat/maeve-director` at a76277df on 2026-12-15: every class and method it names still exists as described.
+
+**Task 0 rulings (owner, 2026-12-15, "Approve as drawn"):** the mockups in `docs/art/proximity-tracker/` (`make_mockups.py`) and the beeps from `tools/generate_tracker_sounds.py` are approved as drawn. That settles three open points:
+- **The HUD panel** sits low left, above the chat line, clear of the held tracker low right. Superseded on 2026-12-16, below.
+- **The floodlight on a floor** stands on a short base and aims level, along the placer's horizontal facing. On a wall it aims straight out. So `FACING` is horizontal and a fifth blockstate, `FACE` (floor or wall), tells the two mounts apart. The wall tracker uses the same pair.
+- **The beam** keeps `HeadlampBeam`'s sampling (a source every 2 blocks from 4), with its fall-off stretched by `16 / range`. At range 24 that gives light 15 near the lamp, 10 at 20 blocks and 9 at 24. At range 16 it is the headlamp's own beam, unchanged.
+
+**Visual pass 1 rulings (owner, 2026-12-16):** the owner asked for "a wave that goes out and it pings the dots" and "i want it in your and, not some floating thing" (verbatim: the screen belongs on the held tracker). They approved `mockup-wave.png` and `mockup-in-hand.png` (`make_mockups_in_hand.py`):
+- **No HUD panel.** The live screen is drawn on the held tracker's glass, in first person, third person, the hotbar and item frames. The glass is 6 x 9 texels, painted as a 48 x 72 canvas at 8 pixels a texel, full-bright.
+- **The ping wave.** Every ping a front leaves the holder and crosses the 32 blocks in 16 ticks, with a two-step trailing wake. Each dot lights as the front reaches it, glints for 3 ticks, then dims 16 and 28 ticks after it lit (`defense/TrackerWave`).
+- **Height** shows as an amber chevron, up or down, in place of the words. The readout, top right, shows the nearest dot the wave has reached, or `--`.
+- **The glitch** shakes the screen's contents a pixel a tick.
+- **Pose A,** one hand: raised lower right, the screen tipped toward the eye.
+- **The return beep** sounds on the tick the wave reaches the nearest dot, so a close mover answers sooner. Its pitch is unchanged.
 
 **Branch:** `feat/proximity-tracker` in `/Volumes/SSD/Work/frozen-dawn-proximity-tracker`, cut from `feat/maeve-director` once this plan has merged. The build session starts in that worktree and works there. PR into `feat/maeve-director`. The branch review runs on Opus, because the branch adds a power-network load and merges into a long-lived branch.
 
@@ -54,12 +67,12 @@
    - **Switching.** Use toggles it on and off (`ModDataComponents.TRACKER_ON`). It works while on and held in either hand.
    - **Power.** 0.5 kW: it pays 25 J a tick through `PowerCellItem.pay`. The server sets `TRACKER_POWERED` only when it changes. A full cell lasts about 16 minutes.
    - **Range.** A forward arc of 120 degrees, 32 blocks, on the holder's look direction.
-   - **The screen.** A HUD panel in a lower corner, set at the mockup, shows:
-     - the arc as a fan;
-     - each blip as a dot, fading until the next ping;
-     - the nearest blip's distance in whole metres;
-     - `ABOVE` or `BELOW` beside a blip off level.
-   - **The beep.** Each ping plays `item.proximity_tracker.ping`. If there is a blip, `item.proximity_tracker.return` follows, its pitch rising from 0.8 at 32 blocks to 1.6 at 0. Both sounds are heard only by the holder.
+   - **The screen** is on the tracker's own glass (pass 1 rulings, above). It shows:
+     - the arc as a fan, with the ping wave crossing it;
+     - each blip as a dot, lit by the wave, fading until the next ping;
+     - the nearest reached blip's distance in whole metres;
+     - an amber chevron beside a blip above or below.
+   - **The beep.** Each ping plays `item.proximity_tracker.ping`. If there is a blip, `item.proximity_tracker.return` follows when the wave reaches the nearest one, its pitch rising from 0.8 at 32 blocks to 1.6 at 0. Both sounds are heard only by the holder.
 4. **The wall tracker.** `block/WallTrackerBlock` with `WallTrackerBlockEntity`, `Wall Tracker`, placed on a wall or floor with a facing.
    - **Range and power.** 360 degrees, 24 blocks. It is a grid load of 1 kW as a `PoweredMachine` that always wants power. It takes a priority slot beside the Plumb Line in `PowerNetworks`.
    - **State.** It keeps its last ping's nearest distance and blip count, and sets the blockstate `ACTIVE` while it has at least one blip.
@@ -101,13 +114,13 @@
 
 ### Task 0: Mockups and sound
 
-- [ ] **Step 1: Draw** at 16 pixels per block, Minecraft style, nothing smoothed:
+- [x] **Step 1: Draw** at 16 pixels per block, Minecraft style, nothing smoothed:
   - the handheld in hand, first and third person;
   - its HUD panel with three blips, one marked `ABOVE`;
   - the wall tracker on a wall and on a floor, unpowered, powered and blinking;
   - the floodlight on a wall and a floor, off and lit, with its beam across a dark cave.
-- [ ] **Step 2: Make the beeps.** A script `tools/generate_tracker_sounds.py` synthesizes `ping.ogg` and `return.ogg`: a short electronic ping and a softer return. The script is committed and its output is deterministic. Play both for the owner at three pitches (0.8, 1.2 and 1.6).
-- [ ] **Step 3: Record** the owner's rulings in this plan's Status. Nothing below starts before they approve.
+- [x] **Step 2: Make the beeps.** A script `tools/generate_tracker_sounds.py` synthesizes `ping.ogg` and `return.ogg`: a short electronic ping and a softer return. The script is committed and its output is deterministic. Play both for the owner at three pitches (0.8, 1.2 and 1.6).
+- [x] **Step 3: Record** the owner's rulings in this plan's Status. Nothing below starts before they approve.
 
 ### Task 1: The scan
 
@@ -223,7 +236,7 @@
   - a snow biome.
 - [ ] **Step 2: Run both gates,** `./gradlew architectVerify` and then `./gradlew architectMonkey`, in the background.
 - [ ] **Step 3: Launch** `./gradlew runClientLab -PfdLabWorld='Tracker Check' --console=plain` in the background. The owner checks:
-  - the HUD and the beep;
+  - the screen in hand and the beep;
   - blips through the wall, and none for the armor stand;
   - the floodlights snapping on as the animals move;
   - the noise in snow.
