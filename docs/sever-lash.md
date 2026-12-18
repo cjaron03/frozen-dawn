@@ -13,7 +13,7 @@ Each slice is its own branch and PR off `feat/maeve-director`.
 | 2 | Beam render, hum and sounds, 3D model and texture; the Lash modules wait for the ORSA Fabricator | Merged as PR 145 (`feat/sever-lash-2`) |
 | T | ORSA TR-0 Terminus, inserted by the owner 2026-11-03; tracked in `docs/terminus.md` | In `feat/maeve-director`; see `docs/terminus.md` |
 | 3 | Proximity Tracker (handheld, then wall-mounted), with the ORSA Floodlight and its Sentinel mode | Merged as PR 193 (735455c8). See [proximity-tracker-checkpoint.md](proximity-tracker-checkpoint.md) |
-| 4 | Arc Fence | Planned: [arc-fence-plan.md](arc-fence-plan.md), for the owner's review |
+| 4 | Arc Fence | Planned: [arc-fence-plan.md](arc-fence-plan.md), approved 2026-12-17 |
 | 5 | Sweep Turret (needs 1 and 3) | Not started |
 | 6 | Maeve interplay for all four | Not started |
 

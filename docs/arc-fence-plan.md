@@ -13,7 +13,7 @@
 
 **Spec:** the Notion page "Arc Fence" (drafted 2026-10-23); [sever-lash.md](sever-lash.md), whose slice table lists this as slice 4. The spec's design truth stays on Notion; this plan only says what is built.
 
-**Status:** drafted 2026-12-17, for the owner's review. On 2026-12-17 the owner allowed one narrow stun hook on `ArchitectEntity` (Ruling 6). Nothing is built.
+**Status:** approved by the owner as written, 2026-12-17, Rulings 1 to 9 included. On 2026-12-17 the owner allowed one narrow stun hook on `ArchitectEntity` (Ruling 6). Nothing is built.
 
 **Branch:** `feat/arc-fence` in `/Volumes/SSD/Work/frozen-dawn-arc-fence`, cut from `feat/maeve-director` once this plan has merged. The build session starts in that worktree and works there. PR into `feat/maeve-director`. The branch review runs on Opus, because the branch adds a grid load, touches the Architect, and merges into a long-lived branch.
 
