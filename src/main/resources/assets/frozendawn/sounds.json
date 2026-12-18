@@ -2220,15 +2220,6 @@
       }
     ]
   },
-  "block.arc_fence.arc": {
-    "category": "block",
-    "subtitle": "subtitle.frozendawn.block.arc_fence.arc",
-    "sounds": [
-      {"name": "frozendawn:block/arc_fence/arc1", "attenuation_distance": 12},
-      {"name": "frozendawn:block/arc_fence/arc2", "attenuation_distance": 12},
-      {"name": "frozendawn:block/arc_fence/arc3", "attenuation_distance": 12}
-    ]
-  },
   "block.arc_fence.zap": {
     "category": "block",
     "subtitle": "subtitle.frozendawn.block.arc_fence.zap",

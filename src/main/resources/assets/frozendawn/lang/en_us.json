@@ -1400,7 +1400,6 @@
   "item.frozendawn.proximity_tracker.above": "ABOVE",
   "item.frozendawn.proximity_tracker.below": "BELOW",
   "subtitle.frozendawn.block.arc_fence.hum": "Arc fence hums",
-  "subtitle.frozendawn.block.arc_fence.arc": "Arc fence crackles",
   "subtitle.frozendawn.block.arc_fence.zap": "Arc fence zaps",
   "subtitle.frozendawn.item.proximity_tracker.ping": "Tracker pings",
   "subtitle.frozendawn.item.proximity_tracker.return": "Tracker return",
