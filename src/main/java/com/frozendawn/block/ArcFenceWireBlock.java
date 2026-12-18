@@ -1,7 +1,11 @@
 package com.frozendawn.block;
 
 import com.frozendawn.defense.ArcFenceGrid;
+import com.frozendawn.defense.ArcFenceBolt;
 import com.frozendawn.defense.ArcFenceIcing;
+import com.frozendawn.network.ArcFenceZapPayload;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 import com.mojang.serialization.MapCodec;
 import com.frozendawn.entity.ArchitectEntity;
 import com.frozendawn.init.ModDamageTypes;
@@ -184,9 +188,14 @@ public class ArcFenceWireBlock extends IronBarsBlock {
         var at = entity.getBoundingBox().getCenter();
         level.playSound(null, at.x, at.y, at.z, ModSounds.ARC_FENCE_ZAP.get(), SoundSource.BLOCKS, 1.0F,
                 0.9F + level.getRandom().nextFloat() * 0.2F);
-        double sx = (centre.x + at.x) / 2, sz = (centre.z + at.z) / 2;
-        level.sendParticles(ParticleTypes.ELECTRIC_SPARK, sx, at.y, sz, 24, 0.25, 0.4, 0.25, 0.4);
+        PacketDistributor.sendToPlayersTrackingEntityAndSelf(entity, new ArcFenceZapPayload(zapOrigin(level, pos, at).toVector3f(), entity.getId()));
         return true;
+    }
+
+    /** Where the zap's bolt leaves this wire for a body centred at body. */
+    public static Vec3 zapOrigin(Level level, BlockPos pos, Vec3 body) {
+        var boxes = level.getBlockState(pos).getCollisionShape(level, pos).toAabbs().stream().map(b -> b.move(pos)).toList();
+        return ArcFenceBolt.origin(boxes, body);
     }
 
     @Override public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> text, TooltipFlag flag) {

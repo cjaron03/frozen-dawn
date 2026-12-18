@@ -409,6 +409,112 @@ def sheet_ice():
     return out
 
 
+# ---------------------------------------------------------------- the zap (owner, 2026-12-17: "an actual zap")
+
+def rng(seed):
+    while True:
+        seed = (seed * 1103515245 + 12345) & 0x7fffffff
+        yield seed
+
+
+def bolt(v, a, b, seed, core='spark', glow='spark2', branches=2, kinks=5, jag=3):
+    """A jagged bolt of texels from a to b: a one-texel white core, a pale cyan glow round it, short side forks."""
+    r = rng(seed)
+    pts = [a]
+    for i in range(1, kinks):
+        t = i / kinks
+        pts.append(tuple(round(a[k] + (b[k] - a[k]) * t + (next(r) % (2 * jag + 1) - jag) * (k != 2 or a[2] == b[2]))
+                         for k in range(3)))
+    pts.append(b)
+    path = []
+    for p0, p1 in zip(pts, pts[1:]):
+        n = max(abs(p1[k] - p0[k]) for k in range(3)) or 1
+        path += [tuple(round(p0[k] + (p1[k] - p0[k]) * i / n) for k in range(3)) for i in range(n)]
+    path.append(b)
+    for p in path:
+        for d in ((1, 0, 0), (-1, 0, 0), (0, 2, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)):
+            q = (p[0] + d[0], p[1] + d[1], p[2] + d[2])
+            if glow and q not in v:
+                v[q] = glow
+    for p in path:
+        v[p] = core
+        v[(p[0], p[1] + 1, p[2])] = core      # a two-texel core, so the bolt reads from a few blocks off
+    for _ in range(branches):
+        start = path[next(r) % max(1, len(path) - 2) + 1]
+        dx, dy = next(r) % 7 - 3, next(r) % 7 - 3
+        for i in range(1, 4 + next(r) % 3):
+            v[(start[0] + dx * i // 3, start[1] + dy * i // 3, start[2] + i // 2)] = 'spark3'
+    return v
+
+
+def stand_in(t, skin='zskin', shirt='zshirt', pants='zpants', flash=False, arms=True):
+    """The zombie of the shock sheet, or a darker stand-in for an Architect; flash paints it pale for one tick."""
+    v = zombie(t) if arms else {}
+    if not arms:
+        box(v, 0, 0, 0, 4, 12, 4, 'black'); box(v, 4, 0, 0, 8, 12, 4, 'dark')
+        box(v, 0, 12, 0, 8, 24, 4, 'steel'); box(v, 0, 24, -2, 8, 32, 6, 'dark')
+        box(v, -3, 12, 0, 0, 24, 4, 'steel2'); box(v, 8, 12, 0, 11, 24, 4, 'steel2')
+        v[(2, 28, -3)] = v[(5, 28, -3)] = 'lit'
+    if flash:
+        for k in list(v):
+            if (k[0] + k[1] + k[2]) % 2 == 0:
+                v[k] = 'lit'
+    return v
+
+
+def zap_scene(style, tick, architect=False, light=15, tint=(1, 1, 1)):
+    """A 2-high live span (posts at x 0 and 4) and a body south of it, one game tick into the shock."""
+    posts, wires = {(0, 0, 0), (0, 1, 0), (4, 0, 0), (4, 1, 0)}, line(1, 4) | line(1, 4, 1)
+    # Contact at tick 0, then the 0.6 knockback carries it about 0.3 of a block a tick; an Architect stands off 0.8.
+    zz = (16 + 13 if architect else 16 + 1) + (0 if architect else (0, 5, 9, 12)[tick])
+
+    def extra(s):
+        zx = 2 * 16 + 4
+        body = stand_in(0, flash=(style == 'B' and tick == 0), arms=not architect)
+        s.model((zx, 0, zz), body, light)
+        fx = {}
+        chest = (zx + 4, 18, zz + 1)
+        if tick < 3:
+            heights = (23,) if style == 'A' else (12, 18, 23)
+            for i, h in enumerate(heights):
+                core = 'spark' if tick < 2 else 'spark2'
+                glow = 'spark2' if tick == 0 else ('spark3' if tick == 1 else None)
+                bolt(fx, (zx + 4 + (i - 1) * 4, h, 8), chest, seed=97 * tick + 13 * i + 5, core=core, glow=glow,
+                     branches=(3 if tick == 0 else 1), jag=(3 if tick == 0 else 2))
+        else:
+            sparks(fx, (zx + 4, 18, 14), 4242, n=14, reach=6)
+        s.model((0, 0, 0), fx, light)
+    return fence_scene(posts, wires, True, extra=extra, deep=2, light=light, tint=tint)
+
+
+def side(scene, size=(400, 260)):
+    """Eye level, about 4 blocks east of the body and level with the gap, looking back along the wire."""
+    return scene.render_eye((6.2 * 16, 1.35 * 16, 1.6 * 16), (2.4 * 16, 1.05 * 16, 0.9 * 16), size,
+                            sky=((0x10, 0x14, 0x22), (0x2a, 0x30, 0x44)))
+
+
+def sheet_zap():
+    rows = []
+    night = dict(light=4, tint=(0.8, 0.86, 1.15))
+    for style, title in (('A', 'A. ONE BOLT: a jagged bolt, 2-texel white core in a pale cyan glow, from the nearest strand to the chest, re-jagged '
+                               'each tick, following the body as it is thrown; 3 ticks, then a puff of sparks.'),
+                         ('B', 'B. THREE BOLTS AND A FLASH: a bolt from each strand at the body, the body flashing pale '
+                               'cyan for 1 tick; same 3 ticks and sparks.')):
+        panels = [(f'tick {t}{" (contact)" if t == 0 else ""}', side(zap_scene(style, t, **night))) for t in range(4)]
+        rows.append(sheet(panels, 4, title))
+    arch = [(f'tick {t}', side(zap_scene('A', t, architect=True, **night))) for t in range(3)]
+    arch.append(('tick 1, daylight', zap_scene('A', 1, architect=True).render_eye((6.2 * 16, 1.35 * 16, 1.6 * 16), (2.4 * 16, 1.05 * 16, 0.9 * 16), (400, 260), sky=((0x78, 0xa7, 0xff), (0xc0, 0xd8, 0xff)))))
+    rows.append(sheet(arch, 4, 'THE ARC TO AN ARCHITECT 0.8 blocks off (style A): the bolt jumps the gap; it stays put, '
+                               'stunned. Last panel: the same tick in daylight.',
+                      'Stand-in figure for the Architect. Bolts are emissive texels at 16 per block; '
+                      'nothing here casts block light.'))
+    out = Image.new('RGB', (max(r.width for r in rows), sum(r.height for r in rows)), C['bg'])
+    y = 0
+    for r in rows:
+        out.paste(r, (0, y)); y += r.height
+    return out
+
+
 # ---------------------------------------------------------------- the base at dusk
 
 def dusk_scene():
@@ -466,7 +572,7 @@ def sheet_dusk():
 
 
 def main():
-    for name, fn in (('pieces', sheet_pieces), ('ice', sheet_ice), ('dusk', sheet_dusk)):
+    for name, fn in (('pieces', sheet_pieces), ('ice', sheet_ice), ('dusk', sheet_dusk), ('zap', sheet_zap)):
         path = HERE / f'mockup-{name}.png'
         fn().save(path)
         print(path)
