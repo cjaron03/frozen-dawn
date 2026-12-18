@@ -13,7 +13,14 @@
 
 **Spec:** the Notion page "Arc Fence" (drafted 2026-10-23); [sever-lash.md](sever-lash.md), whose slice table lists this as slice 4. The spec's design truth stays on Notion; this plan only says what is built.
 
-**Status:** approved by the owner as written, 2026-12-17, Rulings 1 to 9 included. On 2026-12-17 the owner allowed one narrow stun hook on `ArchitectEntity` (Ruling 6). Nothing is built.
+**Status:** approved by the owner as written, 2026-12-17, Rulings 1 to 9 included. On 2026-12-17 the owner allowed one narrow stun hook on `ArchitectEntity` (Ruling 6).
+
+Task 0 approved as drawn, 2026-12-17: the mockups in `docs/art/arc-fence/` (`make_mockups.py`) and the hum and zap from `tools/generate_arc_fence_sounds.py`. That approval settles:
+- **The post** is a 4 x 4 steel post with a hazard band, a glass insulator on each face at each of the three strand heights, and a copper lead where wire meets it.
+- **The wire** is three copper strands, at heights 2, 7 and 12, with a thin steel stay up the middle of each block.
+- **Live shows only on the posts.** The insulators glow pale cyan as emissive texels and cast no block light. Live and dead wire look the same.
+- **Ice** shows as rime at `ICE` 1, sheathed strands with short icicles at 2, and a sheet across the strands at 3.
+- **The hum** is a 2 s seamless 60 Hz loop with faint crackle. **The zap** is 0.42 s, played at a pitch between 0.9 and 1.1.
 
 **Branch:** `feat/arc-fence` in `/Volumes/SSD/Work/frozen-dawn-arc-fence`, cut from `feat/maeve-director` once this plan has merged. The build session starts in that worktree and works there. PR into `feat/maeve-director`. The branch review runs on Opus, because the branch adds a grid load, touches the Architect, and merges into a long-lived branch.
 
@@ -83,14 +90,14 @@
 
 ### Task 0: Mockups and sound
 
-- [ ] **Step 1: Draw** at 16 pixels per block, Minecraft style, nothing smoothed:
+- [x] **Step 1: Draw** at 16 pixels per block, Minecraft style, nothing smoothed:
   - a post alone; a straight span of 4 wires between two posts; a corner; a fence two wires high;
   - each dead and live;
   - wire at `ICE` 1, 2 and 3;
   - a shock: the sparks on a mob against the wire;
   - the fence round a small base at dusk, at 10 blocks.
-- [ ] **Step 2: Make the sounds.** `tools/generate_arc_fence_sounds.py` synthesizes `hum.ogg` (a loop) and `zap.ogg`. The script is committed and its output is deterministic. Play both for the owner.
-- [ ] **Step 3: Record** the owner's rulings in this plan's Status. Nothing below starts before they approve.
+- [x] **Step 2: Make the sounds.** `tools/generate_arc_fence_sounds.py` synthesizes `hum.ogg` (a loop) and `zap.ogg`. The script is committed and its output is deterministic. Play both for the owner.
+- [x] **Step 3: Record** the owner's rulings in this plan's Status. Nothing below starts before they approve.
 
 ### Task 1: The spans
 
