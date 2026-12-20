@@ -44,6 +44,10 @@ public class ModDamageTypes {
             ResourceKey.create(Registries.DAMAGE_TYPE,
                     ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "vault_cold"));
 
+    public static final ResourceKey<DamageType> ARC_FENCE =
+            ResourceKey.create(Registries.DAMAGE_TYPE,
+                    ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "arc_fence"));
+
     public static final ResourceKey<DamageType> ICARUS_DETONATION =
             ResourceKey.create(Registries.DAMAGE_TYPE,
                     ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "icarus_detonation"));

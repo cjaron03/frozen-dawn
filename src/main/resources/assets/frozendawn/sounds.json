@@ -2209,6 +2209,24 @@
       "frozendawn:item/surveyor_lens_tick"
     ]
   },
+  "block.arc_fence.hum": {
+    "category": "block",
+    "subtitle": "subtitle.frozendawn.block.arc_fence.hum",
+    "sounds": [
+      {
+        "name": "frozendawn:block/arc_fence/hum",
+        "attenuation_distance": 8,
+        "volume": 0.5
+      }
+    ]
+  },
+  "block.arc_fence.zap": {
+    "category": "block",
+    "subtitle": "subtitle.frozendawn.block.arc_fence.zap",
+    "sounds": [
+      "frozendawn:block/arc_fence/zap"
+    ]
+  },
   "item.proximity_tracker.ping": {
     "category": "player",
     "subtitle": "subtitle.frozendawn.item.proximity_tracker.ping",

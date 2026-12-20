@@ -13,7 +13,14 @@
 
 **Spec:** the Notion page "Arc Fence" (drafted 2026-10-23); [sever-lash.md](sever-lash.md), whose slice table lists this as slice 4. The spec's design truth stays on Notion; this plan only says what is built.
 
-**Status:** approved by the owner as written, 2026-12-17, Rulings 1 to 9 included. On 2026-12-17 the owner allowed one narrow stun hook on `ArchitectEntity` (Ruling 6). Nothing is built.
+**Status:** approved by the owner as written, 2026-12-17, Rulings 1 to 9 included. On 2026-12-17 the owner allowed one narrow stun hook on `ArchitectEntity` (Ruling 6).
+
+Task 0 approved as drawn, 2026-12-17: the mockups in `docs/art/arc-fence/` (`make_mockups.py`) and the hum and zap from `tools/generate_arc_fence_sounds.py`. That approval settles:
+- **The post** is a 4 x 4 steel post with a hazard band, a glass insulator on each face at each of the three strand heights, and a copper lead where wire meets it.
+- **The wire** is three copper strands, at heights 2, 7 and 12, with a thin steel stay up the middle of each block.
+- **Live shows only on the posts.** The insulators glow pale cyan as emissive texels and cast no block light. Live and dead wire look the same.
+- **Ice** shows as rime at `ICE` 1, sheathed strands with short icicles at 2, and a sheet across the strands at 3.
+- **The hum** is a 2 s seamless 60 Hz loop with faint crackle. **The zap** is 0.42 s, played at a pitch between 0.9 and 1.1.
 
 **Branch:** `feat/arc-fence` in `/Volumes/SSD/Work/frozen-dawn-arc-fence`, cut from `feat/maeve-director` once this plan has merged. The build session starts in that worktree and works there. PR into `feat/maeve-director`. The branch review runs on Opus, because the branch adds a grid load, touches the Architect, and merges into a long-lived branch.
 
@@ -83,14 +90,14 @@
 
 ### Task 0: Mockups and sound
 
-- [ ] **Step 1: Draw** at 16 pixels per block, Minecraft style, nothing smoothed:
+- [x] **Step 1: Draw** at 16 pixels per block, Minecraft style, nothing smoothed:
   - a post alone; a straight span of 4 wires between two posts; a corner; a fence two wires high;
   - each dead and live;
   - wire at `ICE` 1, 2 and 3;
   - a shock: the sparks on a mob against the wire;
   - the fence round a small base at dusk, at 10 blocks.
-- [ ] **Step 2: Make the sounds.** `tools/generate_arc_fence_sounds.py` synthesizes `hum.ogg` (a loop) and `zap.ogg`. The script is committed and its output is deterministic. Play both for the owner.
-- [ ] **Step 3: Record** the owner's rulings in this plan's Status. Nothing below starts before they approve.
+- [x] **Step 2: Make the sounds.** `tools/generate_arc_fence_sounds.py` synthesizes `hum.ogg` (a loop) and `zap.ogg`. The script is committed and its output is deterministic. Play both for the owner.
+- [x] **Step 3: Record** the owner's rulings in this plan's Status. Nothing below starts before they approve.
 
 ### Task 1: The spans
 
@@ -101,17 +108,17 @@
 **Interfaces:**
 - Produces: `ArcFenceSpans.find(Set<BlockPos> wires, Set<BlockPos> posts, BlockPos start, int cap): Span`; `record Span(Set<BlockPos> wires, Set<BlockPos> posts, boolean capped)`; `ArcFenceSpans.live(Span span, Predicate<BlockPos> paidPost, Predicate<BlockPos> shortedWire): boolean`; `MAX_WIRES = 16`, `CAP = 64`.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
   - `aPostSplitsSpans`: a line wire-post-wire gives two spans, each with that post.
   - `wireJoinsUpAndDown`: a fence two high is one span.
   - `sixteenWiresGoLiveSeventeenDoNot`: with a paid post, a 16-wire span is live and a 17-wire span is not.
   - `anUnpaidSpanIsDead`: no paid post, not live.
   - `oneShortKillsTheSpan`: one shorted wire makes the span dead; the span past the next post stays live.
   - `theSearchStopsAtTheCap`: a 100-wire tangle returns `capped` with at most 64 blocks, and is not live.
-- [ ] **Step 2: Run** `./gradlew test --tests '*ArcFenceSpansTest*'` and expect it to fail.
-- [ ] **Step 3: Implement** `ArcFenceSpans`, with no `Level` access.
-- [ ] **Step 4: Run** it and expect it to pass.
-- [ ] **Step 5: Commit** `feat: add the arc fence's spans`.
+- [x] **Step 2: Run** `./gradlew test --tests '*ArcFenceSpansTest*'` and expect it to fail.
+- [x] **Step 3: Implement** `ArcFenceSpans`, with no `Level` access.
+- [x] **Step 4: Run** it and expect it to pass.
+- [x] **Step 5: Commit** `feat: add the arc fence's spans`.
 
 ### Task 2: The blocks and power
 
@@ -124,16 +131,16 @@
 - Consumes: `ArcFenceSpans`; `PoweredMachine`.
 - Produces: `ArcFenceWireBlock.LIVE`, `ArcFenceWireBlock.ICE`; `ArcFencePostBlockEntity.WATTS = 500`, `PULSE_WATTS = 1000`; `ArcFencePostBlockEntity.paid(): boolean`.
 
-- [ ] **Step 1: Write the failing GameTests.**
+- [x] **Step 1: Write the failing GameTests.**
   - `aPoweredSpanGoesLive`: two posts bound to a supplied network with 4 wires between: every wire is `LIVE` within 20 ticks of the first allocation. With the supply removed, all go dead within 20 ticks.
   - `aWetSpanIsDead`: water beside one wire, the span stays dead; the span past the next post stays live.
   - `aLongSpanIsDead`: 17 wires between two powered posts never go live.
   - `aTangleStopsAtTheCap`: 100 wires joined to one powered post stay dead.
   - `eachPostDrawsFiveHundred`: two powered posts on a 4-wire span draw 1000 W between them.
-- [ ] **Step 2: Run** `./gradlew gameTestQuick -PfdTests=aPoweredSpan,aWetSpan,aLongSpan,aTangleStops,eachPostDraws` and expect them to fail.
-- [ ] **Step 3: Implement** Rulings 1 to 4. Spans are searched again when a block in or beside them changes, and on each grid allocation.
-- [ ] **Step 4: Run** them and expect them to pass, with the existing power-network GameTests unchanged.
-- [ ] **Step 5: Commit** `feat: add the arc fence's posts and wire`.
+- [x] **Step 2: Run** `./gradlew gameTestQuick -PfdTests=aPoweredSpan,aWetSpan,aLongSpan,aTangleStops,eachPostDraws` and expect them to fail.
+- [x] **Step 3: Implement** Rulings 1 to 4. Spans are searched again when a block in or beside them changes, and on each grid allocation.
+- [x] **Step 4: Run** them and expect them to pass, with the existing power-network GameTests unchanged.
+- [x] **Step 5: Commit** `feat: add the arc fence's posts and wire`.
 
 ### Task 3: The shock and the Architect stun
 
@@ -146,7 +153,7 @@
 - Consumes: `ArcFenceWireBlock.LIVE`.
 - Produces: `ArchitectEntity.stunFor(int ticks)`, `ArchitectEntity.isStunned(): boolean`; `ArcFenceWireBlock.shock(ServerLevel, BlockPos, LivingEntity)`.
 
-- [ ] **Step 1: Write the failing GameTests.**
+- [x] **Step 1: Write the failing GameTests.**
   - `aLiveWireShocks`: a zombie pushed against a live wire takes 4 damage, is knocked back and has Slowness II for 60 ticks.
   - `aDeadWireDoesNot`: the same against a dead wire, no damage.
   - `aPlayerWithABadgeIsShockedToo`: a mock player carrying an ORSA ID Badge is shocked.
@@ -154,10 +161,10 @@
   - `anArchitectIsStunnedForTwoSeconds`: a shocked Architect has `isStunned()` true, does not move or attack for 40 ticks, and is free at tick 41. A second shock at tick 20 runs it to tick 60, not 80.
   - `theStunIsNotSaved`: a stunned Architect saved and loaded is not stunned.
   - `aNoAiArchitectIsNeverStunned`: `stunFor` leaves a NoAI Architect and a Hearth resident unstunned.
-- [ ] **Step 2: Run** `./gradlew gameTestQuick -PfdTests=aLiveWire,aDeadWire,aPlayerWithABadge,aPinnedMob,anArchitectIsStunned,theStunIsNot,aNoAiArchitect` and expect them to fail.
-- [ ] **Step 3: Implement** Rulings 5, 6 and 8.
-- [ ] **Step 4: Run** them and expect them to pass, with the Architect GameTests unchanged (`-PfdTests=Architect`).
-- [ ] **Step 5: Commit** `feat: shock what touches the arc fence and stun architects`.
+- [x] **Step 2: Run** `./gradlew gameTestQuick -PfdTests=aLiveWire,aDeadWire,aPlayerWithABadge,aPinnedMob,anArchitectIsStunned,theStunIsNot,aNoAiArchitect` and expect them to fail.
+- [x] **Step 3: Implement** Rulings 5, 6 and 8.
+- [x] **Step 4: Run** them and expect them to pass, with the Architect GameTests unchanged (`-PfdTests=Architect`).
+- [x] **Step 5: Commit** `feat: shock what touches the arc fence and stun architects`.
 
 ### Task 4: Icing
 
@@ -169,32 +176,32 @@
 - Consumes: `ArcFenceWireBlock.ICE`; `CombustionAtmosphere.isVacuum`; `ResistiveHeaterBlockEntity`'s powered state.
 - Produces: `ArcFenceWireBlock.HEATER_REACH = 4`.
 
-- [ ] **Step 1: Write the failing GameTests.** Each drives random ticks on the wire directly.
+- [x] **Step 1: Write the failing GameTests.** Each drives random ticks on the wire directly.
   - `snowIcesOpenWire`: in snowfall, three random ticks take an open wire to `ICE` 3 and its span dead.
   - `aRoofKeepsItClear`: wire under a roof stays at 0.
   - `noIceInVacuum`: with vacuum forced, wire stays at 0.
   - `aHeaterClearsIce`: a powered heater 3 blocks away holds the wire at 0 and lowers `ICE` 3 by one per random tick. Unpowered, it does nothing.
   - `aPickaxeKnocksIceOff`: using a pickaxe on `ICE` 3 sets 0. On a live wire the user is also shocked.
-- [ ] **Step 2: Run** `./gradlew gameTestQuick -PfdTests=snowIces,aRoofKeeps,noIceIn,aHeaterClears,aPickaxeKnocks` and expect them to fail.
-- [ ] **Step 3: Implement** Ruling 7.
-- [ ] **Step 4: Run** them and expect them to pass.
-- [ ] **Step 5: Commit** `feat: ice the arc fence in snowfall`.
+- [x] **Step 2: Run** `./gradlew gameTestQuick -PfdTests=snowIces,aRoofKeeps,noIceIn,aHeaterClears,aPickaxeKnocks` and expect them to fail.
+- [x] **Step 3: Implement** Ruling 7.
+- [x] **Step 4: Run** them and expect them to pass.
+- [x] **Step 5: Commit** `feat: ice the arc fence in snowfall`.
 
 ### Task 5: Playtest, gates and handback
 
-- [ ] **Step 1: Write** `tools/prepare_arc_fence_playtest.py`. It writes the save "Arc Fence Check", creative, with advancement popups off and difficulty preselected, as AGENTS.md requires. It never overwrites a save. It holds:
+- [x] **Step 1: Write** `tools/prepare_arc_fence_playtest.py`. It writes the save "Arc Fence Check", creative, with advancement popups off and difficulty preselected, as AGENTS.md requires. It never overwrites a save. It holds:
   - a small base ringed by fence, with posts every 5 blocks, on one powered network;
   - a pen of zombies inside the ring;
   - a button that spawns an Architect outside the ring;
   - a span with water beside it, and an icing span in a snow biome with a heater to switch on.
-- [ ] **Step 2: Run both gates,** `./gradlew architectVerify` and then `./gradlew architectMonkey`, in the background.
-- [ ] **Step 3: Launch** `./gradlew runClientLab -PfdLabWorld='Arc Fence Check' --console=plain` in the background. Record the owner's unprompted account first. The owner checks:
+- [x] **Step 2: Run both gates,** `./gradlew architectVerify` and then `./gradlew architectMonkey`, in the background.
+- [x] **Step 3: Launch** `./gradlew runClientLab -PfdLabWorld='Arc Fence Check' --console=plain` in the background. Record the owner's unprompted account first. The owner checks:
   - the look, the hum and the zap;
   - zombies and the player shocked;
   - an Architect frozen for 2 seconds;
   - the wet span dead, the ice building and clearing.
-- [ ] **Step 4: Fix** what the pass finds, each with a failing test first.
-- [ ] **Step 5: Branch review.** Dispatch the Opus review, see **Branch**. Fix real findings, each with a failing test first.
+- [x] **Step 4: Fix** what the pass finds, each with a failing test first.
+- [x] **Step 5: Branch review.** Dispatch the Opus review, see **Branch**. Fix real findings, each with a failing test first.
 - [ ] **Step 6: Hand back.**
   - In [sever-lash.md](sever-lash.md), mark slice 4 built.
   - Add a `docs/arc-fence-checkpoint.md` listing the deferrals: Maeve (slice 6), the recipe, and fence breaking.

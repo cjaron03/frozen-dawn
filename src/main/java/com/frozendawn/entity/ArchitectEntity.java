@@ -264,6 +264,8 @@ public class ArchitectEntity extends Monster implements com.frozendawn.defense.T
     private final ArchitectScribeController maeveScribe = new ArchitectScribeController(this);
     private final ArchitectPyroController maevePyro = new ArchitectPyroController(this);
     private long localCombatUntil;
+    /** Ticks left of an Arc Fence stun. Never saved: a reload ends it. */
+    private int arcFenceStunTicks;
     private UUID lastCombatSubject;
     private int thinkingInterruptedUntil;
     private final ArchitectApproachWalkSupport walkSupport =
@@ -779,6 +781,15 @@ public class ArchitectEntity extends Monster implements com.frozendawn.defense.T
             super.aiStep();
             return;
         }
+        // Arc Fence stun (the owner's ruling, 2026-12-17): it stands where it is and plans nothing until the stun runs out.
+        if (!level().isClientSide() && arcFenceStunTicks > 0) {
+            arcFenceStunTicks--;
+            getNavigation().stop();
+            getMoveControl().setWantedPosition(getX(), getY(), getZ(), 0.0D);
+            setSprinting(false);
+            super.aiStep();
+            return;
+        }
         // Warmup: skip all AI for first 2 seconds after spawn/load
         // Prevents pathfinding freeze when entity loads before chunks are ready
         if (tickCount < 40) {
@@ -1230,6 +1241,23 @@ public class ArchitectEntity extends Monster implements com.frozendawn.defense.T
             updateHeldItem(); syncRenderState();
         }
     }
+
+    /**
+     * The Arc Fence's stun: for this many ticks, at most 40, it does not move, attack, mine or place. A new stun
+     * restarts the count and never adds to it. Architects that ignore combat damage are never stunned.
+     */
+    public void stunFor(int ticks) {
+        if (level().isClientSide() || !isStunnable()) return;
+        arcFenceStunTicks = Math.clamp(ticks, 0, 40);
+    }
+
+    /** An Architect that acts on its own; the Arc Fence arcs only to these. */
+    public boolean isStunnable() {
+        return !isNoAi() && !isMasterArchitectVisual() && !isHearthAssessor() && !isHearthPopulationResident()
+                && !AggregateReinforcementManager.isChild(this);
+    }
+
+    public boolean isStunned() { return arcFenceStunTicks > 0; }
 
     void cancelMaeveAttentionWork() {
         maeveCommitment.clear(); blockBreaker.clearTarget();

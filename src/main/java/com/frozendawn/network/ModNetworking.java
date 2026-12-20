@@ -123,6 +123,8 @@ public class ModNetworking {
                 (payload, context) -> context.enqueueWork(com.frozendawn.client.VaultPurgeFlash::receive));
         registrar.playToClient(LashBeamPayload.TYPE, LashBeamPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> com.frozendawn.client.LashBeamClient.receive(payload)));
+        registrar.playToClient(ArcFenceZapPayload.TYPE, ArcFenceZapPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> com.frozendawn.client.ArcFenceZapClient.receive(payload)));
 
         registrar.playToClient(SfrBlueprintPayload.TYPE, SfrBlueprintPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> ClientHandlers.handleSfrBlueprint(payload)));

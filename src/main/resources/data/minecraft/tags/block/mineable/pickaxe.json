@@ -62,6 +62,8 @@
     "frozendawn:work_lamp",
     "frozendawn:wall_tracker",
     "frozendawn:floodlight",
+    "frozendawn:arc_fence_post",
+    "frozendawn:arc_fence_wire",
     "frozendawn:sfr_controller",
     "frozendawn:sfr_fuel_port",
     "frozendawn:sfr_power_port",

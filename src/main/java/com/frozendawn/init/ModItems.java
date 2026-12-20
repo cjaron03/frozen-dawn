@@ -205,6 +205,8 @@ public class ModItems {
     public static final DeferredItem<com.frozendawn.item.SeverLashItem> SEVER_LASH = ITEMS.register("sever_lash", () -> new com.frozendawn.item.SeverLashItem(new Item.Properties()));
     public static final DeferredItem<BlockItem> WALL_TRACKER = ITEMS.registerSimpleBlockItem("wall_tracker", ModBlocks.WALL_TRACKER);
     public static final DeferredItem<BlockItem> FLOODLIGHT = ITEMS.registerSimpleBlockItem("floodlight", ModBlocks.FLOODLIGHT);
+    public static final DeferredItem<BlockItem> ARC_FENCE_POST = ITEMS.registerSimpleBlockItem("arc_fence_post", ModBlocks.ARC_FENCE_POST);
+    public static final DeferredItem<BlockItem> ARC_FENCE_WIRE = ITEMS.registerSimpleBlockItem("arc_fence_wire", ModBlocks.ARC_FENCE_WIRE);
     public static final DeferredItem<com.frozendawn.item.ProximityTrackerItem> PROXIMITY_TRACKER = ITEMS.register("proximity_tracker", () -> new com.frozendawn.item.ProximityTrackerItem(new Item.Properties().stacksTo(1)));
     /** The bare diagnostic emitter salvaged from Helion and CFU-7 sites; crafts into the Sever Lash. */
     public static final DeferredItem<Item> LASH_EMITTER = ITEMS.registerSimpleItem("lash_emitter", new Item.Properties().rarity(Rarity.UNCOMMON));
@@ -822,6 +824,8 @@ public class ModItems {
                         output.accept(PROXIMITY_TRACKER.get());
                         output.accept(WALL_TRACKER.get());
                         output.accept(FLOODLIGHT.get());
+                        output.accept(ARC_FENCE_POST.get());
+                        output.accept(ARC_FENCE_WIRE.get());
                         output.accept(BATTERY_BANK.get());
                         output.accept(CELL_DOCK.get());
                         output.accept(CONDUIT_BINDER.get());
