@@ -2,10 +2,11 @@
 """Prepare a fresh Defense Touches Check lab from generator metadata only; never overwrite a save.
 
 Creative, at midnight, with two stations, each a gold block with the view south (+Z):
-- **The yard.** A two-high Arc Fence with a gate in its north side. Inside, a Wall Tracker and a Sentinel floodlight on a
-  wall, and one core and one Battery Bank that pay for all of it. Zombies, a small and a big mover and an Architect are on
-  buttons. The chest beside the gold block holds the tracker, cells, a badge and a Binder.
-- **The faults.** Four dead spans on a second core: unpaid, wet, iced over, and one wire too long.
+- **The base.** A two-high Arc Fence with a gate in its north side, around a small house. In the house a CFU-7 reactor, hot
+  and following the load, and a Battery Bank pay for everything here; its radiators are on the roof, and a Wall Tracker
+  and a Sentinel floodlight are on its front. Zombies, a small and a big mover and an Architect are on buttons. The chest
+  beside the gold block holds the tracker, cells, a badge and a Binder.
+- **The faults.** Four dead spans, fed from the base by relay: unpaid, wet, iced over, and one wire too long.
 
 Advancements are filtered as in every generated playtest world.
 """
@@ -17,7 +18,7 @@ import json
 from pathlib import Path
 
 import prepare_blind_architect_playtest as nbt
-from prepare_hearthstone_playtest import as_long
+from prepare_hearthstone_playtest import RODS, as_long
 from prepare_power_network_playtest import prepare, pack_only
 
 TITLE = 'Defense Touches Check'
@@ -25,17 +26,20 @@ NS = 'defense_touches_check'
 PACK = 'defense-touches-check'
 GUARD = 'execute unless score #built deftouch matches 1 run return 0'
 Y = 65
-CELL = 'frozendawn:power_cell[frozendawn:cell_joules=500000]'
 
 # The yard: x -10..10, z 10..30, two high. No span may hold more than 16 wires, counting both rows.
 X0, X1, Z0, Z1 = -10, 10, 10, 30
 GATE = (0, Y, Z0)
 YARD_POSTS = ({(x, Y, Z0) for x in (-10, -3, 3, 10)} | {(x, Y, Z1) for x in (-10, -5, 0, 5, 10)}
               | {(x, Y, z) for x in (X0, X1) for z in (15, 20, 25)})
-CORE, BANK = (0, Y, 21), (-3, Y, 21)
-TRACKER, LIGHT = (0, Y + 1, 17), (2, Y + 1, 17)
-# The faults, all in reach of one core; each is a pair of end posts.
-FAULT_CORE = (34, Y, 25)
+# The house: x -5..5, z 18..26, its door in the middle of the front, the reactor against the back.
+CORE, REACTOR, BANK, MONITOR = (0, Y + 1, 23), (0, Y + 1, 22), (-4, Y, 21), (-4, Y + 1, 20)
+PORTS = (-1, Y + 1, 23), (1, Y + 1, 23)
+RADIATORS = [(x, Y + 5, z) for x in (-4, -2, 2, 4) for z in (20, 23)]
+LAMPS = (-3, Y + 3, 20), (3, Y + 3, 20)
+TRACKER, LIGHT = (-3, Y + 1, 17), (3, Y + 1, 17)
+# The faults, all in reach of one relay; each is a pair of end posts.
+RELAY, FAULT_RELAY = (4, Y + 5, 25), (34, Y, 25)
 UNPAID, WET, ICED, LONG = [(24, Y, 14), (29, Y, 14)], [(32, Y, 14), (37, Y, 14)], [(40, Y, 14), (45, Y, 14)], [(25, Y, 19), (43, Y, 19)]
 WATER, ICE = (34, Y, 15), (42, Y, 14)
 
@@ -107,9 +111,39 @@ def bank_items():
 
 
 def links():
-    # A node takes 16 links: the core holds the posts and the bank, the bank the rest.
-    return ([(CORE, p) for p in sorted(YARD_POSTS)] + [(CORE, BANK)] + [(BANK, p) for p in (GATE, TRACKER, LIGHT)]
-            + [(FAULT_CORE, p) for ends in (WET, ICED, LONG) for p in ends])
+    # A node takes 16 links: the reactor holds the posts and the bank, the bank the rest.
+    return ([(REACTOR, p) for p in sorted(YARD_POSTS)] + [(REACTOR, BANK)]
+            + [(BANK, p) for p in (GATE, TRACKER, LIGHT, MONITOR, *LAMPS, RELAY)] + [(RELAY, FAULT_RELAY)]
+            + [(FAULT_RELAY, p) for ends in (WET, ICED, LONG) for p in ends]
+            + [(PORTS[r[0] > 0], r) for r in RADIATORS])
+
+
+def core_state(running):
+    """The reactor's saved core: hot and following the load, or tripped and cold."""
+    return ('Core:{CoreC:%dd,Insertion:%sd,ResidualKw:%dd,Damage:0d,Scram:%db,AutoScram:1b,LoadFollow:1b,ReserveKw:10}'
+            % ((260, '0.3', 2, 0) if running else (20, '0', 0, 1)))
+
+
+def house():
+    x, y, z = CORE
+    return [f'fill -5 64 18 5 {Y + 4} 26 minecraft:stone_bricks hollow', f'fill -5 64 18 5 64 26 minecraft:polished_deepslate',
+            f'fill -5 {Y + 4} 18 5 {Y + 4} 26 minecraft:polished_deepslate',
+            *(f'fill {a} {Y} {b} {a} {Y + 3} {b} minecraft:polished_deepslate' for a in (-5, 5) for b in (18, 26)),
+            f'fill 0 {Y} 18 0 {Y + 1} 18 minecraft:air',
+            *(f'fill {a} {Y + 1} 21 {a} {Y + 2} 24 frozendawn:insulated_glass' for a in (-5, 5)),
+            f'fill {x - 1} {y - 1} {z - 1} {x + 1} {y + 1} {z + 1} frozendawn:reactor_casing',
+            f'setblock {pos(CORE)} frozendawn:reactor_core', f'setblock {x} {y + 1} {z} frozendawn:control_rod_drive',
+            *(f'setblock {pos(p)} frozendawn:coolant_port' for p in PORTS),
+            f'setblock {pos(REACTOR)} frozendawn:reactor_controller[facing=north]{RODS[:-1]},{core_state(True)}}}',
+            *(f'setblock {pos(p)} frozendawn:reactor_radiator' for p in RADIATORS),
+            f'setblock {pos(BANK)} frozendawn:battery_bank{{Items:{bank_items()}}}',
+            f'setblock {pos(MONITOR)} frozendawn:power_monitor[facing=east]',
+            *(f'setblock {pos(p)} frozendawn:panel_light' for p in LAMPS),
+            f'setblock {pos(RELAY)} frozendawn:large_power_relay[facing=up]',
+            f'setblock 4 {Y} 19 minecraft:crafting_table', f'setblock 4 {Y} 20 minecraft:barrel[facing=up]{{Items:[{{Slot:0b,id:"frozendawn:fuel_rod",count:4}}]}}',
+            f'setblock 4 {Y} 24 minecraft:red_bed[facing=south,part=foot]', f'setblock 4 {Y} 25 minecraft:red_bed[facing=south,part=head]',
+            f'setblock {pos(TRACKER)} frozendawn:wall_tracker[face=wall,facing=north]',
+            f'setblock {pos(LIGHT)} frozendawn:floodlight[face=wall,facing=north,enabled=true,sentinel=true]']
 
 
 def button(*lines):
@@ -130,14 +164,7 @@ def scripts():
              'gamerule sendCommandFeedback false', 'gamerule commandBlockOutput false',
              'time set midnight', 'weather clear',
              'fill -24 64 -24 56 64 40 minecraft:smooth_stone',
-             # One core at 60% (12 kW) and a full bank for fifteen posts, the gate, the tracker and the light: 9.4 kW.
-             f'setblock {pos(CORE)} frozendawn:geothermal_core{{HeatShare:0,PowerShare:60,HeatBalance:0d}}',
-             f'setblock {pos(BANK)} frozendawn:battery_bank{{Items:{bank_items()}}}',
-             *yard_blocks(),
-             f'fill -3 {Y} 18 3 {Y + 2} 18 minecraft:stone_bricks',
-             f'setblock {pos(TRACKER)} frozendawn:wall_tracker[face=wall,facing=north]',
-             f'setblock {pos(LIGHT)} frozendawn:floodlight[face=wall,facing=north,enabled=true,sentinel=true]',
-             f'setblock {pos(FAULT_CORE)} frozendawn:geothermal_core{{HeatShare:0,PowerShare:60,HeatBalance:0d}}',
+             *house(), *yard_blocks(), f'setblock {pos(FAULT_RELAY)} frozendawn:large_power_relay[facing=up]',
              *fault_blocks(),
              f'setblock 3 {Y} 2 minecraft:chest[facing=west]{{Items:[{",".join(items)}]}}',
              'setblock 0 64 2 minecraft:gold_block', 'setblock 34 64 8 minecraft:gold_block',
@@ -148,7 +175,7 @@ def scripts():
     movers = [f'summon minecraft:{kind} {x} {Y} -6.5 {{Tags:["deftouch_mob"],PersistenceRequired:1b}}'
               for kind, x in (('pig', -4.5), ('pig', -2.5), ('iron_golem', 4.5))]
     architect = '{Tags:["deftouch_architect"],PersistenceRequired:1b,Rotation:[0f,0f]}'
-    core_share = f'data merge block {pos(CORE)} {{PowerShare:%d}}'
+    def reactor(running): return f'data merge block {pos(REACTOR)} {{{core_state(running)}}}'
     result = {
         'load': 'scoreboard objectives add deftouch dummy\nexecute unless score #built deftouch matches -2..1 run scoreboard players set #built deftouch 0\nexecute if score #built deftouch matches 1 as @a run function '+NS+':controls',
         'bootstrap': '\n'.join(['execute unless score #built deftouch matches 0 run return 0',
@@ -158,12 +185,12 @@ def scripts():
         'setup': '\n'.join(setup),
         'controls': button(
             tell('DEFENSE TOUCHES CHECK: Creative, midnight. Your kit is in the chest beside the gold block.'),
-            tell('[Yard]', 'yard'), tell('[Faults]', 'faults'),
+            tell('[Base]', 'yard'), tell('[Reactor room]', 'room'), tell('[Faults]', 'faults'),
             tell('[Zombie wave]', 'wave'), tell('[Two pigs and a golem]', 'movers'), tell('[Clear mobs]', 'clear_mobs'),
             tell('[Architect on the fence]', 'architect_wire'), tell('[Architect outside]', 'architect_outside'),
             tell('[Clear Architects]', 'clear_architects'),
             tell('[Survival]', 'survival'), tell('[Creative]', 'creative'),
-            tell('[Core off, bank pays]', 'core_off'), tell('[All power off]', 'dead'), tell('[Power back]', 'power'),
+            tell('[Reactor off, bank pays]', 'core_off'), tell('[All power off]', 'dead'), tell('[Power back]', 'power'),
             tell('[Mend the yard]', 'mend'), tell('[Reset the faults]', 'reset_faults')),
         'wave': button('kill @e[tag=deftouch_mob]', *wave, tell('Five zombies north of the yard. They only come for you in Survival.')),
         'movers': button('kill @e[tag=deftouch_mob]', *movers, tell('Two pigs and an iron golem north of the yard.')),
@@ -175,13 +202,14 @@ def scripts():
         'clear_architects': button('kill @e[tag=deftouch_architect]', tell('Architects gone.')),
         'survival': button('gamemode survival @s', 'effect give @s minecraft:instant_health 1 4 true', tell('Survival: mobs hunt you and the wire shocks you.')),
         'creative': button('gamemode creative @s', tell('Creative.')),
-        'core_off': button(core_share % 0, tell('Core off. The bank carries the yard, for three or four minutes if full.')),
-        'dead': button(core_share % 0, f'data merge block {pos(BANK)} {{Items:[]}}', tell('Core off and the bank emptied.')),
-        'power': button(core_share % 60, f'data merge block {pos(BANK)} {{Items:{bank_items()}}}', tell('Core and bank back.')),
+        'core_off': button(reactor(False), tell('The reactor is tripped and cold. The bank carries everything, for two or three minutes if full.')),
+        'dead': button(reactor(False), f'data merge block {pos(BANK)} {{Items:[]}}', tell('Reactor tripped and the bank emptied.')),
+        'power': button(reactor(True), f'data merge block {pos(BANK)} {{Items:{bank_items()}}}', tell('Reactor hot again and the bank full.')),
         'mend': button(*yard_blocks(), tell('Fence and gate whole again. A post or gate you broke needs linking again.')),
         'reset_faults': button(*fault_blocks(), tell('The four faults are back.'))}
     views = {
-        'yard': ((0.5, Y, 2.5), ['A fenced yard with a gate. One core and one bank inside pay for the fence, the gate, the Wall Tracker and the light.']),
+        'room': ((0.5, Y, 19.5), ['The CFU-7 runs hot and follows the load; use its Controller, or the Power Monitor to your right.']),
+        'yard': ((0.5, Y, 2.5), ['A small base behind an Arc Fence with a gate. The reactor in the house pays for the fence, the gate, the Wall Tracker and the lights.']),
         'faults': ((34.5, Y, 8.5), ['Four spans that will not go live. Look at the lamps, then use an empty hand on a post.',
                                     'The bucket, the pickaxe, the Binder and a spare post from the chest fix them.']),
     }
@@ -206,7 +234,7 @@ def prepare_world(source, destination, title=TITLE):
     (destination/'data/frozendawn_power_network.dat').write_bytes(gzip.compress(b'\x0a'+nbt.utf('')+nbt.write(10, network)))
     report = destination/'preparation.json'; info = json.loads(report.read_text())
     info.update({'mode': 'Creative, midnight', 'prelinked': len(entries),
-                 'fixtures': 'fenced yard with a gate, Wall Tracker, Sentinel light, core and bank; four faulty spans; '
+                 'fixtures': 'fenced yard with a gate, Wall Tracker, Sentinel light, and a house with a CFU-7 and a bank; four faulty spans; '
                              'zombies, movers, an Architect and power cuts on buttons; the kit in a chest'})
     report.write_text(json.dumps(info, indent=2)+'\n')
     print(destination.resolve())
