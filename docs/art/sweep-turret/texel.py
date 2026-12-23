@@ -131,12 +131,11 @@ class Scene:
         """A see-through rectangle painted over the scene, for the range arc."""
         self.overlays.append((o, u, v, tex, normal, 1.0, None, True, alpha, False))
 
-    def render(self, eye, target, size, fov=70, full=None, sky=((0x78, 0xa7, 0xff), (0xc0, 0xd8, 0xff)), centre=None):
+    def render(self, eye, target, size, fov=70, full=None, sky=((0x78, 0xa7, 0xff), (0xc0, 0xd8, 0xff))):
         """The game's view: vertical field of view fov over a window `full` pixels high. size smaller than that crops
-        it. centre moves the crop, in pixels from the middle of the view."""
+        it."""
         W, H = size
         F = (full or H) / 2 / math.tan(math.radians(fov / 2))
-        cx, cy = centre or (0, 0)
         f = norm(sub(target, eye))
         r = norm(cross(f, (0, 1, 0)))
         up = cross(r, f)
@@ -154,7 +153,7 @@ class Scene:
             if max(zs) <= 0.05:
                 return
             if min(zs) > 0.05:
-                px = [(W / 2 - cx + F * dot(c, r) / z, H / 2 - cy - F * dot(c, up) / z) for c, z in zip(cs, zs)]
+                px = [(W / 2 + F * dot(c, r) / z, H / 2 - F * dot(c, up) / z) for c, z in zip(cs, zs)]
                 x0, x1 = max(0, math.floor(min(p[0] for p in px))), min(W, math.ceil(max(p[0] for p in px)) + 1)
                 y0, y1 = max(0, math.floor(min(p[1] for p in px))), min(H, math.ceil(max(p[1] for p in px)) + 1)
             else:
@@ -169,7 +168,7 @@ class Scene:
             tw, th = tex.size if call else (len(tex[0]), len(tex))
             cache = {}
             for y in range(y0, y1):
-                sy = H / 2 - cy - y - .5
+                sy = H / 2 - y - .5
                 a0, a1 = x0, x1
                 if px:                                              # this row's span of the rectangle
                     hits = []
@@ -183,7 +182,7 @@ class Scene:
                 row, zrow = rows[y], depth[y]
                 nb, ub, vb = nf + sy * nu, uf + sy * uup, vf + sy * vup
                 for x in range(a0, a1):
-                    sx = x + .5 - W / 2 + cx
+                    sx = x + .5 - W / 2
                     den = nb + sx * nr
                     if den == 0:
                         continue

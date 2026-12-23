@@ -95,7 +95,7 @@ def disc(d, cx, cy, r, rgb, fill=None):
                 d.point((cx + x, cy + y), rgb)
 
 
-def dial(im, cx, cy, r, dots=(), target=None, arc=45, facing=0, on=True, beam=None, fixed=False, reach=1.0):
+def dial(im, cx, cy, r, dots=(), target=None, arc=45, facing=0, on=True, beam=None, fixed=False):
     """From above, north up. The arc is what the gun covers; a dot is anything the trackers saw move."""
     d = ImageDraw.Draw(im)
     dim = (0x3a, 0x42, 0x2c) if on else (0x26, 0x2a, 0x20)
@@ -126,8 +126,8 @@ def dial(im, cx, cy, r, dots=(), target=None, arc=45, facing=0, on=True, beam=No
         x, y = ends(a, q * r)
         if i == target:
             if beam:
-                for k in (-15, 0, 15):
-                    d.line((cx, cy, *ends(a + k, r - 2)), RED if k == 0 else (0x7c, 0x2a, 0x1e))
+                for k in range(6, round(q * r) - 6, 7):
+                    d.line((*ends(a, k), *ends(a, k + 3)), RED)
             d.rectangle((x - 1, y - 1, x + 1, y + 1), fill=INK)
             for sx in (-1, 1):
                 for sy in (-1, 1):

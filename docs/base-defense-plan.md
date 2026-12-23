@@ -15,7 +15,7 @@ Rules with no `Level` access go in pure classes under `defense/`, with unit test
 
 **Spec:** the owner's direction of 2026-12-22, recorded in the rulings below; the Notion page "ORSA ST-9 Sweep Turret" where the rulings do not replace it; [sever-lash.md](sever-lash.md), whose slice table lists the parts as 5a, 5b and 5c.
 
-**Status:** approved by the owner on 2026-12-22. The Task A0 mockups (tracker modes, gate, fault lights) were approved by the owner on 2026-12-22 as drawn, with the final word left to seeing them in game. The Task B0 mockups and sounds were approved by the owner on 2026-12-22, and changed several turret rules: see [Added by the owner with the Task B0 mockups](#added-by-the-owner-with-the-task-b0-mockups). Tasks B1 to B6 and C1 to C3 still describe the older rules, so revise them to match before Task B1 starts.
+**Status:** approved by the owner on 2026-12-22. The Task A0 mockups (tracker modes, gate, fault lights) were approved by the owner on 2026-12-22 as drawn, with the final word left to seeing them in game. The Task B0 mockups and sounds were approved by the owner on 2026-12-22, and changed several turret rules: see [Added by the owner with the Task B0 mockups](#added-by-the-owner-with-the-task-b0-mockups). Tasks B1 to B7 and C1 to C3 still describe the older rules, so revise them to match before Task B1 starts.
 
 **Branches:** each is cut from `feat/maeve-director` after the part before it has merged, in `/Volumes/SSD/Work/frozen-dawn-<name>`, and merges back into it.
 
@@ -33,7 +33,7 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 - **One plain turret needs 4 to 5 seconds of unbroken contact to kill an Architect,** which has 40 health and retreats to heal when low (Rulings 15 and 21c).
 - **Turrets do not stack without end.** At most two can cut the same body at once (Ruling 15).
 - **Every turret overheats.** Cold and coolant delay it and never remove it, and running past the limit destroys the gun (Rulings 21d and 21e).
-- **Trackers and turrets lose what stands still,** so an Architect mining a wall goes unseen between steps.
+- **Trackers, and turrets that aim by one, lose what stands still,** so an Architect mining a wall goes unseen between steps.
 - **Architects can still mine** fences, gates, trackers and turrets.
 - **Everything runs on power,** and a turret is the first thing the grid drops.
 
@@ -112,7 +112,7 @@ Added by the owner in the visual pass, 2026-12-22:
     - heat, power drawn against power needed, the kill count, and one plain line for why it is not firing.
 12. **The arc is visible,** as in a tower defense game. It is drawn on the ground while you hold a turret and aim at a spot, and for 10 seconds after you press Show Range or turn the turret. Turning goes in 15-degree steps: any direction on a floor, up to 45 degrees each way on a wall.
 13. **Seeing.** (changed by 21f) It uses every paid Wall Tracker on its own network within 16 blocks, and follows what they saw between their 2-second pings. Whatever holds still at a ping is dropped.
-14. **Choosing.** A target must be a living thing within 16 blocks, within 45 degrees of the facing both sideways and up or down, and in line of sight. Snow, ice and frosted ice do not block sight; everything else does, packed ice included.
+14. **Choosing.** (changed by 21c and 21f) A target must be a living thing within 16 blocks, within 45 degrees of the facing both sideways and up or down, and in line of sight. Snow, ice and frosted ice do not block sight; everything else does, packed ice included.
     - It never aims at spectators, creative players, badge carriers, or Architects with `isStunnable()` false.
     - It cannot tell anything else apart: villagers, pets and livestock are targets.
     - Modes: **Closest** (default), **First seen**, **Biggest** (most maximum health) and **Stunned first** (stunned Architects, then closest). Ties go to the closest.
@@ -121,7 +121,7 @@ Added by the owner in the visual pass, 2026-12-22:
     - A body takes cuts from at most two turrets in any 5 ticks. A third passes through it.
     - **The badge stops the aiming, not the beam.** A carrier who walks through the sweep is cut.
     - The damage type is `frozendawn:sweep_turret`, with no attacker, in the Lash's three damage tags, with the Lash's halved shield blocking and its own death message.
-16. **The aiming laser.** (changed by 21c) A thin red line rests on the target for at least half a second before the beam starts, with a lock-on chirp. Changing target while firing needs no new wait.
+16. **The aiming laser.** (changed by 21c and 21f) A thin red line rests on the target for at least half a second before the beam starts, with a lock-on chirp. Changing target while firing needs no new wait.
 17. **Power.** A steady 2 kW while armed, 40 kW while firing, nothing when off or locked out.
     - It asks for 40 kW at the next allocation after it finds a target, and the rate is fixed for each one-second window, as the fence does.
     - Refused, it holds its aim, dark and silent, and keeps asking. It does not flicker.
@@ -140,7 +140,7 @@ Added by the owner in the visual pass, 2026-12-22:
   - The boot plays `terminal.boot_orsa` and lists plain checks: "just nothing too cheesy and more subtle. like the main boot just has normal booting stuff".
   - The dark part is on the firing screen only: "the actual firing stuff instead of monsters, does actual civilians". Its line for any target is "Civilian, not cleared.", and the kill count is labelled "HOLDOVERS".
   - It adds the barrel's condition, a heat cutoff switch, and the air temperature.
-- **21b. The body** is C, the armoured locker ("I like C"). Its movement, lamp states, burnt barrel, module parts and their animations are approved as drawn.
+- **21b. The body** is C, the armoured locker ("I like C"). Its movement, lamp states, burnt barrel, module parts and their animations are approved as drawn. The side-to-side swing while firing in the motion pictures predates the bolts: 21c wins.
 - **21c. Blaster bolts replace the sweeping beam:** "maybe like a star wars blaster?"
   - A red bolt leaves every 3 ticks and flies 2 blocks a tick. The gun hops between the targets in its arc.
   - Damage stays about 8 a second for the whole gun, so a crowd shares it.
@@ -151,12 +151,13 @@ Added by the owner in the visual pass, 2026-12-22:
 - **21f. Without a Wall Tracker** "it just aims at a fixed point". The laser stays on one line straight ahead, and it fires while something living breaks that line. With one, "it will actually accurately aim and fire at whatever".
 - **21g. The sounds.** The blaster shot was approved first. For the servo, lock, hit, stop, overheat and warning, the owner picked "All A", the takes built on recordings. Task B0 asked for synthesis only.
 
-Not put to the owner yet. Settle these when Tasks B1 to B6 are revised:
+Not put to the owner yet. Settle these when Tasks B1 to B7 are revised:
 
 - how long it fires in vacuum, where there is no air to cool it (the agent suggests 8 seconds, with the 12-second lockout kept);
 - whether a badge carrier who breaks the fixed line sets the gun off;
 - how much condition one coil scrap restores;
 - when the boot plays (the agent suggests the first opening after placing or after power returns, with any key skipping it);
+- what the four targeting modes do now that the gun hops between targets (the agent suggests they pick who is shot first);
 - what a bolt does to blocks and to bodies in its path, how the two-turret limit of Ruling 15 counts bolts, and what the Beam module's tiers become.
 
 ### Modules (Part C)
@@ -345,7 +346,7 @@ Not put to the owner yet. Settle these when Tasks B1 to B6 are revised:
 - [x] **Step 2: Make the sounds.** `tools/generate_sweep_turret_sounds.py` synthesizes `servo.ogg` (a loop) and `lock.ogg` (the chirp), with deterministic output. Play both for the owner.
 - [x] **Step 3: Record** the owner's rulings in **Status**. Tasks B1 to B5 use a placeholder cube.
 
-> **Tasks B1 to B6 predate Rulings 21a to 21g.** Out of date: the beam and its passes (`SweepAim.beamYaw`, `pass`, `TurretSweep`, `SweepBeamClient`, `SweepBeamPayload`), the 10, 20 and 30 second heat tests, the `NO_TRACKER` reason, the reused hum, and the fixed screen contents. Missing: cold, the heat cutoff, barrel condition, repair, fixed aim and the boot. Rewrite them, and Part C's beam tests, before building.
+> **Tasks B1 to B7 predate Rulings 21a to 21g.** Out of date: the beam and its passes (`SweepAim.beamYaw`, `pass`, `TurretSweep`, `SweepBeamClient`, `SweepBeamPayload`), the 10, 20 and 30 second heat tests, the `NO_TRACKER` reason, the reused hum, and the fixed screen contents. Missing: cold, the heat cutoff, barrel condition, repair, fixed aim and the boot. Rewrite them, and Part C's beam tests, before building.
 
 ### Task B1: Aim, choice and heat
 

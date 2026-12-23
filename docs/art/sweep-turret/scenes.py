@@ -143,10 +143,10 @@ class Arc:
         return None if line or ring else LINE
 
 
-def arc(s, y=0.3, strength=1.0, **k):
+def arc(s, y=0.3, **k):
     for part, alpha in (('fill', .2), ('line', .95)):
         a = Arc(part, **k)
-        s.overlay((a.at[0], y, a.at[1]), (a.size[0], 0, 0), (0, 0, a.size[1]), a, alpha * strength)
+        s.overlay((a.at[0], y, a.at[1]), (a.size[0], 0, 0), (0, 0, a.size[1]), a, alpha)
 
 
 # ---------------------------------------------------------------- the base corner

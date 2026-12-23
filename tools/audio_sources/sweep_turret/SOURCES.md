@@ -5,8 +5,8 @@ request. The shot is original synthesis and was approved first. The owner turned
 heard two takes of each of those sounds, one built on recordings and one synthesized, and picked the recordings
 ("All A").
 
-No new recordings were added. These use CC0 1.0 recordings the repository already keeps, whose own ledgers hold the
-licence evidence:
+No new recordings were added. These use CC0 1.0 recordings the repository already keeps, whose own ledgers name
+each creator and licence:
 
 | Recording | Creator | Ledger | Used in |
 | --- | --- | --- | --- |

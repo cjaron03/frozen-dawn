@@ -62,9 +62,9 @@ def sweep(samples, cutoff, q=1.0, mode='band', loop=False):
     return out
 
 
-def tone(n, freq, shape=math.sin, start=0.0):
+def tone(n, freq, shape=math.sin):
     """An oscillator that follows freq(seconds)."""
-    phase, out = start, []
+    phase, out = 0.0, []
     for i in range(n):
         out.append(shape(phase))
         phase += TAU * freq(i / RATE) / RATE
@@ -282,13 +282,9 @@ def timeline(seconds, *cues):
     return out
 
 
-def held(loop, seconds, rise=0.0):
-    """A loop held for a while, its pitch climbing by `rise` over it as the gun heats."""
-    out, pos, n = [], 0.0, len(loop)
-    for i in range(int(seconds * RATE)):
-        a = int(pos)
-        out.append(loop[a % n] * (1 - (pos - a)) + loop[(a + 1) % n] * (pos - a))
-        pos += 1 + rise * i / (seconds * RATE)
+def held(loop, seconds):
+    """A loop held for a while, faded at both ends."""
+    out = [loop[i % len(loop)] for i in range(int(seconds * RATE))]
     fade = int(0.03 * RATE)
     return [s * min(1, i / fade, (len(out) - i) / fade) for i, s in enumerate(out)]
 
