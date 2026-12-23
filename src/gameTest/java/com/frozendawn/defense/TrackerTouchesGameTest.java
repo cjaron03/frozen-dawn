@@ -73,8 +73,8 @@ public final class TrackerTouchesGameTest {
             if (!TrackerScan.isPing(level.getGameTime())) return;
             var ping = ProximityTrackerItem.ping(level, p);
             h.assertTrue(ping.glitch(), "Beside a Stillpoint core the ping glitches");
-            int all = TrackerScan.blips(ProximityTrackerItem.movers(level, p, ProximityTrackerItem.RANGE), p.position(),
-                    p.getLookAngle(), ProximityTrackerItem.ARC_DEGREES, ProximityTrackerItem.RANGE).size();
+            int all = TrackerScan.blips(ProximityTrackerItem.movers(level, p, TrackerMode.SCAN.range()), p.position(),
+                    p.getLookAngle(), TrackerMode.SCAN.arcDegrees(), TrackerMode.SCAN.range()).size();
             h.assertTrue(all == 4, "Four walking pigs in the arc, not " + all);
             seen[0] += all;
             seen[1] += ping.real().size();

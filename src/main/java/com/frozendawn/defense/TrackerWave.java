@@ -36,21 +36,21 @@ public final class TrackerWave {
         return since < GLINT_TICKS ? Tone.GLINT : since < DIM_AFTER ? Tone.BRIGHT : since < FAINT_AFTER ? Tone.DIM : Tone.FAINT;
     }
 
-    /** The whole tick after the ping on which the return beep sounds, or empty with no blip. */
-    public static OptionalInt beepTick(List<TrackerScan.Blip> blips, double range) {
-        var nearest = nearest(blips, Double.MAX_VALUE, range);
+    /** The whole tick after the ping on which the return beep sounds, or empty with no dot. Trails never count. */
+    public static OptionalInt beepTick(List<TrackerDot> dots, double range) {
+        var nearest = nearest(dots, Double.MAX_VALUE, range);
         return nearest.isEmpty() ? OptionalInt.empty() : OptionalInt.of((int) Math.ceil(reach(nearest.getAsDouble(), range) - 1e-9));
     }
 
-    /** The readout: the nearest blip the front has reached by this age, or empty while none has. */
-    public static OptionalDouble nearestReached(List<TrackerScan.Blip> blips, double age, double range) {
-        return nearest(blips, age, range);
+    /** The readout: the nearest dot, trails aside, the front has reached by this age, or empty while none has. */
+    public static OptionalDouble nearestReached(List<TrackerDot> dots, double age, double range) {
+        return nearest(dots, age, range);
     }
 
-    private static OptionalDouble nearest(List<TrackerScan.Blip> blips, double age, double range) {
+    private static OptionalDouble nearest(List<TrackerDot> dots, double age, double range) {
         double best = Double.MAX_VALUE;
-        for (var blip : blips)
-            if (blip.distance() < best && reach(blip.distance(), range) <= age) best = blip.distance();
+        for (var dot : dots)
+            if (!dot.trail() && dot.distance() < best && reach(dot.distance(), range) <= age) best = dot.distance();
         return best == Double.MAX_VALUE ? OptionalDouble.empty() : OptionalDouble.of(best);
     }
 }

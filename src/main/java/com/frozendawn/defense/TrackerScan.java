@@ -62,15 +62,27 @@ public final class TrackerScan {
         return ((z ^ (z >>> 31)) & 1) == 0;
     }
 
-    /** Moving movers within range and the arc, nearest first. A null facing scans all round. */
-    public static List<Blip> blips(List<Mover> movers, Vec3 origin, @Nullable Vec3 facing, double arcDegrees,
-            double range) {
+    /** Degrees from the facing to a position, positive to the right; from north, clockwise, with no level facing. */
+    public static double bearing(Vec3 origin, @Nullable Vec3 facing, Vec3 pos) {
         double fx = 0, fz = -1;
         if (facing != null && facing.x * facing.x + facing.z * facing.z > 1e-12) {
             double len = Math.sqrt(facing.x * facing.x + facing.z * facing.z);
             fx = facing.x / len;
             fz = facing.z / len;
         }
+        double dx = pos.x - origin.x, dz = pos.z - origin.z;
+        // To the right of a facing (fx, fz) is (-fz, fx): facing south, west is on the right.
+        return Math.toDegrees(Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz));
+    }
+
+    public static Height height(Vec3 origin, Vec3 pos) {
+        double dy = pos.y - origin.y;
+        return dy > LEVEL_BAND ? Height.ABOVE : dy < -LEVEL_BAND ? Height.BELOW : Height.LEVEL;
+    }
+
+    /** Moving movers within range and the arc, nearest first. A null facing scans all round. */
+    public static List<Blip> blips(List<Mover> movers, Vec3 origin, @Nullable Vec3 facing, double arcDegrees,
+            double range) {
         boolean all = facing == null || arcDegrees >= 360;
         var out = new ArrayList<Blip>();
         for (int i = 0; i < movers.size(); i++) {
@@ -79,13 +91,9 @@ public final class TrackerScan {
             if (!m.alwaysCounts && m.width * m.height <= MIN_SIZE) continue;
             double distance = m.pos.distanceTo(origin);
             if (distance > range) continue;
-            double dx = m.pos.x - origin.x, dz = m.pos.z - origin.z;
-            // To the right of a facing (fx, fz) is (-fz, fx): facing south, west is on the right.
-            double bearing = Math.toDegrees(Math.atan2(dx * -fz + dz * fx, dx * fx + dz * fz));
+            double bearing = bearing(origin, facing, m.pos);
             if (!all && Math.abs(bearing) > arcDegrees / 2) continue;
-            double dy = m.pos.y - origin.y;
-            Height height = dy > LEVEL_BAND ? Height.ABOVE : dy < -LEVEL_BAND ? Height.BELOW : Height.LEVEL;
-            out.add(new Blip(distance, bearing, height, i));
+            out.add(new Blip(distance, bearing, height(origin, m.pos), i));
         }
         out.sort(Comparator.comparingDouble(Blip::distance));
         return out;

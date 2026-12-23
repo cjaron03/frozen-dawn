@@ -1,5 +1,6 @@
 package com.frozendawn.client;
 
+import com.frozendawn.defense.TrackerDot;
 import com.frozendawn.defense.TrackerScan;
 import com.frozendawn.defense.TrackerWave;
 import java.util.List;
@@ -25,13 +26,14 @@ final class TrackerScreenPainter {
 
     /**
      * Paints one frame. {@code age} is ticks since the ping, partial ticks included; {@code dx, dy} shift the contents
-     * while the glitch shakes them.
+     * while the glitch shakes them. Trails go under the dots; a dot is 2 x 2, a big one 3 x 3, a friend a hollow 4 x 4.
      */
-    static void paint(int[] px, List<TrackerScan.Blip> blips, double age, double range, int dx, int dy) {
+    static void paint(int[] px, List<TrackerDot> dots, double age, double arcDegrees, double range, int dx, int dy) {
+        double half = arcDegrees / 2;
         java.util.Arrays.fill(px, SCREEN);
-        for (double r : new double[]{RADIUS / 4.0, RADIUS / 2.0, RADIUS * 3 / 4.0, RADIUS})  // 8, 16, 24 and 32 blocks
-            for (int t = -60; t <= 60; t++) put(px, t, r, dx, dy, RING);
-        for (int t : new int[]{-60, 60})
+        for (double r : new double[]{RADIUS / 4.0, RADIUS / 2.0, RADIUS * 3 / 4.0, RADIUS})  // each quarter of the range
+            for (double t = -half; t <= half; t++) put(px, t, r, dx, dy, RING);
+        for (double t : new double[]{-half, half})
             for (int r = 0; r <= RADIUS; r++) put(px, t, r, dx, dy, CYAN3);
         double front = TrackerWave.front(age);
         if (front >= 0) {
@@ -39,38 +41,53 @@ final class TrackerScreenPainter {
             for (int w = 2; w >= 0; w--) {
                 double r = RADIUS * front - w;
                 if (r > 0)
-                    for (int t = -60; t <= 60; t++) put(px, t, r, dx, dy, wake[w]);
+                    for (double t = -half; t <= half; t++) put(px, t, r, dx, dy, wake[w]);
             }
         }
         put(px, 0, 0, dx, dy, age < 2 ? GLINT : CYAN);
-        for (var blip : blips) {
-            var tone = TrackerWave.dot(age, blip.distance(), range);
-            if (tone == TrackerWave.Tone.DARK) continue;
+        for (var dot : dots)
+            if (dot.trail()) {
+                var tone = TrackerWave.dot(age, dot.distance(), range);
+                int colour = tone == TrackerWave.Tone.DIM || tone == TrackerWave.Tone.FAINT ? CYAN3 : CYAN2;
+                if (tone != TrackerWave.Tone.DARK) square(px, dot, range, 2, dx, dy, colour);
+            }
+        for (var dot : dots) {
+            var tone = TrackerWave.dot(age, dot.distance(), range);
+            if (dot.trail() || tone == TrackerWave.Tone.DARK) continue;
             int colour = switch (tone) {
                 case GLINT -> GLINT;
                 case BRIGHT -> CYAN;
                 case DIM -> CYAN2;
                 default -> CYAN3;
             };
-            double r = blip.distance() * RADIUS / range;
-            int x = x(blip.bearingDegrees(), r) + dx, y = y(blip.bearingDegrees(), r) + dy;
-            for (int i = -1; i <= 0; i++)
-                for (int j = -1; j <= 0; j++) set(px, x + i, y + j, colour);
-            if (blip.height() != TrackerScan.Height.LEVEL) {
+            int size = dot.friend() ? 4 : dot.big() ? 3 : 2;
+            square(px, dot, range, size, dx, dy, colour);
+            if (dot.friend()) square(px, dot, range, 2, dx, dy, SCREEN);
+            if (dot.height() != TrackerScan.Height.LEVEL) {
+                double r = dot.distance() * RADIUS / range;
+                int x = x(dot.bearingDegrees(), r) + dx - size / 2 + size, y = y(dot.bearingDegrees(), r) + dy - size / 2;
                 int amber = tone == TrackerWave.Tone.GLINT || tone == TrackerWave.Tone.BRIGHT ? AMBER : AMBER2;
-                var rows = blip.height() == TrackerScan.Height.ABOVE ? UP : DOWN;
+                var rows = dot.height() == TrackerScan.Height.ABOVE ? UP : DOWN;
                 for (int row = 0; row < 2; row++)
                     for (int col = 0; col < 3; col++)
-                        if (rows[row].charAt(col) == '1') set(px, x + 2 + col, y - 2 + row, amber);
+                        if (rows[row].charAt(col) == '1') set(px, x + 1 + col, y - 1 + row, amber);
             }
         }
-        var nearest = TrackerWave.nearestReached(blips, age, range);
+        var nearest = TrackerWave.nearestReached(dots, age, range);
         String text = nearest.isEmpty() ? "--" : String.format("%02d", Math.min(99, (int) nearest.getAsDouble()));
         int colour = nearest.isEmpty() ? CYAN2 : CYAN;
         for (int c = 0; c < text.length(); c++) {
             char ch = text.charAt(c);
             glyph(px, W - 18 + dx + c * 8, 3 + dy, ch == '-' ? DASH : DIGITS[ch - '0'], colour);
         }
+    }
+
+    /** A filled square centred on a dot's place. */
+    private static void square(int[] px, TrackerDot dot, double range, int size, int dx, int dy, int colour) {
+        double r = dot.distance() * RADIUS / range;
+        int x0 = x(dot.bearingDegrees(), r) + dx - size / 2, y0 = y(dot.bearingDegrees(), r) + dy - size / 2;
+        for (int i = 0; i < size; i++)
+            for (int j = 0; j < size; j++) set(px, x0 + i, y0 + j, colour);
     }
 
     private static void glyph(int[] px, int x0, int y0, String bits, int colour) {

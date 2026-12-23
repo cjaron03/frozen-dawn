@@ -10,11 +10,15 @@ import com.frozendawn.item.ProximityTrackerItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -48,8 +52,7 @@ public final class ProximityTrackerGameTest {
         var held = chest.removeItemNoUpdate(0);
         p.getInventory().setItem(p.getInventory().selected, held);
         for (int t = 0; t < 200; t++) p.getInventory().tick();
-        h.assertTrue(cell(p) == FULL - 200 * ProximityTrackerItem.JOULES_PER_TICK, "In hand it pays 25 J a tick: " + cell(p));
-        h.assertTrue(ProximityTrackerItem.JOULES_PER_TICK == 25 && ProximityTrackerItem.WATTS == 500, "0.5 kW is 25 J a tick");
+        h.assertTrue(cell(p) == FULL - 200 * 25, "In hand it pays 25 J a tick: " + cell(p));
         h.assertTrue(held.getOrDefault(ModDataComponents.TRACKER_POWERED.get(), false), "Paid, it reads powered");
 
         p.getInventory().setItem(1, ItemStack.EMPTY);
@@ -58,9 +61,9 @@ public final class ProximityTrackerGameTest {
 
         p.getInventory().setItem(1, PowerCellItem.charged(FULL));
         p.getInventory().setItem(p.getInventory().selected, ItemStack.EMPTY);
-        p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, held);
+        p.setItemInHand(InteractionHand.OFF_HAND, held);
         p.getInventory().tick();
-        h.assertTrue(cell(p) == FULL - ProximityTrackerItem.JOULES_PER_TICK, "It works in the off hand too");
+        h.assertTrue(cell(p) == FULL - 25, "It works in the off hand too");
         h.succeed();
     }
 
@@ -72,13 +75,13 @@ public final class ProximityTrackerGameTest {
             for (int x = 8; x <= 13; x++) for (int y = 2; y <= 8; y++) h.setBlock(new BlockPos(x, y, 8), Blocks.STONE);
             pig[0] = walker(h, EntityType.PIG, 10.5, 4, 14.5);
         }).thenExecuteAfter(5, () -> {
-            var blips = ProximityTrackerItem.scan(h.getLevel(), p);
+            var blips = ProximityTrackerItem.ping(h.getLevel(), p).real();
             h.assertTrue(blips.size() == 1, "A pig walking 10 blocks ahead, behind stone, is one blip: " + blips);
             h.assertTrue(Math.abs(blips.get(0).distance() - 10) < 1.5, "at about ten blocks: " + blips);
             pig[0].discard();
             still(h, EntityType.PIG, 10.5, 4, 14.5);
         }).thenExecuteAfter(3, () ->
-            h.assertTrue(ProximityTrackerItem.scan(h.getLevel(), p).isEmpty(), "The same pig standing still is none")
+            h.assertTrue(ProximityTrackerItem.ping(h.getLevel(), p).real().isEmpty(), "The same pig standing still is none")
         ).thenSucceed());
     }
 
@@ -86,14 +89,89 @@ public final class ProximityTrackerGameTest {
     public static void theTrackerIgnoresWhatIsBehind(GameTestHelper h) {
         var p = holder(h, 10.5, 14.5, 0, FULL);
         ready(h, s -> s.thenExecute(() -> walker(h, EntityType.PIG, 10.5, 4, 4.5)).thenExecuteAfter(5, () -> {
-            h.assertTrue(ProximityTrackerItem.scan(h.getLevel(), p).isEmpty(), "A pig walking 10 blocks behind is no blip");
+            h.assertTrue(ProximityTrackerItem.ping(h.getLevel(), p).real().isEmpty(), "A pig walking 10 blocks behind is no blip");
             p.setYRot(180);
             p.setYHeadRot(180);
-            h.assertTrue(ProximityTrackerItem.scan(h.getLevel(), p).size() == 1, "Turned round, the holder sees it");
+            h.assertTrue(ProximityTrackerItem.ping(h.getLevel(), p).real().size() == 1, "Turned round, the holder sees it");
         }).thenSucceed());
     }
 
-    private static int cell(net.minecraft.server.level.ServerPlayer p) {
+    /** The holder stands far off and looks at mobs in the fixture, whose chunks tick. */
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "proximity_tracker", timeoutTicks = 200)
+    public static void focusReachesSixtyFour(GameTestHelper h) {
+        var p = holder(h, 10.5, -39.5, 0, FULL);
+        ready(h, s -> s.thenExecute(() -> {
+            var ahead = walker(h, EntityType.HUSK, 10.5, 4, 10.5);
+            h.startSequence().thenExecuteAfter(5, () -> {
+                h.assertTrue(sees(h, p, TrackerMode.FOCUS, ahead), "Focus sees a husk walking 50 blocks dead ahead");
+                h.assertTrue(!sees(h, p, TrackerMode.SCAN, ahead), "Scan does not");
+                p.setPos(h.absoluteVec(new Vec3(0.5, 4, -6.8)));  // now 20 blocks off, 30 degrees to the left
+                h.assertTrue(sees(h, p, TrackerMode.SCAN, ahead), "Scan sees it 20 blocks off and 30 degrees aside");
+                h.assertTrue(!sees(h, p, TrackerMode.FOCUS, ahead), "Focus does not");
+            }).thenSucceed();
+        }));
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "proximity_tracker", timeoutTicks = 200)
+    public static void lookingStraightDownKeepsTheArc(GameTestHelper h) {
+        var p = holder(h, 10.5, 4.5, 0, FULL);
+        ready(h, s -> s.thenExecute(() -> {
+            var pig = walker(h, EntityType.PIG, 10.5, 4, 14.5);
+            h.startSequence().thenExecuteAfter(5, () -> {
+                p.setXRot(90);
+                h.assertTrue(sees(h, p, TrackerMode.SCAN, pig), "Looking straight down, a pig ahead is still ahead");
+                p.setYRot(180);
+                h.assertTrue(!sees(h, p, TrackerMode.SCAN, pig), "and a pig behind is still behind");
+            }).thenSucceed();
+        }));
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "proximity_tracker", timeoutTicks = 100)
+    public static void focusCostsThreeTimes(GameTestHelper h) {
+        var p = holder(h, 10.5, 10.5, 0, FULL);
+        for (int t = 0; t < 20; t++) p.getInventory().tick();
+        h.assertTrue(cell(p) == FULL - 500, "A second of Scan is 500 J: " + (FULL - cell(p)));
+        p.getMainHandItem().set(ModDataComponents.TRACKER_MODE.get(), TrackerMode.FOCUS);
+        for (int t = 0; t < 20; t++) p.getInventory().tick();
+        h.assertTrue(cell(p) == FULL - 2000, "A second of Focus is 1,500 J: " + (FULL - 500 - cell(p)));
+        h.succeed();
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "proximity_tracker", timeoutTicks = 100)
+    public static void sneakUseSkipsTheFeedUnlinked(GameTestHelper h) {
+        var p = holder(h, 10.5, 10.5, 0, FULL);
+        var tracker = p.getMainHandItem();
+        h.assertTrue(ProximityTrackerItem.mode(tracker) == TrackerMode.SCAN, "It starts in Scan");
+        p.setShiftKeyDown(true);
+        tracker.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        h.assertTrue(ProximityTrackerItem.mode(tracker) == TrackerMode.FOCUS, "Sneak-use steps to Focus");
+        tracker.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+        h.assertTrue(ProximityTrackerItem.mode(tracker) == TrackerMode.SCAN, "and, unlinked, back to Scan");
+        h.assertTrue(ProximityTrackerItem.on(tracker), "It stays switched on throughout");
+        h.succeed();
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "proximity_tracker", timeoutTicks = 100)
+    public static void twoTrackersPingOnce(GameTestHelper h) {
+        var p = holder(h, 10.5, 10.5, 0, FULL);
+        var main = p.getMainHandItem();
+        var off = main.copy();
+        p.setItemInHand(InteractionHand.OFF_HAND, off);
+        p.getInventory().tick();
+        h.assertTrue(ProximityTrackerItem.powered(main) && ProximityTrackerItem.powered(off), "Both are live");
+        h.assertTrue(ProximityTrackerItem.pings(p, main) && !ProximityTrackerItem.pings(p, off), "Only the main hand's pings");
+        main.set(ModDataComponents.TRACKER_ON.get(), false);
+        p.getInventory().tick();
+        h.assertTrue(ProximityTrackerItem.pings(p, off), "With that one off, the other's does");
+        h.succeed();
+    }
+
+    private static boolean sees(GameTestHelper h, ServerPlayer p, TrackerMode mode, Entity mover) {
+        var ping = ProximityTrackerItem.ping(h.getLevel(), p, mode);
+        return ping.real().stream().anyMatch(blip -> ping.entity(blip) == mover);
+    }
+
+    private static int cell(ServerPlayer p) {
         return PowerCellItem.energy(p.getInventory().getItem(1));
     }
 }

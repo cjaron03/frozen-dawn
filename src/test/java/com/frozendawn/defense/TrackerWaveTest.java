@@ -1,6 +1,5 @@
 package com.frozendawn.defense;
 
-import com.frozendawn.defense.TrackerScan.Blip;
 import com.frozendawn.defense.TrackerScan.Height;
 import com.frozendawn.defense.TrackerWave.Tone;
 import java.util.List;
@@ -11,8 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class TrackerWaveTest {
     private static final double RANGE = 32;
 
-    private static Blip at(double distance) {
-        return new Blip(distance, 0, Height.LEVEL, 0);
+    private static TrackerDot at(double distance) {
+        return new TrackerDot(distance, 0, Height.LEVEL, 0);
     }
 
     @Test
@@ -62,5 +61,13 @@ class TrackerWaveTest {
         assertEquals(7.6, TrackerWave.nearestReached(blips, 4, RANGE).getAsDouble(), 1e-9);
         assertEquals(7.6, TrackerWave.nearestReached(blips, 39, RANGE).getAsDouble(), 1e-9);
         assertTrue(TrackerWave.nearestReached(List.of(), 39, RANGE).isEmpty());
+    }
+
+    @Test
+    void aTrailNeitherBeepsNorReads() {
+        var dots = List.of(new TrackerDot(3, 0, Height.LEVEL, TrackerDot.TRAIL), at(8));
+        assertEquals(4, TrackerWave.beepTick(dots, RANGE).getAsInt());
+        assertEquals(8, TrackerWave.nearestReached(dots, 39, RANGE).getAsDouble(), 1e-9);
+        assertTrue(TrackerWave.beepTick(dots.subList(0, 1), RANGE).isEmpty());
     }
 }

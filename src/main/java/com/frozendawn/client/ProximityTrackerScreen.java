@@ -1,7 +1,10 @@
 package com.frozendawn.client;
 
 import com.frozendawn.FrozenDawn;
+import com.frozendawn.defense.TrackerDot;
+import com.frozendawn.defense.TrackerMode;
 import com.frozendawn.defense.TrackerScan;
+import com.frozendawn.defense.TrackerTrails;
 import com.frozendawn.defense.TrackerWave;
 import com.frozendawn.init.ModItems;
 import com.frozendawn.init.ModSounds;
@@ -15,6 +18,7 @@ import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.world.entity.player.PlayerModelPart;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
@@ -35,6 +39,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -83,10 +88,12 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
         super(Minecraft.getInstance().getBlockEntityRenderDispatcher(), Minecraft.getInstance().getEntityModels());
     }
 
-    /** One holder's screen: the last ping's blips, and the canvas it is painted on. */
+    /** One holder's screen: the last ping's dots, where its movers stood, and the canvas it is painted on. */
     private static final class Screen {
-        List<TrackerScan.Blip> blips = List.of();
-        long pingIndex = Long.MIN_VALUE, pingTime, returnAt = -1;
+        TrackerMode mode = TrackerMode.SCAN;
+        List<TrackerDot> dots = List.of();
+        Map<Long, Vec3> last = Map.of();
+        long pingIndex, pingTime, returnAt = -1;
         float returnPitch;
         boolean glitch;
         final int[] pixels = new int[TrackerScreenPainter.W * TrackerScreenPainter.H];
@@ -94,6 +101,12 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
         ResourceLocation location;
         double paintedAge = Double.NaN;
         int paintedShake;
+
+        /** A screen first shown partway through a ping waits for the next one, as the server does. */
+        Screen(long time) {
+            pingIndex = Math.floorDiv(time, TrackerScan.PING_TICKS);
+            pingTime = pingIndex * TrackerScan.PING_TICKS;
+        }
 
         ResourceLocation paint(double age, int shake) {
             var mc = Minecraft.getInstance();
@@ -105,7 +118,7 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
             if (age != paintedAge || shake != paintedShake) {
                 paintedAge = age;
                 paintedShake = shake;
-                TrackerScreenPainter.paint(pixels, blips, age, ProximityTrackerItem.RANGE, shake % 3 - 1, shake / 3 - 1);
+                TrackerScreenPainter.paint(pixels, dots, age, mode.arcDegrees(), mode.range(), shake % 3 - 1, shake / 3 - 1);
                 var image = texture.getPixels();
                 for (int y = 0; y < TrackerScreenPainter.H; y++)
                     for (int x = 0; x < TrackerScreenPainter.W; x++) {
@@ -123,14 +136,6 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
         }
     }
 
-    /** The tracker a player holds, switched on and paid for, or empty. Main hand first. */
-    static ItemStack live(Player player) {
-        for (var stack : List.of(player.getMainHandItem(), player.getOffhandItem()))
-            if (stack.is(ModItems.PROXIMITY_TRACKER.get()) && ProximityTrackerItem.on(stack) && ProximityTrackerItem.powered(stack))
-                return stack;
-        return ItemStack.EMPTY;
-    }
-
     @SubscribeEvent public static void tick(ClientTickEvent.Post event) {
         var mc = Minecraft.getInstance();
         BY_STACK.clear();
@@ -142,13 +147,14 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
         long time = mc.level.getGameTime();
         var seen = new HashSet<Integer>();
         for (var player : mc.level.players()) {
-            var stack = live(player);
+            var stack = ProximityTrackerItem.live(player);
             if (stack.isEmpty() || player != mc.player && player.distanceToSqr(mc.player) > REMOTE_RANGE * REMOTE_RANGE) continue;
-            var screen = SCREENS.computeIfAbsent(player.getId(), id -> new Screen());
+            var screen = SCREENS.computeIfAbsent(player.getId(), id -> new Screen(time));
             seen.add(player.getId());
             // Both hands show the one scan, should both hold a live tracker.
             for (var held : List.of(player.getMainHandItem(), player.getOffhandItem()))
                 if (held.is(ModItems.PROXIMITY_TRACKER.get())) BY_STACK.put(held, screen);
+            show(screen, ProximityTrackerItem.mode(stack));
             ping(mc, player, screen, time);
         }
         SCREENS.entrySet().removeIf(e -> {
@@ -158,19 +164,32 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
         });
     }
 
-    /** Ping once per 40-tick window, so a corrected client clock can neither skip a ping nor ring one twice. */
+    /** A changed mode starts with an empty glass; the last positions stay, for trails. */
+    private static void show(Screen screen, TrackerMode mode) {
+        if (screen.mode == mode) return;
+        screen.mode = mode;
+        screen.dots = List.of();
+        screen.returnAt = -1;
+        screen.paintedAge = Double.NaN;
+    }
+
+    /** Ping once per 40-tick window, and only as the window rises, so a corrected client clock can neither skip a ping nor ring one twice. */
     private static void ping(Minecraft mc, Player player, Screen screen, long time) {
         long index = Math.floorDiv(time, TrackerScan.PING_TICKS);
         boolean local = player == mc.player;
-        if (index != screen.pingIndex) {
+        if (index > screen.pingIndex) {
             screen.pingIndex = index;
             screen.pingTime = time;
-            var ping = ProximityTrackerItem.ping(mc.level, player);
-            screen.blips = ping.shown();
+            var ping = ProximityTrackerItem.ping(mc.level, player, screen.mode);
+            var dots = new ArrayList<>(ping.dots());
+            dots.addAll(TrackerTrails.dots(screen.last, player.position(), ProximityTrackerItem.facing(player),
+                    screen.mode.arcDegrees(), screen.mode.range()));
+            screen.dots = dots;
+            screen.last = ping.positions();
             screen.glitch = ping.glitch();
-            var beep = TrackerWave.beepTick(screen.blips, ProximityTrackerItem.RANGE);
+            var beep = TrackerWave.beepTick(ping.dots(), screen.mode.range());
             screen.returnAt = beep.isPresent() ? time + beep.getAsInt() : -1;
-            if (!screen.blips.isEmpty()) screen.returnPitch = returnPitch(screen.blips.get(0).distance());
+            if (!ping.dots().isEmpty()) screen.returnPitch = returnPitch(ping.dots().get(0).distance() / screen.mode.range());
             if (local) mc.level.playLocalSound(player.getX(), player.getEyeY(), player.getZ(),
                     ModSounds.PROXIMITY_TRACKER_PING.get(), SoundSource.PLAYERS, 0.6f, 1f, false);
         }
@@ -183,8 +202,8 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
     }
 
     /** 0.8 at the edge of range, rising to 1.6 at point blank. */
-    static float returnPitch(double distance) {
-        return (float) (0.8 + 0.8 * (1 - Mth.clamp(distance / ProximityTrackerItem.RANGE, 0, 1)));
+    static float returnPitch(double share) {
+        return (float) (0.8 + 0.8 * (1 - Mth.clamp(share, 0, 1)));
     }
 
     /** The holder's own arm, skin and sleeve, slim or wide, its fist round the grip. */
@@ -233,7 +252,8 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
         long time = mc.level.getGameTime();
         var screen = BY_STACK.get(stack);
         if (screen == null) {
-            if (idle == null) idle = new Screen();
+            if (idle == null) idle = new Screen(time);
+            show(idle, ProximityTrackerItem.mode(stack));
             idle.pingTime = time - Math.floorMod(time, TrackerScan.PING_TICKS);
             screen = idle;
         }

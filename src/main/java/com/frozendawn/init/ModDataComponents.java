@@ -50,6 +50,11 @@ public class ModDataComponents {
             DATA_COMPONENTS.register("tracker_powered", () -> DataComponentType.<Boolean>builder()
                     .persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
 
+    /** What a Proximity Tracker shows; sneak-use steps it. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.frozendawn.defense.TrackerMode>> TRACKER_MODE =
+            DATA_COMPONENTS.register("tracker_mode", () -> DataComponentType.<com.frozendawn.defense.TrackerMode>builder()
+                    .persistent(com.frozendawn.defense.TrackerMode.CODEC).networkSynchronized(com.frozendawn.defense.TrackerMode.STREAM_CODEC).build());
+
     /** Sever Lash emitter heat; synced so the holder's client refuses to fire while it vents. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.frozendawn.defense.LashHeat>> LASH_HEAT =
             DATA_COMPONENTS.register("lash_heat", () -> DataComponentType.<com.frozendawn.defense.LashHeat>builder()
