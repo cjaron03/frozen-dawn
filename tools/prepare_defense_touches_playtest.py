@@ -6,6 +6,8 @@ Creative, at midnight, with two stations, each a gold block with the view south 
   and following the load, and a Battery Bank pay for everything here; its radiators are on the roof, and a Wall Tracker
   and a Sentinel floodlight are on its front. Zombies, a small and a big mover and an Architect are on buttons. The chest
   beside the gold block holds the tracker, cells, a badge and a Binder.
+  Behind the yard stands an AMR-1 Icarus, cold, with its own charged banks, linked into the same grid. Its chest holds
+  matter and capsules; starting it is the player's to do.
 - **The faults.** Four dead spans, fed from the base by relay: unpaid, wet, iced over, and one wire too long.
 
 Advancements are filtered as in every generated playtest world.
@@ -42,6 +44,11 @@ TRACKER, LIGHT = (-3, Y + 1, 17), (3, Y + 1, 17)
 RELAY, FAULT_RELAY = (4, Y + 5, 25), (34, Y, 25)
 UNPAID, WET, ICED, LONG = [(24, Y, 14), (29, Y, 14)], [(32, Y, 14), (37, Y, 14)], [(40, Y, 14), (45, Y, 14)], [(25, Y, 19), (43, Y, 19)]
 WATER, ICE = (34, Y, 15), (42, Y, 14)
+# The Icarus lab, built by its own op command: the core lands 16 blocks south of the source, the Controller facing back.
+LAB = (0, Y, 28)
+ICARUS, ICARUS_PORT, ICARUS_RELAY, ICARUS_CHEST = (1, Y, 36), (-1, Y, 36), (-3, Y, 34), (5, Y, 34)
+ICARUS_BANKS = [(x, y, z) for x in range(-15, -9) for y in range(Y, Y + 4) for z in range(42, 48)]
+SOUTH = 60
 
 SIDES = {'north': (0, 0, -1), 'south': (0, 0, 1), 'east': (1, 0, 0), 'west': (-1, 0, 0)}
 
@@ -113,7 +120,7 @@ def bank_items():
 def links():
     # A node takes 16 links: the reactor holds the posts and the bank, the bank the rest.
     return ([(REACTOR, p) for p in sorted(YARD_POSTS)] + [(REACTOR, BANK)]
-            + [(BANK, p) for p in (GATE, TRACKER, LIGHT, MONITOR, *LAMPS, RELAY)] + [(RELAY, FAULT_RELAY)]
+            + [(BANK, p) for p in (GATE, TRACKER, LIGHT, MONITOR, *LAMPS, RELAY)] + [(RELAY, FAULT_RELAY), (RELAY, ICARUS_RELAY), (ICARUS_RELAY, ICARUS_PORT)]
             + [(FAULT_RELAY, p) for ends in (WET, ICED, LONG) for p in ends]
             + [(PORTS[r[0] > 0], r) for r in RADIATORS])
 
@@ -122,6 +129,16 @@ def core_state(running):
     """The reactor's saved core: hot and following the load, or tripped and cold."""
     return ('Core:{CoreC:%dd,Insertion:%sd,ResidualKw:%dd,Damage:0d,Scram:%db,AutoScram:1b,LoadFollow:1b,ReserveKw:10}'
             % ((260, '0.3', 2, 0) if running else (20, '0', 0, 1)))
+
+
+def icarus_off():
+    """Stops the Icarus where it is, without a blast, and empties its banks."""
+    return ([f'data merge block {pos(ICARUS)} {{Icarus:{{State:"COLD",Status:"OK",Left:0,CoreCharge:0L,LoadedCharge:0L,GrossMw:0d,ShieldPct:0d,Restart:0b}}}}']
+            + [f'data merge block {pos(p)} {{Items:[]}}' for p in ICARUS_BANKS])
+
+
+def recharge():
+    return f'execute positioned {pos((0, Y + 1, 40))} run frozendawn debug world icaruslab recharge'
 
 
 def house():
@@ -163,9 +180,12 @@ def scripts():
              'gamerule doWeatherCycle false', 'gamerule keepInventory true', 'gamerule announceAdvancements false',
              'gamerule sendCommandFeedback false', 'gamerule commandBlockOutput false',
              'time set midnight', 'weather clear',
-             'fill -24 64 -24 56 64 40 minecraft:smooth_stone',
+             f'fill -24 64 -24 56 64 {SOUTH} minecraft:smooth_stone',
              *house(), *yard_blocks(), f'setblock {pos(FAULT_RELAY)} frozendawn:large_power_relay[facing=up]',
              *fault_blocks(),
+             f'execute positioned {pos(LAB)} rotated 0 0 run frozendawn debug world icaruslab',
+             f'setblock {pos(ICARUS_RELAY)} frozendawn:large_power_relay[facing=up]',
+             f'item replace block {pos(ICARUS_CHEST)} container.9 with frozendawn:antimatter_capsule 8',
              f'setblock 3 {Y} 2 minecraft:chest[facing=west]{{Items:[{",".join(items)}]}}',
              'setblock 0 64 2 minecraft:gold_block', 'setblock 34 64 8 minecraft:gold_block',
              'clear @s', 'setworldspawn 0 65 2', 'spawnpoint @s 0 65 2', 'tp @s 0.5 65 2.5 0 0',
@@ -179,18 +199,18 @@ def scripts():
     result = {
         'load': 'scoreboard objectives add deftouch dummy\nexecute unless score #built deftouch matches -2..1 run scoreboard players set #built deftouch 0\nexecute if score #built deftouch matches 1 as @a run function '+NS+':controls',
         'bootstrap': '\n'.join(['execute unless score #built deftouch matches 0 run return 0',
-                               'forceload add -24 -24 56 40', 'scoreboard players set #built deftouch -1', 'return 1']),
+                               f'forceload add -24 -24 56 {SOUTH}', 'scoreboard players set #built deftouch -1', 'return 1']),
         'tick': '\n'.join(['execute if score #built deftouch matches 0 as @a[limit=1] run function '+NS+':bootstrap',
-                          'execute if score #built deftouch matches -1 if loaded -24 65 -24 if loaded 56 65 40 as @a[limit=1] run function '+NS+':setup']),
+                          f'execute if score #built deftouch matches -1 if loaded -24 65 -24 if loaded 56 65 {SOUTH} as @a[limit=1] run function '+NS+':setup']),
         'setup': '\n'.join(setup),
         'controls': button(
             tell('DEFENSE TOUCHES CHECK: Creative, midnight. Your kit is in the chest beside the gold block.'),
-            tell('[Base]', 'yard'), tell('[Reactor room]', 'room'), tell('[Faults]', 'faults'),
+            tell('[Base]', 'yard'), tell('[Reactor room]', 'room'), tell('[Faults]', 'faults'), tell('[Antimatter reactor]', 'icarus'),
             tell('[Zombie wave]', 'wave'), tell('[Two pigs and a golem]', 'movers'), tell('[Clear mobs]', 'clear_mobs'),
             tell('[Architect on the fence]', 'architect_wire'), tell('[Architect outside]', 'architect_outside'),
             tell('[Clear Architects]', 'clear_architects'),
             tell('[Survival]', 'survival'), tell('[Creative]', 'creative'),
-            tell('[Reactor off, bank pays]', 'core_off'), tell('[All power off]', 'dead'), tell('[Power back]', 'power'),
+            tell('[Both reactors off, bank pays]', 'core_off'), tell('[All power off]', 'dead'), tell('[Power back]', 'power'),
             tell('[Mend the yard]', 'mend'), tell('[Reset the faults]', 'reset_faults')),
         'wave': button('kill @e[tag=deftouch_mob]', *wave, tell('Five zombies north of the yard. They only come for you in Survival.')),
         'movers': button('kill @e[tag=deftouch_mob]', *movers, tell('Two pigs and an iron golem north of the yard.')),
@@ -202,14 +222,17 @@ def scripts():
         'clear_architects': button('kill @e[tag=deftouch_architect]', tell('Architects gone.')),
         'survival': button('gamemode survival @s', 'effect give @s minecraft:instant_health 1 4 true', tell('Survival: mobs hunt you and the wire shocks you.')),
         'creative': button('gamemode creative @s', tell('Creative.')),
-        'core_off': button(reactor(False), tell('The reactor is tripped and cold. The bank carries everything, for two or three minutes if full.')),
-        'dead': button(reactor(False), f'data merge block {pos(BANK)} {{Items:[]}}', tell('Reactor tripped and the bank emptied.')),
-        'power': button(reactor(True), f'data merge block {pos(BANK)} {{Items:{bank_items()}}}', tell('Reactor hot again and the bank full.')),
+        'core_off': button(reactor(False), *icarus_off(), f'data merge block {pos(BANK)} {{Items:{bank_items()}}}',
+            tell('Both reactors are off and the Icarus banks empty. The house bank is full and carries everything, for two or three minutes.')),
+        'dead': button(reactor(False), *icarus_off(), f'data merge block {pos(BANK)} {{Items:[]}}', tell('Both reactors off and every bank emptied.')),
+        'power': button(reactor(True), f'data merge block {pos(BANK)} {{Items:{bank_items()}}}', recharge(), tell('The CFU-7 is hot again and every bank full. The Icarus stays cold until you start it.')),
         'mend': button(*yard_blocks(), tell('Fence and gate whole again. A post or gate you broke needs linking again.')),
         'reset_faults': button(*fault_blocks(), tell('The four faults are back.'))}
     views = {
         'room': ((0.5, Y, 19.5), ['The CFU-7 runs hot and follows the load; use its Controller, or the Power Monitor to your right.']),
         'yard': ((0.5, Y, 2.5), ['A small base behind an Arc Fence with a gate. The reactor in the house pays for the fence, the gate, the Wall Tracker and the lights.']),
+        'icarus': ((1.5, Y, 32.5), ['An AMR-1 Icarus, cold, linked to the base. To start it: capsules from the chest into the Capsule Dock, cobblestone into the Matter Port, then Start at the Controller.',
+                                    'The first start draws 110 MJ from its own banks. If it is lost, even two capsules level the whole base.']),
         'faults': ((34.5, Y, 8.5), ['Four spans that will not go live. Look at the lamps, then use an empty hand on a post.',
                                     'The bucket, the pickaxe, the Binder and a spare post from the chest fix them.']),
     }
@@ -234,7 +257,7 @@ def prepare_world(source, destination, title=TITLE):
     (destination/'data/frozendawn_power_network.dat').write_bytes(gzip.compress(b'\x0a'+nbt.utf('')+nbt.write(10, network)))
     report = destination/'preparation.json'; info = json.loads(report.read_text())
     info.update({'mode': 'Creative, midnight', 'prelinked': len(entries),
-                 'fixtures': 'fenced yard with a gate, Wall Tracker, Sentinel light, and a house with a CFU-7 and a bank; four faulty spans; '
+                 'fixtures': 'fenced yard with a gate, Wall Tracker, Sentinel light, a house with a CFU-7 and a bank, and a cold AMR-1 Icarus; four faulty spans; '
                              'zombies, movers, an Architect and power cuts on buttons; the kit in a chest'})
     report.write_text(json.dumps(info, indent=2)+'\n')
     print(destination.resolve())
