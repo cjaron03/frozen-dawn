@@ -211,7 +211,7 @@ SLEEVE, SKIN = C['sleeve'], C['skin']
 def one_hand(age, **kw):
     """Option A: right hand, raised to the lower right, screen tipped up toward the eye; the rest of the view stays clear."""
     im = cave()
-    q = model_quads('proximity_tracker_on', screen_face(age, **kw))
+    q = model_quads('proximity_tracker_on_body', screen_face(age, **kw))
     q += box_quads((5.5, -14, 8), (10.5, -1, 13), SLEEVE)        # forearm under the grip
     q += box_quads((5.5, -1.5, 7.5), (10.5, 4.5, 13.5), SKIN)    # fist round the grip
     draw(im, pose(q, pitch=62, yaw=-12, roll=-8), (W - 245, H - 190), 15)
@@ -222,7 +222,7 @@ def one_hand(age, **kw):
 def two_hands(age, **kw):
     """Option B: both hands, held low in the middle like a map, screen square to the eye."""
     im = cave()
-    q = model_quads('proximity_tracker_on', screen_face(age, **kw))
+    q = model_quads('proximity_tracker_on_body', screen_face(age, **kw))
     q += box_quads((1, 3, 9), (4, 8, 14), SKIN) + box_quads((0.5, -12, 9.5), (4, 3, 14), SLEEVE)
     q += box_quads((12, 3, 9), (15, 8, 14), SKIN) + box_quads((12, -12, 9.5), (15.5, 3, 14), SLEEVE)
     draw(im, pose(q, pitch=72, yaw=0, roll=0), (W // 2, H - 150), 15)
@@ -244,7 +244,7 @@ def sheet_in_hand():
     a = one_hand(6).crop((W - 470, H - 420, W, H - 46))
     out.paste(scaled(a, 2), (10, 566))
     label(out, (980, 548), 'Third person and in the item frame: the same live screen, small')
-    q = model_quads('proximity_tracker_on', screen_face(6))
+    q = model_quads('proximity_tracker_on_body', screen_face(6))
     third = Image.new('RGB', (300, 260), mul(C['bg'], 0.8))
     draw(third, pose(q, pitch=35, yaw=35, roll=0), (150, 140), 11, light=0.9)
     out.paste(third, (980, 566))
