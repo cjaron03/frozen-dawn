@@ -281,6 +281,7 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 - A span that goes dead sounds every post on it, not only the one that paid. Payment can pass between two posts in the tick the power fails, and the post that paid may be the thing that broke.
 - A span over 16 wires names no position, because no one wire is at fault; its message gives the limit. Ice blocks beside a wire count as iced.
 - An alarm running when the world is saved finishes after the load, so its redstone never sticks.
+- A post between a live span and a faulty one shows the fault, not the live blue, so its light matches its words.
 
 ### Task A6: Looks, playtest and handback
 
