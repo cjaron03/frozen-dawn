@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Sweep Turret sounds: the head's servo, the lock-on chirp, and a plasma gun of its own.
+"""Sweep Turret sounds: a plasma gun's own shot, and a worn military mount around it.
 
-Pure synthesis from fixed-seed noise, so the output is the same on every run. Writes mono 44.1 kHz Vorbis (oggenc -q 5
-with a fixed serial; Minecraft attenuates only mono sounds by distance) to
+The shot is pure synthesis from fixed-seed noise. The rest is built on CC0 recordings already kept in tools/audio_sources
+(motor, latch, clank, compressed air, klaxon, groaning metal), with a little of the gun's plasma under them; which goes
+where, and by whom, is in tools/audio_sources/sweep_turret/SOURCES.md. The output is the same on every run. Writes mono
+44.1 kHz Vorbis (ffmpeg, then oggenc -q 5 with a fixed serial; Minecraft attenuates only mono sounds by distance) to
 src/main/resources/assets/frozendawn/sounds/block/sweep_turret/:
 
-    servo       loop, 1 s    the head turning
-    lock        0.34 s       the laser settles on a target
+    servo       loop, 2 s    the head turning
+    lock        0.75 s       the laser settles on a target; the latch snaps home at 0.3 s
     fire_1..3   0.42 s       one bolt leaving; three of them, a little apart in pitch, for the game to pick from
-    hit         0.3 s        a bolt landing
-    fire_stop   0.6 s        the coil winds down after the last bolt
-    overheat    1.5 s        the breech slams and the shutters vent
-    warning     loop, 1 s    past the heat limit with the cutoff off
+    hit         0.5 s        a bolt landing
+    fire_stop   1.3 s        the coil winds down after the last bolt, and the barrel ticks
+    overheat    2.4 s        the breech slams and the shutters vent
+    warning     loop, 2 s    past the heat limit with the cutoff off
 
-Every partial and modulation in a loop fits a whole number of cycles in it, and its noise is filtered over the loop
+In a loop everything wraps round the end, every tone fits a whole number of cycles, and filters and echoes run over it
 twice with the first pass thrown away, so the ends meet without a click. Pass --audition DIR to also write WAV files:
 each sound alone, the loops three times over, one whole engagement, one overheating, and one gun burning up.
 """
@@ -29,6 +31,10 @@ RATE = 44100
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'src/main/resources/assets/frozendawn/sounds/block/sweep_turret'
 TAU = 2 * math.pi
+SOURCES = ROOT / 'tools/audio_sources'
+AIRLOCK = SOURCES / 'airlock/recordings'
+GROAN = SOURCES / 'resonant/metal_groan_cc0.mp3'
+KLAXON = SOURCES / 'room_oxygen/klaxon-584001-hq.mp3'
 
 
 def noise(seed, n):
@@ -89,27 +95,110 @@ def finish(samples, peak=0.85, tail=0.0):
     return [peak * s / top * (min(1.0, (n - i) / fade) if fade else 1.0) for i, s in enumerate(samples)]
 
 
+def recording(path, speed=1.0, start=0.0, end=None):
+    """Part of a recording, slowed or sped like tape, at full level with 4 ms fades."""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(path), '-ac', '1', '-ar', str(RATE), '-f', 's16le', '-'],
+                         capture_output=True, check=True).stdout
+    x = struct.unpack(f'<{len(raw) // 2}h', raw)[int(start * RATE):int(end * RATE) if end else None]
+    out = []
+    for i in range(int((len(x) - 2) / speed)):
+        a = int(i * speed)
+        part = i * speed - a
+        out.append(x[a] * (1 - part) + x[a + 1] * part)
+    top, fade = max(map(abs, out)), int(0.004 * RATE)
+    return [v / top * min(1, i / fade, (len(out) - i) / fade) for i, v in enumerate(out)]
+
+
+def grains(x, n, seed, size):
+    """A seamless bed: overlapping windows from random places in a recording, laid round a circle."""
+    hop = n / round(2 * n / int(size * RATE))
+    w = int(hop * 2)
+    pick = noise(seed, 400)[100:]
+    out = [0.0] * n
+    for k in range(round(n / hop)):
+        a, at = int((pick[k] * 0.5 + 0.5) * (len(x) - w - 1)), int(k * hop)
+        for i in range(w):
+            out[(at + i) % n] += x[a + i] * math.sin(math.pi * i / w)
+    return finish(out, 1.0)
+
+
+def fading(samples, seconds):
+    return [s * math.exp(-i / RATE / seconds) for i, s in enumerate(samples)]
+
+
+def low(samples, cutoff, loop=False):
+    return sweep(samples, lambda t: cutoff, 0.8, 'low', loop)
+
+
+def room(samples, wet, loop=False):
+    """A small metal room: four damped echoes in a ring, then two smears."""
+    source = samples * 2 if loop else samples
+    ring = [0.0] * len(source)
+    for ms in (29.7, 37.1, 41.1, 43.7):
+        size = int(ms * RATE / 1000)
+        line, dull, p = [0.0] * size, 0.0, 0
+        for i, s in enumerate(source):
+            echo = line[p]
+            dull = 0.6 * echo + 0.4 * dull
+            line[p] = s + 0.72 * dull
+            ring[i] += echo
+            p = (p + 1) % size
+    for ms in (5.0, 1.7):
+        size = int(ms * RATE / 1000)
+        line, p = [0.0] * size, 0
+        for i, s in enumerate(ring):
+            echo = line[p]
+            line[p] = s + 0.7 * echo
+            ring[i] = echo - 0.7 * line[p]
+            p = (p + 1) % size
+    return [a + wet * b for a, b in zip(samples, ring[-len(samples):])]
+
+
+def roar(seed, n, rate):
+    """Brown noise through six all-passes sliding together, the roar the Sever Lash is built on. A loop of n samples."""
+    level, brown = 0.0, []
+    for s in noise(seed, n):
+        level = level * 0.995 + s * 0.07
+        brown.append(level)
+    brown = low(brown, 900, True)
+    state, back = [0.0] * 6, 0.0
+    for turn in range(2):
+        out = []
+        for i, s in enumerate(brown):
+            if i % 16 == 0:
+                f = 250 * (2600 / 250) ** (0.5 - 0.5 * math.cos(TAU * rate * i / RATE))
+                a = (math.tan(math.pi * f / RATE) - 1) / (math.tan(math.pi * f / RATE) + 1)
+            y = s + 0.55 * back
+            for k in range(6):
+                z = a * y + state[k]
+                state[k] = y - a * z
+                y = z
+            back = y
+            out.append(0.5 * (s + y))
+    return finish(out, 1.0)
+
+
+def mounted(samples, wet, k, peak, tail=0.0, loop=False):
+    """The last steps every sound but the shot shares: the room, the drive, and nothing under 40 Hz."""
+    return finish(sweep(drive(room(samples, wet, loop), k), lambda t: 40, 0.7, 'high', loop), peak, tail)
+
+
 def servo():
-    """A geared motor: a 180 Hz whine and its teeth at 720 Hz, wavering a little, with dry grit."""
-    n = RATE
-    whirr = tone(n, lambda t: 180 + 6 * math.cos(TAU * 3 * t), saw)
-    teeth = tone(n, lambda t: 720 + 24 * math.cos(TAU * 3 * t))
-    ring = tone(n, lambda t: 1440 + 48 * math.cos(TAU * 3 * t))
-    grit = sweep(noise(7741, n), lambda t: 2600, 2.5, loop=True)
-    chop = lambda t: 0.25 * (0.6 + 0.4 * math.sin(TAU * 30 * t))
-    return finish(drive(mix((whirr, 0.5), (teeth, 0.24), (ring, 0.08), (grit, chop)), 1.2), 0.5)
+    """A small machine running, with a loose rattle and a 58 Hz hum."""
+    n = 2 * RATE
+    motor = grains(low(recording(AIRLOCK / 'foley100/machine_03.ogg', 0.8), 3200), n, 811, 0.2)
+    rattle = grains(recording(AIRLOCK / 'rattle1.wav', 0.7, 0.12, 0.48), n, 823, 0.16)
+    return mounted(mix((motor, 1.0), (rattle, 0.16), (tone(n, lambda t: 58, saw), 0.22)), 0.12, 1.3, 0.6, loop=True)
 
 
 def lock():
-    """Two short pips and a longer one a fourth higher."""
-    n = int(0.34 * RATE)
-    out = [0.0] * n
-    for at, length, f in ((0.0, 0.045, 1480), (0.075, 0.045, 1480), (0.15, 0.17, 1976)):
-        for i in range(int(length * RATE)):
-            t = i / RATE
-            env = min(1.0, t / 0.002) * min(1.0, (length - t) / 0.02)
-            out[int(at * RATE) + i] += env * math.tanh(1.8 * (math.sin(TAU * f * t) + 0.3 * math.sin(TAU * 2 * f * t)))
-    return finish(out, 0.6)
+    """The coil charges up through a squeaking latch, which snaps home."""
+    n = int(0.75 * RATE)
+    climb = lambda t: 300 + 1500 * min(1, t / 0.3) ** 2
+    swell = lambda t: min(1, t / 0.25) ** 2 * (1 if t < 0.3 else math.exp(-(t - 0.3) / 0.09))
+    charge = mix((tone(n, climb), lambda t: 0.28 * swell(t)), (tone(n, lambda t: 1.52 * climb(t)), lambda t: 0.14 * swell(t)))
+    return mounted(timeline(0.75, (0, recording(AIRLOCK / 'squeakyclick1.wav', 0.85), 0.55),
+                            (0.3, recording(AIRLOCK / 'clank1.wav', 1.5, 0.1), 0.7), (0, charge, 1)), 0.18, 1.3, 0.7, 0.1)
 
 
 def bolt(pitch, seed):
@@ -134,56 +223,38 @@ def fire_3(): return bolt(1.07, 6067)
 
 
 def hit():
-    """A crack and a sizzle."""
-    n = int(0.3 * RATE)
-    knock = tone(n, lambda t: 90 + 420 * math.exp(-t / 0.012))
-    burst = sweep(noise(6073, n), lambda t: 900 + 4200 * math.exp(-t / 0.03), 1.1)
-    fry = sweep(noise(6079, n), lambda t: 4200, 1.6)
-    chop = lambda t: 0.35 * math.exp(-t / 0.09) * (0.5 + 0.5 * math.sin(TAU * 47 * t))
-    return finish(drive(mix((knock, lambda t: math.exp(-t / 0.035)), (burst, lambda t: 1.3 * math.exp(-t / 0.04)), (fry, chop)), 1.5), 0.6, 0.06)
+    """A thump, struck metal and a spit of air."""
+    thump = tone(int(0.2 * RATE), lambda t: 55 + 160 * math.exp(-t / 0.02))
+    return mounted(timeline(0.5, (0, fading(thump, 0.05), 1), (0, fading(recording(AIRLOCK / 'clank1.wav', 1.1, 0.1), 0.09), 0.6),
+                            (0.015, fading(recording(AIRLOCK / 'air_short.mp3', 1.2, 0.3), 0.1), 0.6)), 0.12, 1.8, 0.75, 0.1)
 
 
 def fire_stop():
-    """The gun's note sags two octaves and the mouth shuts, with a relay's tick at the end."""
-    n = int(0.6 * RATE)
-    note = tone(n, lambda t: 110 * 2 ** (-2 * t / 0.6), saw)
-    high = tone(n, lambda t: 1760 * 2 ** (-3.2 * t / 0.6))
-    mouth = sweep(note, lambda t: 1600 * math.exp(-t / 0.18) + 180, 2.5)
-    hiss = sweep(noise(6029, n), lambda t: 3800 * math.exp(-t / 0.3) + 500, 1.2)
-    tick = sweep(noise(6037, n), lambda t: 2400, 3)
-    out = mix((mouth, lambda t: 1.6 * math.exp(-t / 0.25)), (high, lambda t: 0.22 * math.exp(-t / 0.16)), (hiss, lambda t: 0.5 * math.exp(-t / 0.12)),
-              (tick, lambda t: 1.4 * math.exp(-(t - 0.44) / 0.006) if t >= 0.44 else 0.0))
-    return finish(drive(out, 1.4), 0.75, 0.05)
+    """The shot's chord sinks, the breech clanks open with a breath of air, and the barrel ticks as it cools."""
+    n = int(1.3 * RATE)
+    sink = lambda t: 60 + 420 * math.exp(-t / 0.16)
+    chord = mix((tone(n, sink), 0.9), (tone(n, lambda t: 1.52 * sink(t)), 0.5), (tone(n, lambda t: 2.31 * sink(t)), 0.28))
+    tick = recording(AIRLOCK / 'clank1.wav', 2.6, 0.1, 0.3)
+    return mounted(timeline(1.3, (0, fading(low(chord, 1500), 0.16), 0.5), (0.06, recording(AIRLOCK / 'clank1.wav', 0.75, 0.1), 0.9),
+                            (0.12, fading(recording(AIRLOCK / 'air_short.mp3', 0.75, 0.3), 0.25), 0.45),
+                            (0.62, tick, 0.25), (0.78, tick, 0.17), (1.0, tick, 0.1)), 0.2, 1.3, 0.75, 0.2)
 
 
 def overheat():
-    """The breech slams, then the shutters let the heat out: a long jet of steam that thins away."""
-    n = int(1.5 * RATE)
-    slam = tone(n, lambda t: 62 + 120 * math.exp(-t / 0.02))
-    clank = mix(*((tone(n, lambda t, f=f: f), g) for f, g in ((431, 0.5), (1093, 0.35), (1787, 0.25), (2741, 0.15))))
-    jet = sweep(noise(6043, n), lambda t: 5200 * math.exp(-t / 0.9) + 900, 0.9)
-    low = sweep(noise(6047, n), lambda t: 520, 1.0)
-    env = lambda t: 0.0 if t < 0.09 else min(1.0, (t - 0.09) / 0.05) * math.exp(-(t - 0.09) / 0.5)
-    out = mix((slam, lambda t: 1.2 * math.exp(-t / 0.07)), (clank, lambda t: 0.6 * math.exp(-t / 0.05)), (jet, lambda t: 1.5 * env(t)),
-              (low, lambda t: 0.9 * env(t)))
-    return finish(drive(out, 1.3), 0.85, 0.3)
+    """The breech slams shut, compressed air bursts out of the shutters, and the hot metal groans."""
+    boom = tone(int(0.5 * RATE), lambda t: 42 + 70 * math.exp(-t / 0.03))
+    return mounted(timeline(2.4, (0, fading(boom, 0.12), 0.9), (0, recording(AIRLOCK / 'clank1.wav', 0.5, 0.1), 1),
+                            (0.1, recording(AIRLOCK / 'mechanical2.wav', 0.75), 0.5),
+                            (0.22, recording(AIRLOCK / 'air_long.mp3', 0.6, 1.3, 2.4), 0.5),
+                            (0.28, recording(AIRLOCK / 'air_long.mp3', 0.85, 1.55), 0.6),
+                            (0.7, fading(recording(GROAN, 0.7, 1.8, 3.0), 0.6), 0.35)), 0.22, 1.5, 0.88, 0.5)
 
 
 def warning():
-    """A field klaxon, two honks a second, over crackling insulation."""
-    n = RATE
-    gate = lambda t: max(0.0, min(1.0, 40 * (t * 2 % 1) , 40 * (0.55 - t * 2 % 1)))
-    horn = mix((tone(n, lambda t: 440, saw), 0.7), (tone(n, lambda t: 587, saw), 0.5))
-    horn = sweep(horn, lambda t: 1300, 1.6, loop=True)
-    fry = sweep(noise(6053, n), lambda t: 3400, 1.5, loop=True)
-    pops = {int(t * RATE) for t in (0.06, 0.13, 0.31, 0.38, 0.47, 0.62, 0.71, 0.77, 0.93)}
-    env, crackle = 0.0, []
-    for i, s in enumerate(fry):
-        env = 1.0 if i in pops else env * 0.997
-        crackle.append(s * env)
-    return finish(drive(mix((horn, gate), (crackle, 1.1)), 1.6), 0.7)
-
-
+    """A klaxon once every two seconds, over straining metal and the plasma roar."""
+    horn = timeline(2, (0, recording(KLAXON, 0.82, 0, 0.85), 1))
+    strain = grains(recording(GROAN, 0.6, 1.8, 4.0), 2 * RATE, 877, 0.4)
+    return mounted(mix((horn, 0.8), (strain, 0.3), (roar(881, 2 * RATE, 0.5), 0.5)), 0.2, 1.6, 0.8, loop=True)
 
 
 def write_wav(path, samples):
@@ -237,7 +308,7 @@ def auditions(s):
     # Laid to mockup-firing-motion.gif: the head turns, the laser locks, eighteen bolts, and it winds down.
     yield 'an-engagement', timeline(5.4, (0.35, turn(0.35), 0.35), (0.75, s['lock'], 0.6), *volley(s, 1.3, 18, 0.75),
                                     *((1.6 + EVERY * i, s['hit'], 0.4) for i in range(18)), (3.95, s['fire_stop'], 0.5), (4.45, turn(0.5), 0.3))
-    yield 'an-overheat', timeline(5.6, *volley(s, 0.1, 22), (3.4, s['overheat'], 0.95))
+    yield 'an-overheat', timeline(6, *volley(s, 0.1, 22), (3.4, s['overheat'], 0.95))
     yield 'burning-up', timeline(5.4, *volley(s, 0.1, 34, 0.7), (1.0, held(s['warning'], 4.1), 0.45))
 
 
