@@ -152,6 +152,11 @@ public final class ArcFenceGateBlock extends HorizontalDirectionalBlock implemen
         if (!level.isClientSide() && !old.is(this)) level.scheduleTick(pos, this, 1);
     }
 
+    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+        if (!level.isClientSide() && !next.is(this)) ArcFenceGrid.broken(level, pos);
+        super.onRemove(state, level, pos, next, moved);
+    }
+
     @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moved) {
         super.neighborChanged(state, level, pos, block, from, moved);
         if (!level.isClientSide()) level.scheduleTick(pos, this, 1);

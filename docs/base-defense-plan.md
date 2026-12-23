@@ -274,6 +274,14 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 - [ ] **Step 4: Run** it with `-PfdTests=arcfence,floodlight,walltracker` and expect it to pass.
 - [ ] **Step 5: Commit** `feat: add fault lights and an alarm to the arc fence`.
 
+**Rulings made while building A1 to A5:**
+- `-PfdTests` matches test method names, not class names, so the fragments above select nothing by class; the tests were run by method name.
+- An open gate's folded leaves are solid, 2 px on each side. Without that, a badge carrier brushing the side of an open gate was shocked by the wire beside it.
+- A Conduit Binder used on the gate's upper half links the lower half, which holds the load.
+- A span that goes dead sounds every post on it, not only the one that paid. Payment can pass between two posts in the tick the power fails, and the post that paid may be the thing that broke.
+- A span over 16 wires names no position, because no one wire is at fault; its message gives the limit. Ice blocks beside a wire count as iced.
+- An alarm running when the world is saved finishes after the load, so its redstone never sticks.
+
 ### Task A6: Looks, playtest and handback
 
 - [ ] **Step 1: Build** the approved gate and post models and the tracker's glass. Commit `feat: draw the tracker and fence upgrades`.

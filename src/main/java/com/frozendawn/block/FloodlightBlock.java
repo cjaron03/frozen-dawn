@@ -45,7 +45,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * The ORSA Floodlight: a 400 W grid light that throws a 24-block beam along its facing. In Sentinel mode it waits dark
- * and unpaid until a wall tracker on its own network, within 16 blocks, sees a mover.
+ * and unpaid until something on its own network calls it from within 16 blocks: a wall tracker that sees a mover, or an
+ * arc fence post sounding its alarm.
  */
 public final class FloodlightBlock extends Block implements GridLight {
     public static final int WATTS = 400, RANGE = 24, SENTINEL_RANGE = 16;
@@ -55,7 +56,7 @@ public final class FloodlightBlock extends Block implements GridLight {
     public static final BooleanProperty ENABLED = BlockStateProperties.ENABLED;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
     public static final BooleanProperty SENTINEL = BooleanProperty.create("sentinel");
-    /** A Sentinel light a tracker has called: it asks the grid for its 400 W, and lights once they are granted. */
+    /** A Sentinel light that has been called: it asks the grid for its 400 W, and lights once they are granted. */
     public static final BooleanProperty ALERT = BooleanProperty.create("alert");
 
     private static final VoxelShape FLOOR = Block.box(2, 0, 3, 14, 16, 14);
@@ -127,8 +128,8 @@ public final class FloodlightBlock extends Block implements GridLight {
 
     /**
      * Called at each grid allocation, and on its own 20-tick check for a light on no network. A Sentinel light first
-     * raises ALERT, which asks for power at the next allocation, so it lights one allocation after its tracker goes
-     * active; it drops ALERT and goes dark at the first allocation after the tracker goes quiet.
+     * raises ALERT, which asks for power at the next allocation, so it lights one allocation after its caller goes
+     * active; it drops ALERT and goes dark at the first allocation after the caller goes quiet.
      */
     @Override public void setGridPowered(ServerLevel level, BlockPos pos, boolean powered) {
         if (!level.isLoaded(pos)) return;
@@ -141,23 +142,24 @@ public final class FloodlightBlock extends Block implements GridLight {
         track(level, pos, lit);
     }
 
-    /** An active wall tracker on this light's own network, within 16 blocks. */
+    /** An active wall tracker, or an arc fence post sounding its alarm, on this light's own network, within 16 blocks. */
     static boolean called(ServerLevel level, BlockPos pos) {
         for (var node : PowerNetworks.component(level, pos)) {
             if (node.equals(pos) || node.distSqr(pos) > SENTINEL_RANGE * SENTINEL_RANGE || !level.isLoaded(node)) continue;
             var state = level.getBlockState(node);
             if (state.getBlock() instanceof WallTrackerBlock && state.getValue(WallTrackerBlock.ACTIVE)) return true;
+            if (level.getBlockEntity(node) instanceof ArcFencePostBlockEntity post && post.alarmed()) return true;
         }
         return false;
     }
 
     /**
-     * A wall tracker went active or quiet: its Sentinel lights within 16 blocks on its network decide at once, so a
+     * A wall tracker or an arc fence post went active, quiet or away: its Sentinel lights within 16 blocks on its network decide at once, so a
      * called light asks for power at the very next allocation and a released one goes dark on this ping.
      */
-    public static void trackerChanged(ServerLevel level, BlockPos tracker) {
-        for (var node : PowerNetworks.component(level, tracker)) {
-            if (node.distSqr(tracker) > SENTINEL_RANGE * SENTINEL_RANGE || !level.isLoaded(node)) continue;
+    public static void callerChanged(ServerLevel level, BlockPos caller) {
+        for (var node : PowerNetworks.component(level, caller)) {
+            if (node.distSqr(caller) > SENTINEL_RANGE * SENTINEL_RANGE || !level.isLoaded(node)) continue;
             var state = level.getBlockState(node);
             if (state.getBlock() instanceof FloodlightBlock light && state.getValue(SENTINEL))
                 light.setGridPowered(level, node, PowerNetworks.powered(level, node));

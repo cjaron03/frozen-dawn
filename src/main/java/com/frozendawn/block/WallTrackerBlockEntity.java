@@ -80,7 +80,7 @@ public final class WallTrackerBlockEntity extends BlockEntity implements Powered
         var state = getBlockState().setValue(WallTrackerBlock.ACTIVE, count > 0).setValue(WallTrackerBlock.BLINK, count > 0);
         boolean wasActive = getBlockState().getValue(WallTrackerBlock.ACTIVE);
         if (state != getBlockState()) l.setBlock(worldPosition, state, 3);
-        if (wasActive != count > 0) FloodlightBlock.trackerChanged(l, worldPosition);
+        if (wasActive != count > 0) FloodlightBlock.callerChanged(l, worldPosition);
         if (signal() != before) l.updateNeighborsAt(worldPosition, state.getBlock());
         setChanged();
     }
