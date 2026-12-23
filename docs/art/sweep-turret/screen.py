@@ -176,7 +176,7 @@ def screen(name, tick=0):
         rivet(d, x, y)
     text(im, 12, 5, 'ST-9', YELLOW, 2, True)
     text(im, 64, 5, 'SWEEP TURRET', INK)
-    text(im, 64, 14, 'ORSA Field Ordnance', MUTED)
+    text(im, 64, 14, 'ORSA Civilian Control', MUTED)
     text(im, W - 12, 5, 'KILLS', MUTED, right=True)
     text(im, W - 12, 14, f'{st["kills"]:04d}', INK, right=True)
     hazard(d, 2, 25, W - 2, 29)
@@ -229,9 +229,10 @@ def screen(name, tick=0):
 
 # ---------------------------------------------------------------- the boot
 
-LINES = (('PASS', 'BREECH INTERLOCK CLOSED'), ('PASS', 'PLASMA COIL ... 40 KW'), ('PASS', 'ORSA FIRE CONTROL v9.1.3-FRZN'),
-         ('PASS', 'BEARING RING ZEROED'), ('PASS', 'BADGE READER ONLINE'), ('PASS', 'WALL TRACKER LINKED'),
-         ('ARMED', 'WEAPON IS LIVE'))
+# The Shepherd's boot reads "ORSA CIVILIAN SUPPORT SERIES". This gun was built for the same evacuation queues.
+LINES = (('PASS', 'EVACUATION QUEUE MODE LOADED'), ('PASS', 'CROWD MODEL ... 4,000 PERSONS'), ('PASS', 'PLASMA COIL ... 40 KW'),
+         ('PASS', 'BOARDING BADGES EXEMPT'), ('SKIP', 'VERBAL WARNING'), ('PASS', 'WALL TRACKER LINKED'),
+         ('ARMED', 'PLEASE REMAIN CALM'))
 STAMP, OPEN, DONE = 52, 60, 72                                              # ticks: the stencil lands, the doors part, the screen is up
 
 
@@ -260,7 +261,7 @@ def shutters(tick, tracker=True, armed=True):
     if tick >= 16:
         for a, b in ((-1, 0), (1, 0)):
             d.line((W // 2 + a * 34, 44, W // 2 + a * 60, 44), c)
-    text(im, 14, 24, 'ORSA', INK, 2, True); text(im, 14, 42, 'FIELD', YELLOW); text(im, 14, 52, 'ORDNANCE', YELLOW)
+    text(im, 14, 24, 'ORSA', INK, 2, True); text(im, 14, 42, 'CIVILIAN', YELLOW); text(im, 14, 52, 'CONTROL', YELLOW)
     text(im, W - 14, 24, 'ST-9', INK, 2, True, right=True); text(im, W - 14, 42, 'SWEEP', YELLOW, right=True); text(im, W - 14, 52, 'TURRET', YELLOW, right=True)
     for i, (tag, line) in enumerate(LINES):
         at = 5 + i * 6
@@ -269,8 +270,8 @@ def shutters(tick, tracker=True, armed=True):
         if not tracker and i == 5:
             tag, line = 'WARN', 'NO WALL TRACKER. AIM IS FIXED'
         if not armed and i == 6:
-            tag, line = 'SAFE', 'WEAPON IS SAFE. ARM TO FIRE'
-        rgb = {'PASS': GREEN, 'SAFE': GREEN, 'WARN': AMBER, 'ARMED': RED}[tag]
+            tag, line = 'SAFE', 'PLEASE FORM AN ORDERLY LINE'
+        rgb = {'PASS': GREEN, 'SAFE': GREEN, 'WARN': AMBER, 'SKIP': AMBER, 'ARMED': RED}[tag]
         if tick == at:
             d.rectangle((18, 82 + i * 11, W - 19, 91 + i * 11), fill=tuple(k // 3 for k in rgb))
         text(im, 22, 83 + i * 11, '[', rgb); text(im, 45, 83 + i * 11, tag, rgb, centre=True); text(im, 66, 83 + i * 11, ']', rgb)
