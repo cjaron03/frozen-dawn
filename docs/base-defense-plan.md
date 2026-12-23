@@ -98,7 +98,7 @@ Added by the owner in the visual pass, 2026-12-22:
 - **9a. Live wire arcs to hostile mobs** within half a block. A zombie that stopped against a post never touched the wire. Only `Enemy` mobs: animals, villagers and the mod's mobs that are not `Enemy` must still touch it.
 - **9b. The arc rests.** After a shock, the next arc to an Architect that is not touching waits 1 to 2.5 seconds, rolled each time, so some get over. Touch still shocks every half second. Measured on a lone Architect against a two-high fence, with no golem: 26 of 72 got over.
 
-- **9c. The handheld's body is a slide** (mockup D). Switched off it stays shut in the hand. Switched on, or pulled out already on, the screen and aerial slide up out of a sleeve in a third of a second, ORSA boots for 1.2 seconds, and the scan starts. Switched off, it snaps shut. The ping and return stay silent until the boot is over.
+- **9c. The handheld's body is a slide** (mockup D). Switched off it stays shut in the hand. Switched on, or pulled out already on, the screen and aerial slide up out of a sleeve in 0.9 seconds (a third of a second was too fast to see: owner), ORSA boots for 1.2 seconds, and the scan starts. Switched off, it snaps shut. The ping and return stay silent until the boot is over.
 - **9d. The holder's own hand grips it**, in their skin, wide or slim, plain to see in first person.
 - **9e. On but unpaid, the glass reads NO POWER.** The live screen has bolder marks: a friend is a hollow ring, a big mover a larger dot, and a battery shows the holder's own charge. Another player's charge is not known here, so theirs shows no battery.
 

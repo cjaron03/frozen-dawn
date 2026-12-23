@@ -17,8 +17,19 @@ class TrackerSlideTest {
     @Test void pulledOutSwitchedOnItOpensOnceItIsUp() {
         var slide = new TrackerSlide(100, true, true);
         assertEquals(0, slide.open(100 + TrackerSlide.RAISE_TICKS), 1e-9);
-        assertTrue(slide.open(100 + TrackerSlide.RAISE_TICKS + 2) > .2);
+        assertTrue(slide.open(100 + TrackerSlide.RAISE_TICKS + TrackerSlide.OPEN_TICKS / 2) > .2);
         assertEquals(1, slide.open(100 + TrackerSlide.RAISE_TICKS + TrackerSlide.OPEN_TICKS), 1e-9);
+    }
+
+    /** Owner, 2026-12-22: "animation is way to fast lol. when it flips out so you barely see it". */
+    @Test void theSlideIsSlowEnoughToWatch() {
+        var slide = new TrackerSlide(0, false, false);
+        slide.update(50, true, true);
+        assertTrue(slide.open(55) < .5, "Not half out after a quarter of a second");
+        assertTrue(slide.open(60) > .5 && slide.open(60) < .95, "Still moving after half a second");
+        slide.update(200, false, false);
+        assertTrue(slide.open(204) > .3, "Still going in after a fifth of a second");
+        assertEquals(0, new TrackerSlide(0, true, true).open(7), 1e-9, "Shut until the hand has raised it");
     }
 
     @Test void switchingOnOpensBootsAndThenScans() {
