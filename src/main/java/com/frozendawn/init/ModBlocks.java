@@ -175,6 +175,9 @@ public class ModBlocks {
     public static final DeferredBlock<com.frozendawn.block.ArcFenceWireBlock> ARC_FENCE_WIRE = BLOCKS.register("arc_fence_wire",
             () -> new com.frozendawn.block.ArcFenceWireBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_ORANGE)
                     .strength(3f, 6f).requiresCorrectToolForDrops().sound(SoundType.COPPER).noOcclusion().randomTicks()));
+    public static final DeferredBlock<com.frozendawn.block.ArcFenceGateBlock> ARC_FENCE_GATE = BLOCKS.register("arc_fence_gate",
+            () -> new com.frozendawn.block.ArcFenceGateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
+                    .strength(3f, 6f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK)));
 
     public static final DeferredBlock<com.frozendawn.block.UplinkConsoleBlock> UPLINK_CONSOLE = BLOCKS.register("uplink_console",
             () -> new com.frozendawn.block.UplinkConsoleBlock(BlockBehaviour.Properties.of().strength(4f).requiresCorrectToolForDrops().sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)

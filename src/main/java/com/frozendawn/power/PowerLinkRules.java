@@ -30,6 +30,8 @@ public final class PowerLinkRules {
                 || state.getBlock() instanceof com.frozendawn.block.PlumbLineBlock
                 || state.getBlock() instanceof com.frozendawn.block.WallTrackerBlock
                 || state.getBlock() instanceof com.frozendawn.block.ArcFencePostBlock
+                || state.getBlock() instanceof com.frozendawn.block.ArcFenceGateBlock
+                        && state.getValue(com.frozendawn.block.ArcFenceGateBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER
                 || state.getBlock() instanceof com.frozendawn.block.PowerMonitorBlock
                 || state.getBlock() instanceof com.frozendawn.block.AirlockControllerBlock
                 || state.getBlock() instanceof com.frozendawn.block.ResistiveHeaterBlock
@@ -39,6 +41,10 @@ public final class PowerLinkRules {
                 || state.getBlock() instanceof com.frozendawn.block.HyperionPortBlock
                 || state.getBlock() instanceof com.frozendawn.block.IcarusPowerPortBlock
                 || state.getBlock() instanceof com.frozendawn.block.OxygenReservoirBlock ? 16 : 0;
+    }
+    /** The block a Binder aimed at pos links: a gate's upper half stands for its lower, which holds the load. */
+    public static BlockPos endpoint(BlockState state, BlockPos pos) {
+        return state.getBlock() instanceof com.frozendawn.block.ArcFenceGateBlock ? com.frozendawn.block.ArcFenceGateBlock.lower(state, pos) : pos;
     }
     /** Coolant plumbing shares the Binder and link store but never joins the electrical graph. */
     public static boolean coolant(BlockState state) {

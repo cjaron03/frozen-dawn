@@ -91,16 +91,20 @@ public class ArcFenceWireBlock extends IronBarsBlock {
     @Override protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor,
             LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         BlockState next = super.updateShape(state, direction, neighbor, level, pos, neighborPos);
-        if (direction.getAxis().isHorizontal() && neighbor.getBlock() instanceof ArcFencePostBlock) {
+        if (direction.getAxis().isHorizontal() && reachesTo(neighbor, direction)) {
             next = next.setValue(PROPERTY_BY_DIRECTION.get(direction), true);
         }
         return next;
     }
 
-    /** Wire reaches out to a post beside it, as bars reach to a solid face. */
+    /** Wire reaches out to a post beside it, or a gate's end, as bars reach to a solid face. */
+    private static boolean reachesTo(BlockState neighbor, Direction d) {
+        return neighbor.getBlock() instanceof ArcFencePostBlock || ArcFenceGateBlock.joins(neighbor, d);
+    }
+
     private static BlockState withPosts(BlockState state, LevelAccessor level, BlockPos pos) {
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            if (level.getBlockState(pos.relative(d)).getBlock() instanceof ArcFencePostBlock) {
+            if (reachesTo(level.getBlockState(pos.relative(d)), d)) {
                 state = state.setValue(PROPERTY_BY_DIRECTION.get(d), true);
             }
         }
@@ -133,7 +137,7 @@ public class ArcFenceWireBlock extends IronBarsBlock {
             var centre = pos.getCenter();
             server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState()),
                     centre.x, centre.y, centre.z, 12 * state.getValue(ICE), 0.3, 0.4, 0.3, 0.05);
-            if (state.getValue(LIVE)) shock(server, pos, player);
+            if (shocks(state)) shock(server, pos, player);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide());
     }
@@ -152,7 +156,18 @@ public class ArcFenceWireBlock extends IronBarsBlock {
     }
 
     @Override protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (level instanceof ServerLevel server && state.getValue(LIVE) && entity instanceof LivingEntity living
+        contact(state, level, pos, entity);
+    }
+
+    /** Whether touching this state shocks: live wire, or a live gate that is shut. */
+    public static boolean shocks(BlockState state) {
+        return state.getBlock() instanceof ArcFenceWireBlock ? state.getValue(LIVE)
+                : state.getBlock() instanceof ArcFenceGateBlock && state.getValue(LIVE) && !state.getValue(ArcFenceGateBlock.OPEN);
+    }
+
+    /** An entity in this wire's or gate's block: shocks it if it touches. */
+    static void contact(BlockState state, Level level, BlockPos pos, Entity entity) {
+        if (level instanceof ServerLevel server && shocks(state) && entity instanceof LivingEntity living
                 && touches(state, level, pos, living)) shock(server, pos, living);
     }
 
@@ -177,8 +192,8 @@ public class ArcFenceWireBlock extends IronBarsBlock {
 
     /**
      * Shocks a living body against the live wire at pos: 4 damage with no attacker, a knockback of 0.6 away from the
-     * wire, Slowness II for 60 ticks, and a 2-second stun on an Architect, at most one in 5 seconds. Its paying post draws 1 kW more for the next
-     * grid allocation. At most once every 10 ticks a body. Returns whether it shocked.
+     * wire, Slowness II for 60 ticks, and a 2-second stun on an Architect, at most one in 5 seconds. Its paying post
+     * draws 1 kW more for the next grid allocation. At most once every 10 ticks a body. Returns whether it shocked.
      */
     public static boolean shock(ServerLevel level, BlockPos pos, LivingEntity entity) {
         if (!entity.isAlive() || entity.isSpectator() || entity instanceof Player player && player.isCreative()) return false;

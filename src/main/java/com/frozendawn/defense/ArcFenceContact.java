@@ -40,8 +40,7 @@ public final class ArcFenceContact {
                 (int) Math.floor(box.maxX), (int) Math.floor(box.maxY), (int) Math.floor(box.maxZ))) {
             if (!level.isLoaded(pos)) continue;   // never load a chunk to look
             var state = level.getBlockState(pos);
-            if (state.getBlock() instanceof ArcFenceWireBlock && state.getValue(ArcFenceWireBlock.LIVE)
-                    && ArcFenceWireBlock.touches(state, level, pos, body, reach)) {
+            if (ArcFenceWireBlock.shocks(state) && ArcFenceWireBlock.touches(state, level, pos, body, reach)) {
                 ArcFenceWireBlock.shock(level, pos.immutable(), body);
                 return;
             }

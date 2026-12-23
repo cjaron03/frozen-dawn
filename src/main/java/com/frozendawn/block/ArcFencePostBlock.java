@@ -67,7 +67,7 @@ public final class ArcFencePostBlock extends Block implements EntityBlock {
 
     private static BlockState connect(BlockState state, Direction d, BlockState neighbor) {
         boolean joined = d.getAxis().isVertical() ? neighbor.getBlock() instanceof ArcFencePostBlock
-                : neighbor.getBlock() instanceof ArcFenceWireBlock;
+                : neighbor.getBlock() instanceof ArcFenceWireBlock || ArcFenceGateBlock.joins(neighbor, d);
         return state.setValue(SIDES.get(d), joined);
     }
 

@@ -62,8 +62,7 @@ public final class ArcFenceHum extends AbstractTickableSoundInstance {
         var mc = Minecraft.getInstance();
         boolean keep = mc.player != null && mc.level != null && !mc.player.isRemoved()
                 && mc.player.position().distanceTo(wire.getCenter()) <= RANGE + 1
-                && mc.level.getBlockState(wire).getBlock() instanceof ArcFenceWireBlock
-                && mc.level.getBlockState(wire).getValue(ArcFenceWireBlock.LIVE);
+                && ArcFenceWireBlock.shocks(mc.level.getBlockState(wire));
         fading = !keep;
         volume = keep ? Math.min(VOLUME, volume + FADE) : volume - FADE;
         if (volume <= 0) {

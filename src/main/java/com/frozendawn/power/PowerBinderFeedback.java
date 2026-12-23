@@ -31,6 +31,7 @@ public final class PowerBinderFeedback {
     /** The caller supplies only a server-derived aim. Queries never change links or selection. */
     public static PowerBinderPayload snapshot(ServerPlayer player, BlockPos aimed) {
         var level = player.serverLevel(); var stack = held(player);
+        if (aimed != null && level.isLoaded(aimed)) aimed = PowerLinkRules.endpoint(level.getBlockState(aimed), aimed);
         if (stack.isEmpty()) return empty(level.dimension().location().toString());
         var anchor = stack.get(ModDataComponents.CONDUIT_ANCHOR);
         var source = anchor != null && anchor.dimension().equals(level.dimension()) ? anchor.pos() : null;

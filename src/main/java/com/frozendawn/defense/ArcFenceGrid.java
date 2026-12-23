@@ -1,6 +1,7 @@
 package com.frozendawn.defense;
 
 import com.frozendawn.FrozenDawn;
+import com.frozendawn.block.ArcFenceGateBlock;
 import com.frozendawn.block.ArcFencePostBlock;
 import com.frozendawn.block.ArcFencePostBlockEntity;
 import com.frozendawn.block.ArcFenceWireBlock;
@@ -40,8 +41,11 @@ public final class ArcFenceGrid {
     private ArcFenceGrid() {
     }
 
+    /** Wire, or either half of a gate, which carries a span as a wire does. */
     public static boolean isWire(Level level, BlockPos pos) {
-        return level.isLoaded(pos) && level.getBlockState(pos).getBlock() instanceof ArcFenceWireBlock;
+        if (!level.isLoaded(pos)) return false;
+        Block block = level.getBlockState(pos).getBlock();
+        return block instanceof ArcFenceWireBlock || block instanceof ArcFenceGateBlock;
     }
 
     public static boolean isPost(Level level, BlockPos pos) {

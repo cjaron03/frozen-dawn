@@ -23,6 +23,7 @@
     "frozendawn:wall_tracker",
     "frozendawn:floodlight",
     "frozendawn:arc_fence_post",
-    "frozendawn:arc_fence_wire"
+    "frozendawn:arc_fence_wire",
+    "frozendawn:arc_fence_gate"
   ]
 }

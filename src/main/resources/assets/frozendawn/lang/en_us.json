@@ -1383,6 +1383,8 @@
   "block.frozendawn.wall_tracker.hint": "Sees movement all round, 24 blocks, through walls. Redstone signal rises as the nearest mover closes. 1 kW grid load.",
   "block.frozendawn.arc_fence_post": "Arc Fence Post",
   "block.frozendawn.arc_fence_post.hint": "Powers the arc fence wire it touches. 500 W grid load while a span it bounds is intact, more for each shock.",
+  "block.frozendawn.arc_fence_gate": "Arc Fence Gate",
+  "block.frozendawn.arc_fence_gate.hint": "Carries the span like two wires. Powered, it opens for an ORSA ID Badge. Unpowered, open it by hand. 500 W grid load.",
   "block.frozendawn.arc_fence_wire": "Arc Fence Wire",
   "block.frozendawn.arc_fence_wire.hint": "Live between powered posts, up to 16 wires a span. Shocks anything that touches it. Water or ice shorts it.",
   "block.frozendawn.floodlight": "Floodlight",
