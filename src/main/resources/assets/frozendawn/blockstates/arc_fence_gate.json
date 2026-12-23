@@ -1,0 +1,372 @@
+{
+  "multipart": [
+    {
+      "when": {
+        "facing": "north",
+        "half": "lower",
+        "open": "false",
+        "live": "false"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_lower"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "half": "lower",
+        "open": "false",
+        "live": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_lower_live"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "half": "upper",
+        "open": "false",
+        "live": "false"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_upper"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "half": "upper",
+        "open": "false",
+        "live": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_upper_live"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "half": "upper",
+        "open": "false",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_lamp_shut"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "half": "lower",
+        "open": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_open_lower"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "half": "upper",
+        "open": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_open_upper"
+      }
+    },
+    {
+      "when": {
+        "facing": "north",
+        "half": "upper",
+        "open": "true",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_lamp_open"
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "half": "lower",
+        "open": "false",
+        "live": "false"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_lower",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "half": "lower",
+        "open": "false",
+        "live": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_lower_live",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "half": "upper",
+        "open": "false",
+        "live": "false"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_upper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "half": "upper",
+        "open": "false",
+        "live": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_upper_live",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "half": "upper",
+        "open": "false",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_lamp_shut",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "half": "lower",
+        "open": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_open_lower",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "half": "upper",
+        "open": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_open_upper",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "east",
+        "half": "upper",
+        "open": "true",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_lamp_open",
+        "y": 90
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "half": "lower",
+        "open": "false",
+        "live": "false"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_lower",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "half": "lower",
+        "open": "false",
+        "live": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_lower_live",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "half": "upper",
+        "open": "false",
+        "live": "false"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_upper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "half": "upper",
+        "open": "false",
+        "live": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_upper_live",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "half": "upper",
+        "open": "false",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_lamp_shut",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "half": "lower",
+        "open": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_open_lower",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "half": "upper",
+        "open": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_open_upper",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "south",
+        "half": "upper",
+        "open": "true",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_lamp_open",
+        "y": 180
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "half": "lower",
+        "open": "false",
+        "live": "false"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_lower",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "half": "lower",
+        "open": "false",
+        "live": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_lower_live",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "half": "upper",
+        "open": "false",
+        "live": "false"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_upper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "half": "upper",
+        "open": "false",
+        "live": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_shut_upper_live",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "half": "upper",
+        "open": "false",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_lamp_shut",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "half": "lower",
+        "open": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_open_lower",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "half": "upper",
+        "open": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_open_upper",
+        "y": 270
+      }
+    },
+    {
+      "when": {
+        "facing": "west",
+        "half": "upper",
+        "open": "true",
+        "powered": "true"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_gate_lamp_open",
+        "y": 270
+      }
+    }
+  ]
+}

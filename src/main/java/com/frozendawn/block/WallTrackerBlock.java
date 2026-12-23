@@ -6,6 +6,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -110,6 +111,12 @@ public final class WallTrackerBlock extends Block implements EntityBlock {
 
     @Override protected BlockState mirror(BlockState state, Mirror mirror) {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+        // Before the block entity goes, and with it this tracker's place on the network.
+        if (level instanceof ServerLevel server && !next.is(this)) FloodlightBlock.callerChanged(server, pos);
+        super.onRemove(state, level, pos, next, moved);
     }
 
     @Override protected boolean isSignalSource(BlockState state) { return true; }

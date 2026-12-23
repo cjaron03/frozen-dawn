@@ -22,7 +22,7 @@ public final class ConduitBinderItem extends Item {
     @Override public InteractionResult useOn(UseOnContext context) {
         if (context.getLevel().isClientSide()) return InteractionResult.SUCCESS;
         if (!(context.getPlayer() instanceof ServerPlayer player)) return InteractionResult.PASS;
-        var level = player.serverLevel(); var pos = context.getClickedPos(); var stack = context.getItemInHand();
+        var level = player.serverLevel(); var pos = PowerLinkRules.endpoint(level.getBlockState(context.getClickedPos()), context.getClickedPos()); var stack = context.getItemInHand();
         if (player.isShiftKeyDown()) {
             int removed = PowerNetworks.clear(level, pos); stack.remove(ModDataComponents.CONDUIT_ANCHOR);
             tell(player, "cleared", removed); return InteractionResult.CONSUME;

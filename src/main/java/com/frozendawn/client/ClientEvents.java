@@ -446,7 +446,7 @@ public class ClientEvents {
     @SubscribeEvent
     public static void onRegisterAdditionalModels(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
         event.register(com.frozendawn.client.renderer.UplinkDishRenderer.REFLECTOR);
-        ProximityTrackerScreen.BODIES.forEach(event::register);
+        ProximityTrackerScreen.PARTS.forEach(event::register);
     }
 
     @SubscribeEvent

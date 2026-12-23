@@ -65,9 +65,21 @@ public class ArcFenceWireBlock extends IronBarsBlock {
     public static final double KNOCKBACK = 0.6, REACH = 0.05;
     /** Live wire arcs to an Architect this close, so one cannot scaffold up beside the fence (owner, 2026-12-17). */
     public static final double ARC_REACH = 1.0;
-    public static final int SLOW_TICKS = 60, SHOCK_GAP = 10, STUN_TICKS = 40;
+    /** It arcs to a hostile mob this close: one that stops against a post never touches the wire (owner, 2026-12-22). */
+    public static final double MOB_ARC_REACH = 0.5;
+    /**
+     * After any shock, the next arc to an Architect that isn't touching waits this long, a fresh roll each time. Tuned on
+     * a lone Architect against a two-high fence: always 35 or less and none got over, always 45 or more and all did;
+     * rolled, about one in three does.
+     */
+    public static final int ARC_REST_MIN = 20, ARC_REST_MAX = 50;
+    public static final int SLOW_TICKS = 60, SHOCK_GAP = 10, STUN_TICKS = 40, STUN_REST = 100;
     /** When each entity was last shocked, so a pinned body takes one shock every 10 ticks. Server thread only. */
     private static final Map<Entity, Long> LAST_SHOCK = new WeakHashMap<>();
+    /** When each Architect's last fence stun began. */
+    private static final Map<Entity, Long> LAST_STUN = new WeakHashMap<>();
+    /** When live wire may next arc to each Architect. */
+    private static final Map<Entity, Long> NEXT_ARC = new WeakHashMap<>();
 
     public ArcFenceWireBlock(Properties properties) {
         super(properties);
@@ -89,16 +101,20 @@ public class ArcFenceWireBlock extends IronBarsBlock {
     @Override protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor,
             LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
         BlockState next = super.updateShape(state, direction, neighbor, level, pos, neighborPos);
-        if (direction.getAxis().isHorizontal() && neighbor.getBlock() instanceof ArcFencePostBlock) {
+        if (direction.getAxis().isHorizontal() && reachesTo(neighbor, direction)) {
             next = next.setValue(PROPERTY_BY_DIRECTION.get(direction), true);
         }
         return next;
     }
 
-    /** Wire reaches out to a post beside it, as bars reach to a solid face. */
+    /** Wire reaches out to a post beside it, or a gate's end, as bars reach to a solid face. */
+    private static boolean reachesTo(BlockState neighbor, Direction d) {
+        return neighbor.getBlock() instanceof ArcFencePostBlock || ArcFenceGateBlock.joins(neighbor, d);
+    }
+
     private static BlockState withPosts(BlockState state, LevelAccessor level, BlockPos pos) {
         for (Direction d : Direction.Plane.HORIZONTAL) {
-            if (level.getBlockState(pos.relative(d)).getBlock() instanceof ArcFencePostBlock) {
+            if (reachesTo(level.getBlockState(pos.relative(d)), d)) {
                 state = state.setValue(PROPERTY_BY_DIRECTION.get(d), true);
             }
         }
@@ -131,9 +147,14 @@ public class ArcFenceWireBlock extends IronBarsBlock {
             var centre = pos.getCenter();
             server.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.ICE.defaultBlockState()),
                     centre.x, centre.y, centre.z, 12 * state.getValue(ICE), 0.3, 0.4, 0.3, 0.05);
-            if (state.getValue(LIVE)) shock(server, pos, player);
+            if (shocks(state)) shock(server, pos, player);
         }
         return ItemInteractionResult.sidedSuccess(level.isClientSide());
+    }
+
+    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+        if (!level.isClientSide() && !next.is(this)) ArcFenceGrid.broken(level, pos);
+        super.onRemove(state, level, pos, next, moved);
     }
 
     @Override protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos from, boolean moved) {
@@ -150,7 +171,18 @@ public class ArcFenceWireBlock extends IronBarsBlock {
     }
 
     @Override protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity) {
-        if (level instanceof ServerLevel server && state.getValue(LIVE) && entity instanceof LivingEntity living
+        contact(state, level, pos, entity);
+    }
+
+    /** Whether touching this state shocks: live wire, or a live gate that is shut. */
+    public static boolean shocks(BlockState state) {
+        return state.getBlock() instanceof ArcFenceWireBlock ? state.getValue(LIVE)
+                : state.getBlock() instanceof ArcFenceGateBlock && state.getValue(LIVE) && !state.getValue(ArcFenceGateBlock.OPEN);
+    }
+
+    /** An entity in this wire's or gate's block: shocks it if it touches. */
+    static void contact(BlockState state, Level level, BlockPos pos, Entity entity) {
+        if (level instanceof ServerLevel server && shocks(state) && entity instanceof LivingEntity living
                 && touches(state, level, pos, living)) shock(server, pos, living);
     }
 
@@ -165,10 +197,25 @@ public class ArcFenceWireBlock extends IronBarsBlock {
         return state.getCollisionShape(level, pos).toAabbs().stream().anyMatch(b -> b.move(pos).intersects(box));
     }
 
+    /** Whether an arc may reach this Architect yet; touching the wire shocks it either way. */
+    public static boolean mayArc(ArchitectEntity architect) {
+        Long next = NEXT_ARC.get(architect);
+        long now = architect.level().getGameTime();
+        return next == null || now >= next || next - now > ARC_REST_MAX;
+    }
+
+    /** Stuns, but not within {@link #STUN_REST} of the last stun's start: held on the wire, it still gets to act. */
+    private static void stun(ArchitectEntity architect, long now) {
+        Long last = LAST_STUN.get(architect);
+        if (last != null && now - last < STUN_REST && now >= last) return;
+        architect.stunFor(STUN_TICKS);
+        LAST_STUN.put(architect, now);
+    }
+
     /**
      * Shocks a living body against the live wire at pos: 4 damage with no attacker, a knockback of 0.6 away from the
-     * wire, Slowness II for 60 ticks, and a 2-second stun on an Architect. Its paying post draws 1 kW more for the next
-     * grid allocation. At most once every 10 ticks a body. Returns whether it shocked.
+     * wire, Slowness II for 60 ticks, and a 2-second stun on an Architect, at most one in 5 seconds. Its paying post
+     * draws 1 kW more for the next grid allocation. At most once every 10 ticks a body. Returns whether it shocked.
      */
     public static boolean shock(ServerLevel level, BlockPos pos, LivingEntity entity) {
         if (!entity.isAlive() || entity.isSpectator() || entity instanceof Player player && player.isCreative()) return false;
@@ -183,7 +230,10 @@ public class ArcFenceWireBlock extends IronBarsBlock {
         entity.knockback(KNOCKBACK, dx, dz);
         entity.hurtMarked = true;
         entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 1));
-        if (entity instanceof ArchitectEntity architect) architect.stunFor(STUN_TICKS);
+        if (entity instanceof ArchitectEntity architect) {
+            stun(architect, now);
+            NEXT_ARC.put(architect, now + level.getRandom().nextIntBetweenInclusive(ARC_REST_MIN, ARC_REST_MAX));
+        }
         ArcFenceGrid.payer(level, pos).ifPresent(ArcFencePostBlockEntity::shocked);
         var at = entity.getBoundingBox().getCenter();
         level.playSound(null, at.x, at.y, at.z, ModSounds.ARC_FENCE_ZAP.get(), SoundSource.BLOCKS, 1.0F,

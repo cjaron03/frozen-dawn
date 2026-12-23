@@ -15,7 +15,7 @@ Rules with no `Level` access go in pure classes under `defense/`, with unit test
 
 **Spec:** the owner's direction of 2026-12-22, recorded in the rulings below; the Notion page "ORSA ST-9 Sweep Turret" where the rulings do not replace it; [sever-lash.md](sever-lash.md), whose slice table lists the parts as 5a, 5b and 5c.
 
-**Status:** approved by the owner on 2026-12-22. Part A starts once this plan is merged. The mockups in Tasks A0 and B0 still need their own approval.
+**Status:** approved by the owner on 2026-12-22. The Task A0 mockups (tracker modes, gate, fault lights) were approved by the owner on 2026-12-22 as drawn, with the final word left to seeing them in game. The mockups in Task B0 still need their own approval.
 
 **Branches:** each is cut from `feat/maeve-director` after the part before it has merged, in `/Volumes/SSD/Work/frozen-dawn-<name>`, and merges back into it.
 
@@ -88,10 +88,20 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 6. **The stun rests.** A shock stuns an Architect only if 100 ticks have passed since its last fence stun began: 2 seconds held, 3 seconds free. Every shock still does its damage, knockback and slowness.
 7. **The gate** (`arc_fence_gate`) is one block wide and two high, and conducts like two wires of its span.
    - It is its own 0.5 kW grid load and Binder endpoint. Paid, it opens for anyone carrying a badge within 3 blocks and closes 1 second after the last one leaves. It never closes on a body.
-   - Open, its own two blocks do not shock, and the rest of the span stays live. Anyone can follow a badge through, though live wire beside the gate still arcs to an Architect.
+   - Open, its own two blocks do not shock, and the rest of the span stays live. Anyone can follow a badge through, though live wire beside the gate still arcs to an Architect or a hostile mob.
    - Unpaid, it stays as it is and an empty hand opens or closes it, so a power cut cannot lock you out. It never ices.
 8. **Fault lights.** A post whose span is not live shows why on its insulators: amber for no power, blue for water, white for ice, red for a span over 16 wires. An empty hand on a post says it in words, with the position of the first bad wire.
 9. **The alarm.** A post sounds it for 5 seconds when a shock lands on its span, when live wire it pays for is broken, or when its span goes dead. It gives redstone 15 and calls Sentinel floodlights within 16 blocks on its network, as a tracker does. World load never sets it off.
+
+Added by the owner in the visual pass, 2026-12-22:
+
+- **9a. Live wire arcs to hostile mobs** within half a block. A zombie that stopped against a post never touched the wire. Only `Enemy` mobs: animals, villagers and the mod's mobs that are not `Enemy` must still touch it.
+- **9b. The arc rests.** After a shock, the next arc to an Architect that is not touching waits 1 to 2.5 seconds, rolled each time, so some get over. Touch still shocks every half second. Measured on a lone Architect against a two-high fence, with no golem: 26 of 72 got over.
+
+- **9c. The handheld's body is a slide** (mockup D). Switched off it stays shut in the hand. Switched on, or pulled out already on, the screen and aerial slide up out of a sleeve in 0.9 seconds (a third of a second was too fast to see: owner), ORSA boots for 1.2 seconds, and the scan starts. Switched off, it snaps shut. The ping and return stay silent until the boot is over.
+- **9d. The holder's own hand grips it**, in their skin, wide or slim, plain to see in first person.
+- **9e. On but unpaid, the glass reads NO POWER.** The live screen has bolder marks: a friend is a hollow ring, a big mover a larger dot, and a battery shows the holder's own charge. Another player's charge is not known here, so theirs shows no battery.
+- **9f. Moving means 0.045 blocks a tick,** not 0.05. A strolling iron golem covers 0.0486, so the owner's never showed.
 
 ### Turret (Part B)
 
@@ -273,6 +283,15 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 - [ ] **Step 3: Implement.** The wire's `onRemove` alarms its payer and then removes its own entry from `PAYERS`, which also fixes that deferred minor.
 - [ ] **Step 4: Run** it with `-PfdTests=arcfence,floodlight,walltracker` and expect it to pass.
 - [ ] **Step 5: Commit** `feat: add fault lights and an alarm to the arc fence`.
+
+**Rulings made while building A1 to A5:**
+- `-PfdTests` matches test method names, not class names, so the fragments above select nothing by class; the tests were run by method name.
+- An open gate's folded leaves are solid, 2 px on each side. Without that, a badge carrier brushing the side of an open gate was shocked by the wire beside it.
+- A Conduit Binder used on the gate's upper half links the lower half, which holds the load.
+- A span that goes dead sounds every post on it, not only the one that paid. Payment can pass between two posts in the tick the power fails, and the post that paid may be the thing that broke.
+- A span over 16 wires names no position, because no one wire is at fault; its message gives the limit. Ice blocks beside a wire count as iced.
+- An alarm running when the world is saved finishes after the load, so its redstone never sticks.
+- A post between a live span and a faulty one shows the fault, not the live blue, so its light matches its words.
 
 ### Task A6: Looks, playtest and handback
 
