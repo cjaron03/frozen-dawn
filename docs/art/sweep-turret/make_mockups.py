@@ -3,6 +3,7 @@ own 70 degree view. Run with a Python that has Pillow; name topics to draw only 
 modules-motion, damage, firing, firing-motion, arc, dusk, screen, boot).
 """
 import math
+import os
 import sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -11,12 +12,13 @@ from PIL import Image, ImageDraw, ImageFont
 
 from bodies import Look, place
 import screen as gui
-from scenes import DUSK, NIGHT, PIVOT, TINT, TURRET, aim_at, arc, base_corner, beam, embers, laser, ray, zombie
+from scenes import DUSK, NIGHT, PIVOT, TINT, TURRET, aim_at, arc, base_corner, bolt, embers, flash, laser, ray, zombie
 from texel import Scene, block_tex
 
 HERE = Path(__file__).resolve().parent
 BG, INK, MUTED = (0x20, 0x25, 0x2b), (0xe0, 0xe6, 0xe8), (0x9b, 0xaa, 0xb1)
 FONT = ImageFont.load_default(15)
+FILM = Path(os.environ['FILM']) if 'FILM' in os.environ else None
 
 
 def ground(s, x0, z0, x1, z1, name='snow', y=0):
@@ -221,89 +223,120 @@ WALKERS = ((-26, 112), (24, 124))                                           # tw
 OVER_SHOULDER = dict(eye=(-52, 34, -58), target=(14, 16, 70))
 
 
-def shot(yaw, pitch, status, walkers, red=False, plasma=False, traces=(), heat=.3, light=6, tint=TINT, vacuum=False, seed=1, painted=True):
-    """The turret and what is in front of it. walkers: (x, z, zombie options)."""
+BURNS = ((-2, 19), (1, 21), (-1, 16), (2, 18), (0, 22))
+SPEED = 32                                                                  # two blocks a tick
+EVERY = 3                                                                   # ticks from one bolt to the next
+
+
+def shot(yaw, pitch, status, walkers, red=False, bolts=(), lit=False, hits=(), colour='red', heat=.3, light=6, tint=TINT,
+         vacuum=False, seed=1, kick=0):
+    """The turret and what is in front of it. walkers: (x, z, zombie options). bolts: (tail, direction)."""
     s = Scene(light, tint)
     ground(s, -10, -5, 12, 19)
-    head = place(s, 'C', Look(status, yaw, pitch, heat))
-    a, b = ray(head)
+    head = place(s, 'C', Look(status, yaw, pitch, heat, kick=kick))
     for x, z, opts in walkers:
         zombie(s, x, z, **opts)
     if red:
         x, z, _ = walkers[0]
-        laser(s, a, (x, 19, z - 2.4))
-    if plasma:
-        beam(s, a, b, vacuum, traces, painted)
-        for x, z, opts in walkers:
-            if opts.get('hurt'):
-                d = math.dist((x, z), PIVOT[::2])
-                embers(s, tuple(p + (q - p) * (d - 11) / (math.dist(a, b)) for p, q in zip(a, b)), seed)
+        laser(s, ray(head)[0], (x, 19, z - 2.4))
+    for tail, d in bolts:
+        bolt(s, tail, d, colour, vacuum)
+    if lit:
+        flash(s, head, colour)
+    for at in hits:
+        embers(s, at, seed)
     return s
 
 
-def pass_yaw(centre, tick):
-    """The beam swings 15 degrees each side of its target, one pass every 5 ticks."""
-    k = tick / 5
-    return centre + 15 * (abs((k + .5) % 2 - 1) * 2 - 1)
+def flight(target, ticks):
+    """A bolt fired at a point `ticks` ago: its tail and direction, the yaw and pitch it left at, and whether it is there yet."""
+    yaw, pitch = aim_at(target)
+    a, b = ray(place(Scene(), 'C', Look('firing', yaw, pitch)))
+    d = tuple((q - p) / math.dist(a, b) for p, q in zip(a, b))
+    gone = math.dist(a, target) - 20 - SPEED * ticks                        # what is left to fly, for the bolt's nose
+    return (tuple(p + SPEED * ticks * q for p, q in zip(a, d)), d), (yaw, pitch), gone <= 0
 
 
 def firing():
-    centre, pitch = aim_at((*[WALKERS[0][0]], 20, WALKERS[0][1]))
-    both = [aim_at((x, 20, z))[0] for x, z in WALKERS]
     at = dict(size=(620, 330), **OVER_SHOULDER)
-    lines = lambda yaws: [ray(place(Scene(), 'C', Look('firing', y, pitch))) for y in yaws]
     A, B = WALKERS
-    sky = dict(sky=NIGHT)
+    chest = lambda w, k: (w[0] - BURNS[k][0], BURNS[k][1], w[1] - 3)
+    left, right = chest(A, 0), chest(B, 1)
+    bolts = lambda *shots: [flight(t, n)[0] for t, n in shots]
+    aim = lambda t: flight(t, 0)[1]
+    hit = dict(hurt=True, burns=BURNS[:1])
+    def volley(**k):
+        return shot(*aim(right), 'firing', [(*A, hit), (*B, {})], bolts=bolts((right, .6), (left, 2.1)), lit=True, hits=[left], heat=.5, kick=1, **k)
     panels = [
-        ('the aiming laser: at least half a second, with the lock chirp', shot(centre, pitch, 'watching', [(*A, {}), (*B, {})], red=True)),
-        ('the sweep, first moment', shot(both[0] - 4, pitch, 'firing', [(*A, {}), (*B, {})], plasma=True,
-                                         traces=lines([both[0] - 9]))),
-        ('second: it crosses the first', shot(both[0], pitch, 'firing', [(*A, dict(hurt=True, sear=19)), (*B, {})], plasma=True,
-                                             traces=lines([both[0] - 6, both[0] - 12]), heat=.5)),
-        ('third: it crosses the other', shot(both[1], pitch, 'firing', [(*A, dict(sear=19)), (*B, dict(hurt=True, sear=20))],
-                                            plasma=True, traces=lines([both[1] - 6, both[1] - 12, both[1] - 18]), heat=.7))]
-    day = lambda p: shot(both[0], pitch, 'firing', [(*A, dict(hurt=True, sear=19)), (*B, {})], plasma=True, light=15,
-                         tint=(1, 1, 1), heat=.5, painted=p)
-    void = shot(both[0], pitch, 'firing', [(*A, dict(hurt=True, sear=19)), (*B, {})], plasma=True, vacuum=True, heat=.5)
+        ('the aiming laser: at least half a second, with the lock chirp', shot(*aim(left), 'watching', [(*A, {}), (*B, {})], red=True)),
+        ('first bolt', shot(*aim(left), 'firing', [(*A, {}), (*B, {})], bolts=bolts((left, .6)), lit=True, kick=1)),
+        ('it lands, and the gun is already on the next one', volley()),
+        ('and back again', shot(*aim(left), 'firing', [(*A, dict(burns=BURNS[:1])), (*B, dict(hurt=True, burns=BURNS[1:2]))],
+                                bolts=bolts((left, .6), (right, 2.1)), lit=True, hits=[right], heat=.7, kick=1))]
     draw = lambda s, **k: s.render(**at, full=700, **k)
-    drawn = [(n, draw(s, **sky)) for n, s in panels]
+    drawn = [(n, draw(s, sky=NIGHT)) for n, s in panels]
     sheet([('at night', drawn[:2]), ('', drawn[2:]),
-           ('daylight on snow', [("with the Lash's own beam, which only adds light", draw(day(False))),
-                                 ('with an orange sheath painted under it', draw(day(True)))]),
-           ('vacuum', [('no air to glow, so only the core shows', draw(void, sky=((0, 0, 0), (4, 4, 8))))])],
-          'Laser, then one sweep across two zombies').save(HERE / 'mockup-firing.png')
+           ('daylight on snow, and in vacuum, where nothing glows round the bolt',
+            [('', draw(volley(light=15, tint=(1, 1, 1)))), ('', draw(volley(vacuum=True), sky=((0, 0, 0), (4, 4, 8))))]),
+           ('other colours', [('orange', draw(volley(colour='orange'), sky=NIGHT)), ('cyan', draw(volley(colour='cyan'), sky=NIGHT))])],
+          'Laser, then bolts at two zombies').save(HERE / 'mockup-firing.png')
+
+
+START, SHOTS = 26, [0, 1] * 7 + [1] * 4                                     # the tick it opens fire, and which zombie each bolt is for
+FALLS = [START + EVERY * max(i for i, k in enumerate(SHOTS) if k == w) + 4 for w in (0, 1)]
 
 
 def firing_frame(i):
-    t = i / 20
-    walk = lambda k: WALKERS[k][1] - min(t, 3.6) * 9
-    centre, pitch = aim_at((WALKERS[0][0], 20, walk(0)))
-    ramp = lambda a, b: max(0.0, min(1.0, (t - a) / (b - a)))
-    start, stop = 1.3, 4.0
-    firing_now = start <= t < stop
-    tick = lambda n: pass_yaw(centre + 8, n)                                # settles between the two, inside the arc
-    n = (t - start) * 20
-    yaw = tick(n) if firing_now else centre * ramp(.35, .7) * (1 - ramp(4.4, 4.9)) if t < start or t > 4.3 else centre
-    dead = ramp(3.85, 4.2)
-    heat = .9 * ramp(start, stop) * (1 - .7 * ramp(4.1, 5.2))
+    """One engagement of 5.4 s, a frame a tick."""
+    walk = lambda k, n: WALKERS[k][1] - min(n, FALLS[k]) * .45
+    point = lambda k, n, j: (WALKERS[k][0] - BURNS[j % 5][0], BURNS[j % 5][1], walk(k, n + 3) - 3)
+    ramp = lambda a, b: max(0.0, min(1.0, (i - a) / (b - a)))
+    fired = [(START + EVERY * j, k, point(k, START + EVERY * j, j)) for j, k in enumerate(SHOTS)]
+    end = fired[-1][0]
+    bolts, hits, last = [], [], [None, None]
+    marks = [[], []]
+    for j, (n, k, target) in enumerate(fired):
+        if n > i:
+            continue
+        b, _, landed = flight(target, i - n + .3)
+        if not landed:
+            bolts.append(b)
+        else:
+            when = next(t for t in range(20) if flight(target, t + .3)[2]) + n
+            marks[k].append(BURNS[j % 5])
+            last[k] = when
+            if i - when < 2:
+                hits.append(target)
+    aims = [aim_at(t) for _, _, t in fired]
+    if i < START:
+        first = aim_at(point(0, i, 0))
+        yaw, pitch = (v * ramp(7, 14) for v in first)
+    elif i <= end:
+        j = (i - START) // EVERY
+        then, k = min(j + 1, len(aims) - 1), ((i - START) % EVERY) / EVERY
+        yaw, pitch = (p + (q - p) * k for p, q in zip(aims[j], aims[then]))
+    else:
+        yaw, pitch = (v * (1 - ramp(end + 12, end + 22)) for v in aims[-1])
+    firing_now = START <= i <= end + 1
     walkers = []
     for k in (0, 1):
-        z = walk(k)
-        at = aim_at((WALKERS[k][0], 20, z))[0]
-        crossed = firing_now and n >= 1 and min(tick(n), tick(n - 1)) - 2 <= at <= max(tick(n), tick(n - 1)) + 2
-        if dead < 1:
-            walkers.append((WALKERS[k][0], z, dict(stride=t * 7 if not dead else 0, hurt=crossed, fall=dead,
-                                                   sear=19 + k if t > start + .3 and not dead else None)))
-    lines = [ray(place(Scene(), 'C', Look('firing', tick(n - b), pitch))) for b in (1, 2, 3) if n - b >= 0] if firing_now else ()
-    s = shot(yaw, pitch * ramp(.35, .7), 'firing' if firing_now else 'watching', walkers or [(0, 9999, {})],
-             red=.75 <= t < start, plasma=firing_now, traces=lines, heat=heat, seed=i)
-    im = s.render(size=(720, 400), full=700, sky=NIGHT, **OVER_SHOULDER)
-    return im.quantize(200, dither=Image.Dither.NONE)
+        dead = max(0.0, min(1.0, (i - FALLS[k]) / 7))
+        if i < FALLS[k] + 9:
+            walkers.append((WALKERS[k][0], walk(k, i), dict(stride=0 if dead else i * .35, hurt=last[k] is not None and i - last[k] < 2,
+                                                            fall=dead, burns=marks[k][-5:])))
+    s = shot(yaw, pitch, 'firing' if firing_now else 'watching', walkers or [(0, 9999, {})], red=15 <= i < START, bolts=bolts,
+             lit=firing_now and (i - START) % EVERY == 0, hits=hits, heat=.9 * ramp(START, end) * (1 - .7 * ramp(end + 2, end + 25)), seed=i,
+             kick=(1, .5, 0)[(i - START) % EVERY] if firing_now else 0)
+    return s.render(size=(720, 400), full=700, sky=NIGHT, **OVER_SHOULDER)
 
 
 def firing_motion():
     with Pool(4) as pool:
         frames = pool.map(firing_frame, range(108))
+    if FILM:                                                                # full-colour frames, to lay the sounds under
+        for i, f in enumerate(frames):
+            f.save(FILM / f'{i:03}.png')
+    frames = [f.quantize(200, dither=Image.Dither.NONE) for f in frames]
     frames[0].save(HERE / 'mockup-firing-motion.gif', save_all=True, append_images=frames[1:], duration=50, loop=0)
 
 
@@ -349,9 +382,12 @@ def dusk():
     yaw, pitch = aim_at((first[0], 20, first[1]), pivot)
     look = Look('firing', yaw - 45, pitch, .5)
     turned = lambda x, z: 180 + aim_at((x, 0, z), pivot)[0]
-    before = [ray(place(Scene(), 'C', Look('firing', yaw - 45 - k, pitch), tuple(c * 16 for c in TURRET), facing=45)) for k in (6, 12, 18)]
-    s = base_corner([(*first, dict(facing=turned(*first), hurt=True, sear=19)),
-                     (*second, dict(facing=turned(*second), stride=1))], look, True, before)
+    a, b = ray(place(Scene(), 'C', look, tuple(c * 16 for c in TURRET), facing=45))
+    d = tuple((q - p) / math.dist(a, b) for p, q in zip(a, b))
+    reach = math.dist(a, (first[0], 20, first[1])) - 26
+    s = base_corner([(*first, dict(facing=turned(*first), hurt=True, burns=BURNS[:2])),
+                     (*second, dict(facing=turned(*second), stride=1))], look,
+                    bolts=[(tuple(p + k * q for p, q in zip(a, d)), d) for k in (reach * .1, reach * .55, reach)])
     outside = s.render((150, 26, 320), (146, 40, 150), (1240, 560), full=800, sky=DUSK)
     above = s.render((262, 175, 300), (128, 14, 128), (615, 420), full=560, sky=DUSK)
     along = s.render((318, 26, 118), (170, 34, 164), (615, 420), full=560, sky=DUSK)
@@ -362,7 +398,7 @@ def dusk():
 
 def screens():
     big = lambda n: gui.screen(n).resize((gui.W * 2, gui.H * 2), Image.NEAREST)
-    pairs = (('watching', 'Watching, armed, with a Wall Tracker on its network'), ('firing', 'Firing: the target ringed, the beam on the dial')), \
+    pairs = (('watching', 'Watching, armed, with a Wall Tracker on its network'), ('firing', 'Firing: the target ringed, its bolts on the dial')), \
             (('overheated', 'Overheated, with the cutoff on: it locks and cools'), ('override', 'Cutoff off, past the limit: the barrel wears away')), \
             (('unpowered', 'No power'), ('fixed', 'No Wall Tracker: it holds one line, straight ahead')), \
             (('modules', "Part C's three module slots"),)

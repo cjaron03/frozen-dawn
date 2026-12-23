@@ -7,9 +7,9 @@ src/main/resources/assets/frozendawn/sounds/block/sweep_turret/:
 
     servo       loop, 1 s    the head turning
     lock        0.34 s       the laser settles on a target
-    fire_start  0.7 s        the coil charges and the bolt lets go
-    fire_loop   loop, 1 s    the beam: it swells four times a second, once for each pass of the sweep
-    fire_stop   0.6 s        the coil winds down
+    fire_1..3   0.42 s       one bolt leaving; three of them, a little apart in pitch, for the game to pick from
+    hit         0.3 s        a bolt landing
+    fire_stop   0.6 s        the coil winds down after the last bolt
     overheat    1.5 s        the breech slams and the shutters vent
     warning     loop, 1 s    past the heat limit with the cutoff off
 
@@ -112,37 +112,39 @@ def lock():
     return finish(out, 0.6)
 
 
-def fire_loop():
-    """The beam. Two saws a hertz or two apart over a 55 Hz sub, shaped by a vowel that opens and shuts with the sweep,
-    with the air tearing on top."""
-    n = RATE
-    swing = lambda t: 0.5 - 0.5 * math.cos(TAU * 4 * t)                   # one swell a pass
-    body = mix((tone(n, lambda t: 110, saw), 0.6), (tone(n, lambda t: 112, saw), 0.6), (tone(n, lambda t: 165, saw), 0.35))
-    buzz = tone(n, lambda t: 220 + 90 * math.cos(TAU * 55 * t))           # frequency-modulated, for the electric edge
-    mouth = sweep(mix((body, 1.0), (buzz, 0.5)), lambda t: 420 + 1500 * swing(t), 3.5, loop=True)
-    tear = sweep(noise(6007, n), lambda t: 2200 + 2600 * swing(t), 1.6, loop=True)
-    sub = tone(n, lambda t: 55)
-    whine = tone(n, lambda t: 1760 + 40 * math.cos(TAU * 8 * t))
-    hot = mix((mouth, 1.5), (body, 0.3), (tear, lambda t: 0.35 + 0.35 * swing(t)), (sub, 0.6), (whine, 0.05))
-    return finish(drive(hot, 1.5), 0.8)
+def bolt(pitch, seed):
+    """A blaster: a struck steel cable, where the high notes arrive before the low ones, so the whole chord dives. Under it
+    a square plasma note falls with it, a thump, and a crack of air."""
+    n = int(0.42 * RATE)
+    dive = lambda t: pitch * (170 + 2600 * math.exp(-t / 0.045))
+    cable = mix((tone(n, dive), 0.9), (tone(n, lambda t: 1.52 * dive(t * 1.12)), 0.5), (tone(n, lambda t: 2.31 * dive(t * 1.3)), 0.28))
+    plasma = sweep(tone(n, lambda t: 0.5 * dive(t), saw), lambda t: 500 + 5000 * math.exp(-t / 0.06), 2.0)
+    thump = tone(n, lambda t: 52 + 150 * math.exp(-t / 0.018))
+    crack = sweep(noise(seed, n), lambda t: 1100 + 5200 * math.exp(-t / 0.03), 1.0)
+    on = lambda t: min(1.0, t / 0.0015)
+    dry = mix((cable, lambda t: 0.9 * on(t) * math.exp(-t / 0.085)), (plasma, lambda t: 1.0 * on(t) * math.exp(-t / 0.1)),
+              (thump, lambda t: 1.0 * on(t) * math.exp(-t / 0.05)), (crack, lambda t: 0.9 * on(t) * math.exp(-t / 0.028)))
+    late = int(0.062 * RATE)                                                # one short slap back, for size
+    return finish(drive([v + (0.22 * dry[i - late] if i >= late else 0.0) for i, v in enumerate(dry)], 1.7), 0.85, 0.08)
 
 
-def fire_start():
-    """The coil whines up for a fifth of a second, then the bolt drops from 2.4 kHz to the beam's note and kicks."""
-    n, go = int(0.7 * RATE), 0.2
-    charge = tone(n, lambda t: 260 * 2 ** (min(t, go) / go * 2.8), saw)
-    drop = lambda t: 110 + 2300 * math.exp(-max(0.0, t - go) / 0.035)
-    bolt = tone(n, drop, saw)
-    kick = tone(n, lambda t: 48 + 130 * math.exp(-max(0.0, t - go) / 0.03))
-    burst = sweep(noise(6011, n), lambda t: 700 + 6000 * math.exp(-max(0.0, t - go) / 0.06), 1.2)
-    after = lambda t, d: 0.0 if t < go else min(1.0, (t - go) / 0.002) * math.exp(-(t - go) / d)
-    out = mix((charge, lambda t: 0.35 * (t / go) ** 2 if t < go else 0.35 * math.exp(-(t - go) / 0.008)),
-              (bolt, lambda t: 1.0 * after(t, 0.2)), (kick, lambda t: 1.2 * after(t, 0.12)), (burst, lambda t: 1.3 * after(t, 0.09)))
-    return finish(drive(out, 1.8), 0.9, 0.12)
+def fire_1(): return bolt(1.0, 6011)
+def fire_2(): return bolt(0.94, 6053)
+def fire_3(): return bolt(1.07, 6067)
+
+
+def hit():
+    """A crack and a sizzle."""
+    n = int(0.3 * RATE)
+    knock = tone(n, lambda t: 90 + 420 * math.exp(-t / 0.012))
+    burst = sweep(noise(6073, n), lambda t: 900 + 4200 * math.exp(-t / 0.03), 1.1)
+    fry = sweep(noise(6079, n), lambda t: 4200, 1.6)
+    chop = lambda t: 0.35 * math.exp(-t / 0.09) * (0.5 + 0.5 * math.sin(TAU * 47 * t))
+    return finish(drive(mix((knock, lambda t: math.exp(-t / 0.035)), (burst, lambda t: 1.3 * math.exp(-t / 0.04)), (fry, chop)), 1.5), 0.6, 0.06)
 
 
 def fire_stop():
-    """The beam's note sags two octaves and the mouth shuts, with a relay's tick at the end."""
+    """The gun's note sags two octaves and the mouth shuts, with a relay's tick at the end."""
     n = int(0.6 * RATE)
     note = tone(n, lambda t: 110 * 2 ** (-2 * t / 0.6), saw)
     high = tone(n, lambda t: 1760 * 2 ** (-3.2 * t / 0.6))
@@ -220,23 +222,30 @@ def held(loop, seconds, rise=0.0):
     return [s * min(1, i / fade, (len(out) - i) / fade) for i, s in enumerate(out)]
 
 
+EVERY = 0.15                                                                # seconds from one bolt to the next
+
+
+def volley(s, at, count, level=0.8):
+    """Cues for a run of bolts, the three takes in a fixed shuffle."""
+    return [(at + EVERY * i, s[f'fire_{(i * 5 + i // 3) % 3 + 1}'], level) for i in range(count)]
+
+
 def auditions(s):
     turn = lambda t: held(s['servo'], t)
     yield 'servo-looped-3x', s['servo'] * 3
-    yield 'fire-looped-3x', s['fire_loop'] * 3
     yield 'warning-looped-3x', s['warning'] * 3
-    # The head turns, the laser locks, half a second later the gun fires for three seconds and winds down.
-    yield 'an-engagement', timeline(6.2, (0.2, turn(0.8), 0.6), (1.0, s['lock'], 0.8), (1.5, s['fire_start'], 0.9), (1.78, held(s['fire_loop'], 3.1, 0.12), 0.8),
-                                    (4.86, s['fire_stop'], 0.8), (5.5, turn(0.5), 0.5))
-    yield 'an-overheat', timeline(5.6, (0.1, s['fire_start'], 0.9), (0.38, held(s['fire_loop'], 3.0, 0.3), 0.8), (3.36, s['overheat'], 0.95))
-    yield 'burning-up', timeline(5.4, (0.1, held(s['fire_loop'], 5.0, 0.45), 0.7), (1.0, held(s['warning'], 4.1), 0.5))
+    # Laid to mockup-firing-motion.gif: the head turns, the laser locks, eighteen bolts, and it winds down.
+    yield 'an-engagement', timeline(5.4, (0.35, turn(0.35), 0.35), (0.75, s['lock'], 0.6), *volley(s, 1.3, 18, 0.75),
+                                    *((1.6 + EVERY * i, s['hit'], 0.4) for i in range(18)), (3.95, s['fire_stop'], 0.5), (4.45, turn(0.5), 0.3))
+    yield 'an-overheat', timeline(5.6, *volley(s, 0.1, 22), (3.4, s['overheat'], 0.95))
+    yield 'burning-up', timeline(5.4, *volley(s, 0.1, 34, 0.7), (1.0, held(s['warning'], 4.1), 0.45))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--audition', type=Path, help='also write WAV auditions to this folder')
     args = parser.parse_args()
-    sounds = {f.__name__: f() for f in (servo, lock, fire_start, fire_loop, fire_stop, overheat, warning)}
+    sounds = {f.__name__: f() for f in (servo, lock, fire_1, fire_2, fire_3, hit, fire_stop, overheat, warning)}
     OUT.mkdir(parents=True, exist_ok=True)
     for name, samples in sounds.items():
         write_ogg(OUT / f'{name}.ogg', samples)

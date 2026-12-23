@@ -1,4 +1,4 @@
-"""What stands round the turret in the mockups: vanilla zombies, the laser, the plasma beam and the range arc."""
+"""What stands round the turret in the mockups: vanilla zombies, the laser, the plasma bolts and the range arc."""
 import importlib.util
 import math
 import sys
@@ -28,8 +28,8 @@ def skin(u, v, w, h, d, tint=None):
     return tex
 
 
-def zombie(s, x, z, facing=180, stride=0.0, hurt=False, fall=0.0, sear=None, light=None):
-    """A vanilla zombie with its feet at (x, z), arms out. sear: the height of a glowing cut across the front."""
+def zombie(s, x, z, facing=180, stride=0.0, hurt=False, fall=0.0, burns=(), light=None):
+    """A vanilla zombie with its feet at (x, z), arms out. burns: glowing holes in the front, as (x, y)."""
     red = (0xff, 0x20, 0x20, .45) if hurt or fall else None
     body = move(x, 0, z).then(turn('y', facing)).then(turn('z', 90 * fall))
     swing = 28 * math.sin(stride)
@@ -40,10 +40,11 @@ def zombie(s, x, z, facing=180, stride=0.0, hurt=False, fall=0.0, sear=None, lig
              ((4, 12, -2), (8, 24, 2), (40, 16, 4, 12, 4), turn('x', -86, (0, 22, 0)))]
     for lo, hi, uv, pose in parts:
         s.box(lo, hi, skin(*uv, tint=red), body.then(pose), light=light)
-    if sear is not None:
-        glow = lambda f, w, h: [[((0xff, 0xb3, 0x5a, 1), (0xff, 0x8a, 0x3a, 1), (0xc0, 0x3a, 0x26, 1))[(i * 5 + j) % 3]
-                                 for i in range(w)] for j in range(h)]
-        s.box((-4.1, sear, 1.9), (4.1, sear + 1, 2.2), glow, body)
+    for x, y in burns:
+        rim = lambda f, w, h: [[(0x3a, 0x12, 0x0e)] * w for _ in range(h)]
+        hot = lambda f, w, h: [[(0xff, 0x8a, 0x3a, 1)] * w for _ in range(h)]
+        s.box((x - 1, y - 1, 1.9), (x + 2, y + 2, 2.1), rim, body)
+        s.box((x, y, 1.9), (x + 1, y + 1, 2.3), hot, body)
 
 
 def aim_at(point, pivot=PIVOT):
@@ -66,17 +67,35 @@ def laser(s, a, b):
     s.box(sub(b, (.8, .8, .8)), add(b, (.8, .8, .8)), lambda f, w, h: [[(0xff, 0x8a, 0x78, 1)] * w for _ in range(h)])
 
 
-def beam(s, a, b, vacuum=False, traces=(), painted=True):
-    """The Lash's beam with the game's own widths, colours and blending. The Lash only adds light, which cannot show on
-    sunlit snow, so painted lays an orange sheath under it first."""
-    if painted:
-        s.ribbon(a, b, .5 if vacuum else 1.15, (0xff, 0x5a, 0x24), .85, False)
+BOLTS = {'red': ((0xff, 0x24, 0x1c), (0xff, 0x40, 0x30)), 'orange': ((0xff, 0x7a, 0x1e), (0xff, 0x80, 0x2c)),
+         'cyan': ((0x1e, 0xb4, 0xd8), (0x3c, 0xc8, 0xf0))}
+
+
+def bolt(s, tail, d, colour='red', vacuum=False, length=20):
+    """One blaster bolt: a solid bar three texels thick, white-hot down the middle, so it shows on sunlit snow too. In air
+    it carries a halo."""
+    rim, halo = BOLTS[colour]
+    yaw, pitch = aim_at(d, (0, 0, 0))
+    at = move(*tail).then(turn('y', yaw)).then(turn('x', -pitch))
+    mid, k = (0xff, 0xf6, 0xe8, 1), .7
+
+    def tex(face, w, h):
+        return [[mid if min(i, w - 1 - i) >= 1 and min(j, h - 1 - j) >= 1 else rim + (1,) for i in range(w)] for j in range(h)]
+    # Drawn at 0.7 scale: three texels across, 2.1 units thick.
+    small = Pose(tuple(tuple(k * v for v in row) for row in at.m), at.t)
+    s.box((-1.5, -1.5, 0), (1.5, 1.5, length / k), tex, small)
     if not vacuum:
-        for i, (p, q) in enumerate(traces[:3]):
-            s.ribbon(p, q, .35, (255, 51, 36), .35 * (1 - i / 3))
-        s.ribbon(a, b, 2.72, (199, 56, 143), .42)
-        s.ribbon(a, b, 1.28, (255, 115, 41), .85)
-    s.ribbon(a, b, .45, (255, 247, 230), 1)
+        for out in (1, 2.5, 4):                                             # nested, so the halo fades past the ends as well
+            s.ribbon(add(tail, scale(d, -out)), add(tail, scale(d, length + out)), 1 + out * .8, halo, .3)
+
+
+def flash(s, head, colour='red', muzzle=11):
+    """The square of light at the muzzle on the tick a bolt leaves."""
+    rim, halo = BOLTS[colour]
+    lit = lambda c: lambda f, w, h: [[c + (1,)] * w for _ in range(h)]
+    s.box((-3, -1, muzzle), (3, 1, muzzle + 2), lit(rim), head)
+    s.box((-1, -3, muzzle + .2), (1, 3, muzzle + 1.8), lit(rim), head)
+    s.box((-1.5, -1.5, muzzle - .2), (1.5, 1.5, muzzle + 4), lit((0xff, 0xf6, 0xe8)), head)
 
 
 def embers(s, at, seed, n=9, spread=5):
@@ -163,7 +182,7 @@ def corner_light(x, y, z, sky=6):
     return max(sky, 15 - d / 14) if facing > .6 and v[2] > 0 else sky
 
 
-def base_corner(walkers, look, firing=False, traces=(), facing=45, seed=1):
+def base_corner(walkers, look, facing=45, bolts=(), seed=1):
     """An 11 x 11 fence with a gate, round a hut with a Wall Tracker and a floodlight on its front and the turret on its
     roof. Everything here but the turret is drawn by the mockups its own feature was approved from."""
     gate, tracker = older('arc-fence', 'make_mockups_gate'), older('proximity-tracker', 'make_mockups')
@@ -203,8 +222,9 @@ def base_corner(walkers, look, firing=False, traces=(), facing=45, seed=1):
     head = place(s, 'C', look, tuple(c * 16 for c in TURRET), facing=facing)
     for x, z, opts in walkers:
         zombie(s, x, z, light=corner_light(x, 16, z), **opts)
-    if firing:
-        a, b = ray(head)
-        beam(s, a, b, traces=traces)
-        embers(s, b, seed)
+    for tail, d in bolts:
+        bolt(s, tail, d)
+    if bolts:
+        flash(s, head)
+        embers(s, tuple(p + 24 * q for p, q in zip(*bolts[-1])), seed)
     return s
