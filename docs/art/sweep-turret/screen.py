@@ -139,9 +139,11 @@ def dial(im, cx, cy, r, dots=(), target=None, arc=45, facing=0, on=True, beam=No
     text(im, cx + 1, cy - r + 3, 'N', MUTED if on else DIM, centre=True)
 
 
+# The gun has no word for a monster: whatever it shoots is a civilian with no seat. The launch manifest in the blast pit counts
+# "2,184 cleared, 713 holdovers", and those are the words this screen uses.
 STATES = {
     'watching': dict(word='WATCHING', rgb=GREEN, line='Nothing in the arc.', heat=.04, drawn='2 kW', dots=[(-120, .5), (95, .75)]),
-    'firing': dict(word='FIRING', rgb=RED, line='Target at 10 blocks.', heat=.46, drawn='40 kW', need='40 kW', beam=True, target=0,
+    'firing': dict(word='FIRING', rgb=RED, line='Civilian, not cleared.', heat=.46, drawn='40 kW', need='40 kW', beam=True, target=0,
                    dots=[(38, .62), (62, .8), (-120, .5)], kills=18),
     'overheated': dict(word='OVERHEAT', rgb=AMBER, line='Locked for 4 seconds.', heat=1, drawn='0 kW', dots=[(38, .4), (62, .6)]),
     'unpowered': dict(word='NO POWER', rgb=AMBER, line='Needs 2 kW. Gets 0.', heat=0, drawn='0 kW', on=False),
@@ -177,7 +179,7 @@ def screen(name, tick=0):
     text(im, 12, 5, 'ST-9', YELLOW, 2, True)
     text(im, 64, 5, 'SWEEP TURRET', INK)
     text(im, 64, 14, 'ORSA Civilian Control', MUTED)
-    text(im, W - 12, 5, 'KILLS', MUTED, right=True)
+    text(im, W - 12, 5, 'HOLDOVERS', MUTED, right=True)
     text(im, W - 12, 14, f'{st["kills"]:04d}', INK, right=True)
     hazard(d, 2, 25, W - 2, 29)
 
@@ -229,10 +231,9 @@ def screen(name, tick=0):
 
 # ---------------------------------------------------------------- the boot
 
-# The Shepherd's boot reads "ORSA CIVILIAN SUPPORT SERIES". This gun was built for the same evacuation queues.
-LINES = (('PASS', 'EVACUATION QUEUE MODE LOADED'), ('PASS', 'CROWD MODEL ... 4,000 PERSONS'), ('PASS', 'PLASMA COIL ... 40 KW'),
-         ('PASS', 'BOARDING BADGES EXEMPT'), ('SKIP', 'VERBAL WARNING'), ('PASS', 'WALL TRACKER LINKED'),
-         ('ARMED', 'PLEASE REMAIN CALM'))
+LINES = (('PASS', 'BREECH INTERLOCK CLOSED'), ('PASS', 'PLASMA COIL ... 40 KW'), ('PASS', 'ORSA FIRE CONTROL v9.1.3-FRZN'),
+         ('PASS', 'BEARING RING ZEROED'), ('PASS', 'BADGE READER ONLINE'), ('PASS', 'WALL TRACKER LINKED'),
+         ('ARMED', 'WEAPON IS LIVE'))
 STAMP, OPEN, DONE = 52, 60, 72                                              # ticks: the stencil lands, the doors part, the screen is up
 
 
@@ -270,8 +271,8 @@ def shutters(tick, tracker=True, armed=True):
         if not tracker and i == 5:
             tag, line = 'WARN', 'NO WALL TRACKER. AIM IS FIXED'
         if not armed and i == 6:
-            tag, line = 'SAFE', 'PLEASE FORM AN ORDERLY LINE'
-        rgb = {'PASS': GREEN, 'SAFE': GREEN, 'WARN': AMBER, 'SKIP': AMBER, 'ARMED': RED}[tag]
+            tag, line = 'SAFE', 'WEAPON IS SAFE. ARM TO FIRE'
+        rgb = {'PASS': GREEN, 'SAFE': GREEN, 'WARN': AMBER, 'ARMED': RED}[tag]
         if tick == at:
             d.rectangle((18, 82 + i * 11, W - 19, 91 + i * 11), fill=tuple(k // 3 for k in rgb))
         text(im, 22, 83 + i * 11, '[', rgb); text(im, 45, 83 + i * 11, tag, rgb, centre=True); text(im, 66, 83 + i * 11, ']', rgb)
