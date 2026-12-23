@@ -89,7 +89,7 @@ def face_shade(n):
 
 class Scene:
     def __init__(self, light=15, tint=(1, 1, 1)):
-        self.quads, self.glows = [], []
+        self.quads, self.glows, self.overlays = [], [], []
         self.light, self.tint = light, tint
 
     def quad(self, o, u, v, tex, normal=None, light=None, glow=False, both=False):
@@ -123,8 +123,13 @@ class Scene:
                           name in emissive)
 
     def ribbon(self, a, b, half, rgb, alpha, add_light=True):
-        """A flat strip that turns to face the eye, as the Lash's beam is drawn."""
+        """A flat strip that turns to face the eye, as the Lash's beam is drawn: bright down the middle, fading to
+        nothing at its edges, added to what is behind it. Without add_light it is a flat strip painted over."""
         self.glows.append((a, b, half, rgb, alpha, add_light))
+
+    def overlay(self, o, u, v, tex, alpha, normal=(0, 1, 0)):
+        """A see-through rectangle painted over the scene, for the range arc."""
+        self.overlays.append((o, u, v, tex, normal, 1.0, None, True, alpha, False))
 
     def render(self, eye, target, size, fov=70, full=None, sky=((0x78, 0xa7, 0xff), (0xc0, 0xd8, 0xff)), centre=None):
         """The game's view: vertical field of view fov over a window `full` pixels high. size smaller than that crops
@@ -212,11 +217,15 @@ class Scene:
 
         for q in self.quads:
             draw(*q)
-        for a, b, half, rgb, alpha, additive in self.glows:
+        for q in self.overlays:
+            draw(*q)
+        for a, b, half, rgb, alpha, additive in sorted(self.glows, key=lambda g: g[5]):
             side = norm(cross(sub(b, a), sub(scale(add(a, b), .5), eye)))
             w = scale(side, 2 * half)
             o = sub(a, scale(side, half))
-            draw(o, sub(b, a), w, [[rgb]], norm(cross(w, sub(b, a))), 1, None, True, alpha, additive)
+            n = 16 if additive else 1
+            fade = [1 - abs((i + .5) / n * 2 - 1) if additive else 1 for i in range(n)]
+            draw(o, sub(b, a), w, [[tuple(c * k for c in rgb)] for k in fade], norm(cross(w, sub(b, a))), 1, None, True, alpha, additive)
         im = Image.new('RGB', size)
         im.putdata([p for row in rows for p in row])
         return im

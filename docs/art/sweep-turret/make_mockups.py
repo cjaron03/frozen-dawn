@@ -1,7 +1,8 @@
 """Draws the Sweep Turret mockups at Minecraft scale: 16 texels per block, blocky, nothing smoothed, through the game's
 own 70 degree view. Run with a Python that has Pillow; name topics to draw only those (body, lamps, motion, chosen, modules,
-damage).
+damage, firing, firing-motion, arc).
 """
+import math
 import sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -9,6 +10,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 from bodies import Look, place
+from scenes import NIGHT, PIVOT, TINT, aim_at, arc, beam, embers, laser, ray, zombie
 from texel import Scene, block_tex
 
 HERE = Path(__file__).resolve().parent
@@ -176,7 +178,148 @@ def damage():
     sheet([('overheat protection off', panels)], 'What running it too hot does to the gun').save(HERE / 'mockup-damage.png')
 
 
-TOPICS = {'body': body, 'lamps': lamps, 'motion': motion, 'chosen': chosen, 'modules': modules, 'damage': damage}
+WALKERS = ((-26, 112), (24, 124))                                           # two zombies, seven blocks out
+OVER_SHOULDER = dict(eye=(-52, 34, -58), target=(14, 16, 70))
+
+
+def shot(yaw, pitch, status, walkers, red=False, plasma=False, traces=(), heat=.3, light=6, tint=TINT, vacuum=False, seed=1, painted=True):
+    """The turret and what is in front of it. walkers: (x, z, zombie options)."""
+    s = Scene(light, tint)
+    ground(s, -10, -5, 12, 19)
+    head = place(s, 'C', Look(status, yaw, pitch, heat))
+    a, b = ray(head)
+    for x, z, opts in walkers:
+        zombie(s, x, z, **opts)
+    if red:
+        x, z, _ = walkers[0]
+        laser(s, a, (x, 19, z - 2.4))
+    if plasma:
+        beam(s, a, b, vacuum, traces, painted)
+        for x, z, opts in walkers:
+            if opts.get('hurt'):
+                d = math.dist((x, z), PIVOT[::2])
+                embers(s, tuple(p + (q - p) * (d - 11) / (math.dist(a, b)) for p, q in zip(a, b)), seed)
+    return s
+
+
+def pass_yaw(centre, tick):
+    """The beam swings 15 degrees each side of its target, one pass every 5 ticks."""
+    k = tick / 5
+    return centre + 15 * (abs((k + .5) % 2 - 1) * 2 - 1)
+
+
+def firing():
+    centre, pitch = aim_at((*[WALKERS[0][0]], 20, WALKERS[0][1]))
+    both = [aim_at((x, 20, z))[0] for x, z in WALKERS]
+    at = dict(size=(620, 330), **OVER_SHOULDER)
+    lines = lambda yaws: [ray(place(Scene(), 'C', Look('firing', y, pitch))) for y in yaws]
+    A, B = WALKERS
+    sky = dict(sky=NIGHT)
+    panels = [
+        ('the aiming laser: at least half a second, with the lock chirp', shot(centre, pitch, 'watching', [(*A, {}), (*B, {})], red=True)),
+        ('the sweep, first moment', shot(both[0] - 4, pitch, 'firing', [(*A, {}), (*B, {})], plasma=True,
+                                         traces=lines([both[0] - 9]))),
+        ('second: it crosses the first', shot(both[0], pitch, 'firing', [(*A, dict(hurt=True, sear=19)), (*B, {})], plasma=True,
+                                             traces=lines([both[0] - 6, both[0] - 12]), heat=.5)),
+        ('third: it crosses the other', shot(both[1], pitch, 'firing', [(*A, dict(sear=19)), (*B, dict(hurt=True, sear=20))],
+                                            plasma=True, traces=lines([both[1] - 6, both[1] - 12, both[1] - 18]), heat=.7))]
+    day = lambda p: shot(both[0], pitch, 'firing', [(*A, dict(hurt=True, sear=19)), (*B, {})], plasma=True, light=15,
+                         tint=(1, 1, 1), heat=.5, painted=p)
+    void = shot(both[0], pitch, 'firing', [(*A, dict(hurt=True, sear=19)), (*B, {})], plasma=True, vacuum=True, heat=.5)
+    draw = lambda s, **k: s.render(**at, full=700, **k)
+    drawn = [(n, draw(s, **sky)) for n, s in panels]
+    sheet([('at night', drawn[:2]), ('', drawn[2:]),
+           ('daylight on snow', [("with the Lash's own beam, which only adds light", draw(day(False))),
+                                 ('with an orange sheath painted under it', draw(day(True)))]),
+           ('vacuum', [('no air to glow, so only the core shows', draw(void, sky=((0, 0, 0), (4, 4, 8))))])],
+          'Laser, then one sweep across two zombies').save(HERE / 'mockup-firing.png')
+
+
+def firing_frame(i):
+    t = i / 20
+    walk = lambda k: WALKERS[k][1] - min(t, 3.6) * 9
+    centre, pitch = aim_at((WALKERS[0][0], 20, walk(0)))
+    ramp = lambda a, b: max(0.0, min(1.0, (t - a) / (b - a)))
+    start, stop = 1.3, 4.0
+    firing_now = start <= t < stop
+    tick = lambda n: pass_yaw(centre + 8, n)                                # settles between the two, inside the arc
+    n = (t - start) * 20
+    yaw = tick(n) if firing_now else centre * ramp(.35, .7) * (1 - ramp(4.4, 4.9)) if t < start or t > 4.3 else centre
+    dead = ramp(3.85, 4.2)
+    heat = .9 * ramp(start, stop) * (1 - .7 * ramp(4.1, 5.2))
+    walkers = []
+    for k in (0, 1):
+        z = walk(k)
+        at = aim_at((WALKERS[k][0], 20, z))[0]
+        crossed = firing_now and n >= 1 and min(tick(n), tick(n - 1)) - 2 <= at <= max(tick(n), tick(n - 1)) + 2
+        if dead < 1:
+            walkers.append((WALKERS[k][0], z, dict(stride=t * 7 if not dead else 0, hurt=crossed, fall=dead,
+                                                   sear=19 + k if t > start + .3 and not dead else None)))
+    lines = [ray(place(Scene(), 'C', Look('firing', tick(n - b), pitch))) for b in (1, 2, 3) if n - b >= 0] if firing_now else ()
+    s = shot(yaw, pitch * ramp(.35, .7), 'firing' if firing_now else 'watching', walkers or [(0, 9999, {})],
+             red=.75 <= t < start, plasma=firing_now, traces=lines, heat=heat, seed=i)
+    im = s.render(size=(720, 400), full=700, sky=NIGHT, **OVER_SHOULDER)
+    return im.quantize(200, dither=Image.Dither.NONE)
+
+
+def firing_motion():
+    with Pool(4) as pool:
+        frames = pool.map(firing_frame, range(108))
+    frames[0].save(HERE / 'mockup-firing-motion.gif', save_all=True, append_images=frames[1:], duration=50, loop=0)
+
+
+def arcs():
+    """The range arc, from where the player stands. A bank of snow one block high shows how it steps with the ground."""
+    bank = lambda x, z: 96 <= z < 176 and 48 <= x < 224
+    def base(light=15, tint=(1, 1, 1)):
+        s = Scene(light, tint)
+        ground(s, -24, -26, 25, 27)
+        t = block_tex('snow')
+        for x in range(3, 14):
+            for z in range(6, 11):
+                s.quad((x * 16, 16, z * 16), (16, 0, 0), (0, 0, 16), t, (0, 1, 0))
+            s.quad((x * 16, 16, 96), (16, 0, 0), (0, -16, 0), t, (0, 0, -1), both=True)
+        for z in range(6, 11):
+            s.quad((48, 16, z * 16), (0, 0, 16), (0, -16, 0), t, (-1, 0, 0), both=True)
+        return s
+    def cover(s, **k):
+        arc(s, .3, keep=lambda x, z: not bank(x, z), **k)
+        arc(s, 16.3, keep=bank, **k)
+    views = dict(size=(620, 380), full=760)
+    stand = dict(eye=(-14, 60, -62), target=(16, 2, 70))
+    ghost = base(); cover(ghost)
+    frame = lambda s, lo, hi: [s.box(a, b, lambda f, w, h: [[(0x14, 0x18, 0x1c)] * w for _ in range(h)]) for a, b in edges(lo, hi)]
+    frame(ghost, (0, 0, 0), (16, 9, 16))
+    shown = base(); place(shown, 'C', Look()); cover(shown)
+    turned = base(); place(turned, 'C', Look(), facing=30); cover(turned, yaw=30)
+    night = base(6, TINT); place(night, 'C', Look()); cover(night)
+    above = base(); place(above, 'C', Look(mount=1)); cover(above, half=90)
+    whole = base(); place(whole, 'C', Look(mount=2, sensors=1)); cover(whole, half=180, blocks=20)
+    high = dict(size=(620, 380), full=620, eye=(8, 470, -190), target=(8, 0, 92))
+    sheet([('from where you stand', [('holding the turret, aiming at a spot', ghost.render(**stand, **views)),
+                                     ('for ten seconds after Show Range', shown.render(**stand, **views)),
+                                     ('after two turns to the left, 15 degrees each', turned.render(**stand, **views))]),
+           ('', [('at night', night.render(**stand, **views, sky=NIGHT)), ('from above, Mount I', above.render(**high)),
+                 ('from above, Mount II and Sensors I', whole.render(**high))])],
+          'The range arc on the ground').save(HERE / 'mockup-arc.png')
+
+
+def edges(lo, hi, t=.5):
+    """The twelve edges of a box, for the block outline."""
+    out = []
+    for k in range(3):
+        i, j = [a for a in range(3) if a != k]
+        for a in (lo[i], hi[i]):
+            for b in (lo[j], hi[j]):
+                p, q = [0, 0, 0], [0, 0, 0]
+                p[k], q[k] = lo[k], hi[k]
+                p[i], q[i], p[j], q[j] = a - t / 2, a + t / 2, b - t / 2, b + t / 2
+                out.append((tuple(p), tuple(q)))
+    return out
+
+
+TOPICS = {'body': body, 'lamps': lamps, 'motion': motion, 'chosen': chosen, 'modules': modules, 'damage': damage, 'firing': firing,
+          'firing-motion': firing_motion, 'arc': arcs}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or TOPICS:
