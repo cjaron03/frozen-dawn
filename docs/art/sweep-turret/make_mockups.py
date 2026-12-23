@@ -1,7 +1,6 @@
 """Draws the Sweep Turret mockups at Minecraft scale: 16 texels per block, blocky, nothing smoothed, through the game's
 own 70 degree view. Run with a Python that has Pillow; name topics to draw only those (body, lamps, motion, chosen, modules,
-damage, firing, firing-motion, arc, dusk, screen,
-boot).
+modules-motion, damage, firing, firing-motion, arc, dusk, screen, boot).
 """
 import math
 import sys
@@ -155,6 +154,44 @@ def modules():
            ('the same, ten blocks away', [(n, tens(**k)) for n, k in kinds]),
            ('two kinds at once', [(n, c(**k)) for n, k in pairs] + [('Beam II + Mount I, wall', walls(beam=2, mount=1))])],
           'Modules: the barrel is Beam, the eye and aerial are Sensors, the ring under the gun is Mount').save(HERE / 'mockup-modules.png')
+
+
+def module_look(kind, tier, t):
+    """One loop of 6 s for one module: unfolds, watches, turns to a target, fires, looks round again, folds."""
+    def ramp(a, b): return max(0.0, min(1.0, (t - a) / (b - a)))
+    def ease(a, b): return .5 - .5 * math.cos(math.pi * ramp(a, b))
+    opened = ramp(.2, 1.1) * (1 - ramp(5.3, 5.9))
+    out, found = {('mount', 1): (-85, 85), ('mount', 2): (90, 180)}.get((kind, tier), (25, -35))
+    home = 360 if (kind, tier) == ('mount', 2) else 0
+    yaw = out * ease(1.2, 2.2) + (found - out) * ease(2.4, 3.1) + (home - found) * ease(4.6, 5.3)
+    look = Look('off' if t < .2 or t > 5.3 else 'watching', yaw, 8 * ease(2.4, 3.1) * (1 - ease(4.6, 5.3)), open=opened)
+    k = (t - 3.2) / .25
+    if 3.2 <= t < 4.45:
+        look.status, look.heat = 'firing', .15 + .45 * ramp(3.2, 4.4)
+        look.yaw += 13 * (abs(k % 2 - 1) * 2 - 1)
+    setattr(look, kind, tier)
+    if kind == 'beam' and tier == 1 and look.status == 'firing': look.kick = max(0, 1 - 1.4 * (k % 1))
+    if kind == 'beam' and tier == 2 and look.status != 'off': look.pulse = int(t * 20) % 4 if look.status == 'firing' else int(t * 6) % 7
+    if kind == 'sensors' and tier == 1: look.scan = 540 * ramp(1.1, 3.1) + 180 * ease(4.6, 5.3)
+    if kind == 'sensors' and tier == 2 and 1.1 < t < 2.7: look.scan = 55 * math.sin(math.tau * (t - 1.1) / 1.6)
+    return look
+
+
+def modules_frame(i):
+    row = Image.new('RGB', (3 * 310 + 10, 2 * 330 + 10), BG)
+    d = ImageDraw.Draw(row)
+    for n, kind in enumerate(('beam', 'sensors', 'mount')):
+        for tier in (1, 2):
+            x, y = 10 + n * 310, 30 + (tier - 1) * 330
+            row.paste(view('C', module_look(kind, tier, i * .05), CORNER, (8, 12, 10), (300, 300), full=820), (x, y))
+            d.text((x, y - 22), f'{kind.title()} {"I" * tier}', INK, FONT)
+    return row.quantize(160, dither=Image.Dither.NONE)
+
+
+def modules_motion():
+    with Pool(4) as pool:
+        frames = pool.map(modules_frame, range(120))
+    frames[0].save(HERE / 'mockup-modules-motion.gif', save_all=True, append_images=frames[1:], duration=50, loop=0)
 
 
 def smoke(s, at, n, seed):
@@ -356,8 +393,8 @@ def edges(lo, hi, t=.5):
     return out
 
 
-TOPICS = {'body': body, 'lamps': lamps, 'motion': motion, 'chosen': chosen, 'modules': modules, 'damage': damage, 'firing': firing,
-          'firing-motion': firing_motion, 'arc': arcs, 'dusk': dusk, 'screen': screens, 'boot': boot}
+TOPICS = {'body': body, 'lamps': lamps, 'motion': motion, 'chosen': chosen, 'modules': modules, 'modules-motion': modules_motion,
+          'damage': damage, 'firing': firing, 'firing-motion': firing_motion, 'arc': arcs, 'dusk': dusk, 'screen': screens, 'boot': boot}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or TOPICS:
