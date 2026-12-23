@@ -140,7 +140,7 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
             if (age != paintedAge || shake != paintedShake) {
                 paintedAge = age;
                 paintedShake = shake;
-                TrackerScreenPainter.paint(pixels, dots, age, mode.arcDegrees(), mode.range(), shake % 3 - 1, shake / 3 - 1);
+                TrackerScreenPainter.paint(pixels, dots, age, mode.arcDegrees(), mode.range(), signal, shake % 3 - 1, shake / 3 - 1);
                 var image = texture.getPixels();
                 for (int y = 0; y < TrackerScreenPainter.H; y++)
                     for (int x = 0; x < TrackerScreenPainter.W; x++) {

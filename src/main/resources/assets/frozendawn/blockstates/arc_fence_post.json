@@ -2,6 +2,7 @@
   "multipart": [
     {
       "when": {
+        "fault": "none",
         "lit": "false"
       },
       "apply": {
@@ -10,10 +11,43 @@
     },
     {
       "when": {
+        "fault": "none",
         "lit": "true"
       },
       "apply": {
         "model": "frozendawn:block/arc_fence_post_core_lit"
+      }
+    },
+    {
+      "when": {
+        "fault": "no_power"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_post_core_no_power"
+      }
+    },
+    {
+      "when": {
+        "fault": "wet"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_post_core_wet"
+      }
+    },
+    {
+      "when": {
+        "fault": "iced"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_post_core_iced"
+      }
+    },
+    {
+      "when": {
+        "fault": "too_long"
+      },
+      "apply": {
+        "model": "frozendawn:block/arc_fence_post_core_too_long"
       }
     },
     {
