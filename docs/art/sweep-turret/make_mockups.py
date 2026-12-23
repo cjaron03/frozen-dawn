@@ -1,6 +1,6 @@
 """Draws the Sweep Turret mockups at Minecraft scale: 16 texels per block, blocky, nothing smoothed, through the game's
 own 70 degree view. Run with a Python that has Pillow; name topics to draw only those (body, lamps, motion, chosen, modules,
-damage, firing, firing-motion, arc).
+damage, firing, firing-motion, arc, dusk).
 """
 import math
 import sys
@@ -10,7 +10,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 from bodies import Look, place
-from scenes import NIGHT, PIVOT, TINT, aim_at, arc, beam, embers, laser, ray, zombie
+from scenes import DUSK, NIGHT, PIVOT, TINT, TURRET, aim_at, arc, base_corner, beam, embers, laser, ray, zombie
 from texel import Scene, block_tex
 
 HERE = Path(__file__).resolve().parent
@@ -304,6 +304,23 @@ def arcs():
           'The range arc on the ground').save(HERE / 'mockup-arc.png')
 
 
+def dusk():
+    first, second = (222, 210), (174, 226)
+    pivot = tuple(c * 16 + p for c, p in zip(TURRET, PIVOT))
+    yaw, pitch = aim_at((first[0], 20, first[1]), pivot)
+    look = Look('firing', yaw - 45, pitch, .5)
+    turned = lambda x, z: 180 + aim_at((x, 0, z), pivot)[0]
+    before = [ray(place(Scene(), 'C', Look('firing', yaw - 45 - k, pitch), tuple(c * 16 for c in TURRET), facing=45)) for k in (6, 12, 18)]
+    s = base_corner([(*first, dict(facing=turned(*first), hurt=True, sear=19)),
+                     (*second, dict(facing=turned(*second), stride=1))], look, True, before)
+    outside = s.render((150, 26, 320), (146, 40, 150), (1240, 560), full=800, sky=DUSK)
+    above = s.render((262, 175, 300), (128, 14, 128), (615, 420), full=560, sky=DUSK)
+    along = s.render((318, 26, 118), (170, 34, 164), (615, 420), full=560, sky=DUSK)
+    sheet([('standing ten blocks outside the gate', [('', outside)]),
+           ('', [('from above', above), ('behind the zombies', along)])],
+          'A base corner at dusk: Wall Tracker, floodlight, Arc Fence, gate and turret').save(HERE / 'mockup-dusk.png')
+
+
 def edges(lo, hi, t=.5):
     """The twelve edges of a box, for the block outline."""
     out = []
@@ -319,7 +336,7 @@ def edges(lo, hi, t=.5):
 
 
 TOPICS = {'body': body, 'lamps': lamps, 'motion': motion, 'chosen': chosen, 'modules': modules, 'damage': damage, 'firing': firing,
-          'firing-motion': firing_motion, 'arc': arcs}
+          'firing-motion': firing_motion, 'arc': arcs, 'dusk': dusk}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or TOPICS:

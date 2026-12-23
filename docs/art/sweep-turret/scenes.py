@@ -1,8 +1,11 @@
 """What stands round the turret in the mockups: vanilla zombies, the laser, the plasma beam and the range arc."""
+import importlib.util
 import math
+import sys
+from pathlib import Path
 
 from bodies import place
-from texel import Pose, add, move, norm, scale, sub, turn, vanilla
+from texel import Pose, Scene, add, block_tex, move, norm, scale, sub, turn, vanilla
 
 NIGHT = ((0x0c, 0x12, 0x22), (0x2a, 0x36, 0x50))
 TINT = (0.86, 0.92, 1.14)
@@ -125,3 +128,83 @@ def arc(s, y=0.3, strength=1.0, **k):
     for part, alpha in (('fill', .2), ('line', .95)):
         a = Arc(part, **k)
         s.overlay((a.at[0], y, a.at[1]), (a.size[0], 0, 0), (0, 0, a.size[1]), a, alpha * strength)
+
+
+# ---------------------------------------------------------------- the base corner
+
+def older(folder, file):
+    """An earlier feature's mockup script, for the models it draws."""
+    path = Path(__file__).resolve().parents[1] / folder
+    kept = sys.modules.pop('make_mockups', None)
+    sys.path.insert(0, str(path))
+    try:
+        spec = importlib.util.spec_from_file_location(f'older_{file}', path / f'{file}.py')
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    finally:
+        sys.path.remove(str(path))
+        sys.modules.pop('make_mockups', None)
+        if kept:
+            sys.modules['make_mockups'] = kept
+
+
+DUSK = ((0x1b, 0x22, 0x3c), (0xb0, 0x6a, 0x52))
+TURRET = (7, 4, 7)                                                          # on the roof's corner, over the fence
+LAMP_AT, LAMP_AIM = (6.5 * 16, 40, 9 * 16), (7 * 16, 0, 12.5 * 16)
+
+
+def corner_light(x, y, z, sky=6):
+    """Dusk, and the floodlight's pool in front of the hut."""
+    v = sub((x, y, z), LAMP_AT)
+    d = math.sqrt(sum(c * c for c in v)) or 1
+    f = norm(sub(LAMP_AIM, LAMP_AT))
+    facing = sum(a * b for a, b in zip(v, f)) / d
+    return max(sky, 15 - d / 14) if facing > .6 and v[2] > 0 else sky
+
+
+def base_corner(walkers, look, firing=False, traces=(), facing=45, seed=1):
+    """An 11 x 11 fence with a gate, round a hut with a Wall Tracker and a floodlight on its front and the turret on its
+    roof. Everything here but the turret is drawn by the mockups its own feature was approved from."""
+    gate, tracker = older('arc-fence', 'make_mockups_gate'), older('proximity-tracker', 'make_mockups')
+    fence = gate.fence
+    s = Scene(6, (0.86, 0.9, 1.12))
+    snow, plank, log = block_tex('snow'), block_tex('spruce_planks'), block_tex('stripped_spruce_log')
+    for x in range(-22, 34):
+        for z in range(-22, 30):
+            s.quad((x * 16, 0, z * 16), (16, 0, 0), (0, 0, 16), snow, (0, 1, 0), corner_light(x * 16 + 8, 0, z * 16 + 8))
+    door = {(6, 0, 7), (6, 1, 7)}
+    for x in range(3, 8):
+        for z in range(3, 8):
+            for y in range(4):
+                if (x, y, z) in door or y < 3 and 3 < x < 7 and 3 < z < 7:
+                    continue
+                t = snow if y == 3 else plank if y < 2 else log
+                s.box((x * 16, y * 16, z * 16), (x * 16 + 16, y * 16 + 16, z * 16 + 16),
+                      lambda f, w, h, t=t, y=y: t if f == 'up' or y < 3 else plank)
+    warm = [[tracker.C['warm'] if (i + j) % 6 else tracker.C['warm2'] for i in range(16)] for j in range(32)]
+    s.quad((96, 32, 113), (16, 0, 0), (0, -32, 0), warm, (0, 0, 1), glow=True)
+    s.voxels((4 * 16, 16, 128), tracker.wall_tracker('on'), tracker.C, tracker.EMISSIVE)
+    s.voxels((6 * 16, 32, 128), tracker.floodlight(True, True, False), tracker.C, tracker.EMISSIVE)
+
+    ring = [(x, z) for x in range(11) for z in range(11) if x in (0, 10) or z in (0, 10)]
+    posts = {(x, y, z) for x, z in ring if x % 5 == 0 and z % 5 == 0 for y in (0, 1)}
+    shut = {(7, 0, 10), (7, 1, 10)}
+    wires = {(x, y, z) for x, z in ring for y in (0, 1)} - posts - shut
+    cells = posts | wires | shut
+    near = lambda p, among: {k for k, d in fence.DIRS.items() if (p[0] + d[0], p[1], p[2] + d[1]) in among}
+    for p in posts | wires:
+        x, y, z = p
+        model = fence.post(True, near(p, cells - posts), (x, y - 1, z) in posts, (x, y + 1, z) in posts) if p in posts \
+            else fence.wire(near(p, cells), 0, near(p, posts))
+        s.voxels((x * 16, y * 16, z * 16), model, fence.C, fence.EMISSIVE, corner_light(x * 16 + 8, y * 16 + 8, z * 16 + 8))
+    s.voxels((7 * 16, 0, 160), gate.gate(), fence.C, fence.EMISSIVE, corner_light(120, 16, 168))
+
+    head = place(s, 'C', look, tuple(c * 16 for c in TURRET), facing=facing)
+    for x, z, opts in walkers:
+        zombie(s, x, z, light=corner_light(x, 16, z), **opts)
+    if firing:
+        a, b = ray(head)
+        beam(s, a, b, traces=traces)
+        embers(s, b, seed)
+    return s
