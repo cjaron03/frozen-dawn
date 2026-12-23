@@ -16,8 +16,14 @@ class TrackerScreenPainterTest {
 
     private static int[] paint(double arc, double range, boolean signal, double age, TrackerDot... dots) {
         var px = new int[TrackerScreenPainter.W * TrackerScreenPainter.H];
-        TrackerScreenPainter.paint(px, List.of(dots), age, arc, range, signal, 0, 0);
+        TrackerScreenPainter.paint(px, List.of(dots), age, arc, range, signal, 3, 0, 0);
         return px;
+    }
+
+    private static long count(int[] px, int colour, int x0, int y0, int x1, int y1) {
+        long n = 0;
+        for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) if (at(px, x, y) == colour) n++;
+        return n;
     }
 
     private static int at(int[] px, int x, int y) {
@@ -47,6 +53,40 @@ class TrackerScreenPainterTest {
         assertFalse(Arrays.stream(px).anyMatch(p -> p == GLINT), "No dot shows");
         assertEquals(0, Arrays.stream(px, 0, 14 * TrackerScreenPainter.W).filter(p -> p == CYAN).count(), "No readout shows");
         assertFalse(Arrays.stream(paint(360, 24, true, 0)).anyMatch(p -> p == AMBER));
+    }
+
+    @Test void theNearestDistanceReadsTopLeft() {
+        var none = paint(120, 32, true, reach(16, 32));
+        var seen = paint(120, 32, true, reach(16, 32), dot(0, 16));
+        assertEquals(0, count(none, CYAN, 0, 0, 16, 12), "Dashes are dim");
+        assertTrue(count(seen, CYAN, 0, 0, 16, 12) > 30, "Two large digits");
+    }
+
+    @Test void theChargeShowsTopRightAndOnlyToTheOneCarryingIt() {
+        var px = new int[4][TrackerScreenPainter.W * TrackerScreenPainter.H];
+        for (int cells = -1; cells < 3; cells++)
+            TrackerScreenPainter.paint(px[cells + 1], List.of(), 0, 120, 32, true, cells, 0, 0);
+        int x0 = 32, x1 = TrackerScreenPainter.W;
+        assertEquals(0, count(px[0], CYAN, x0, 0, x1, 12), "An unknown charge is not drawn");
+        for (int i = 1; i < 4; i++)
+            assertTrue(count(px[i], CYAN, x0, 0, x1, 12) > count(px[i - 1], CYAN, x0, 0, x1, 12), "Another bar for " + (i - 1));
+    }
+
+    @Test void theLastBarStaysUntilTheLastCellIsEmpty() {
+        assertEquals(0, TrackerScreenPainter.bars(0, 300));
+        assertEquals(1, TrackerScreenPainter.bars(1, 300));
+        assertEquals(1, TrackerScreenPainter.bars(100, 300));
+        assertEquals(2, TrackerScreenPainter.bars(101, 300));
+        assertEquals(3, TrackerScreenPainter.bars(900, 300), "Spare cells keep it full");
+    }
+
+    @Test void theBootEndsWithTheFanGrowingFromTheFoot() {
+        var part = new int[TrackerScreenPainter.W * TrackerScreenPainter.H];
+        TrackerScreenPainter.grow(part, 120, .4);
+        // 40% of the 57.5 pixel fan ends 23 pixels above its foot at 68.
+        int blank = at(part, 0, 0);
+        assertEquals(44L * TrackerScreenPainter.W, count(part, blank, 0, 0, TrackerScreenPainter.W, 44));
+        assertTrue(Arrays.stream(part).filter(p -> p != blank).count() > 200);
     }
 
     /** Just after the wave gets to a distance, while its dot still glints. */

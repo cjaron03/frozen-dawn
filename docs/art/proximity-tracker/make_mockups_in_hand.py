@@ -5,6 +5,8 @@ Draft for owner approval, 2026-12-15. The handheld is drawn from its real item m
 one texel, 16 to a block); the live screen fills the model's glass, 6 by 9 texels, at 8 screen pixels a texel.
 The first-person view is an 854 x 480 window (GUI scale 2).
 Run from anywhere: python3 docs/art/proximity-tracker/make_mockups_in_hand.py
+It drew the pistol-grip body, replaced on 2026-12-22 by the slide body (make_mockups_pull_out.py, D). To redraw its sheets
+or any script that imports them, check out ba3739f0, the last commit with the old models and textures.
 """
 import json
 import math

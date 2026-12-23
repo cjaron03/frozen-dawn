@@ -1,7 +1,7 @@
 {
   "parent": "builtin/entity",
   "textures": {
-    "particle": "frozendawn:item/proximity_tracker/body"
+    "particle": "frozendawn:item/proximity_tracker/shell"
   },
   "display": {
     "thirdperson_righthand": {
@@ -12,13 +12,13 @@
       ],
       "translation": [
         0,
-        2.4,
-        2.6
+        5.6,
+        0.8
       ],
       "scale": [
-        0.6,
-        0.6,
-        0.6
+        0.5,
+        0.5,
+        0.5
       ]
     },
     "thirdperson_lefthand": {
@@ -29,13 +29,13 @@
       ],
       "translation": [
         0,
-        2.4,
-        2.6
+        5.6,
+        0.8
       ],
       "scale": [
-        0.6,
-        0.6,
-        0.6
+        0.5,
+        0.5,
+        0.5
       ]
     },
     "firstperson_righthand": {
@@ -45,8 +45,8 @@
         6.9
       ],
       "translation": [
-        0.5,
-        4.2,
+        -1,
+        7,
         -1.5
       ],
       "scale": [
@@ -62,8 +62,8 @@
         6.9
       ],
       "translation": [
-        0.5,
-        4.2,
+        -1,
+        7,
         -1.5
       ],
       "scale": [
@@ -74,19 +74,19 @@
     },
     "gui": {
       "rotation": [
-        30,
-        225,
-        0
+        48.5,
+        -36.8,
+        -27.9
       ],
       "translation": [
-        0,
-        0.5,
+        1,
+        1,
         0
       ],
       "scale": [
-        0.75,
-        0.75,
-        0.75
+        0.64,
+        0.64,
+        0.64
       ]
     },
     "ground": {
@@ -114,13 +114,13 @@
       ],
       "translation": [
         0,
-        0,
-        4
+        0.8,
+        2
       ],
       "scale": [
-        0.75,
-        0.75,
-        0.75
+        0.5,
+        0.5,
+        0.5
       ]
     }
   }

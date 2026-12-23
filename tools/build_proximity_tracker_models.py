@@ -75,86 +75,155 @@ def element(name, frm, to, textures, bright=False):
     return e
 
 
-# ---------------------------------------------------------------- the handheld: nose north (z 0), back south
+# ---------------------------------------------------------------- the handheld: nose north, handle south
+# The slide body (owner, 2026-12-22, make_mockups_pull_out.py): a sleeve on an in-line handle, and in it a case on
+# copper rails that carries the glass, with an aerial beside it. ProximityTrackerScreen slides the case and the aerial.
+
+TRACKER = 'item/proximity_tracker/'
+TRACKER_SOLIDS = {'shell': 'steel2', 'copper': 'copper', 'rail': 'copper2', 'rubber': 'dark', 'key': 'light', 'glass': 'screen',
+                  'led_off': 'cyan3', 'led_on': 'cyan', 'led_dead': 'amber', 'tip_off': 'amber2', 'tip_on': 'amber'}
+
+
+def bevel(w, h):
+    """A plate drawn two pixels to the model unit, lit along its north and west edges and dark along the others."""
+    im = Image.new('RGBA', (32, 32), P['steel2'] + (255,))
+    rect(im, w - 1, 0, w - 1, h - 1, 'black')
+    rect(im, 0, h - 1, w - 1, h - 1, 'black')
+    rect(im, 0, 0, w - 1, 0, 'light')
+    rect(im, 0, 0, 0, h - 1, 'light')
+    return im
+
+
+def globe(size, phase, tones, sheet=[]):
+    """The terminals' boot globe drawn small, in four tones from brightest to dimmest."""
+    if not sheet:
+        sheet.append(Image.open(ASSETS / 'textures/gui/orsa_logo_boot_sheet.png').convert('RGBA'))
+    f = int(phase % 1 * 64)
+    x, y = f % 32 * 208, f // 32 * 208
+    flat = Image.new('RGBA', (208, 208), (0, 0, 0, 255))
+    flat.alpha_composite(sheet[0].crop((x, y, x + 208, y + 208)))
+    small = flat.convert('L').resize((size, size), Image.BOX)
+    out = Image.new('RGBA', (size, size))
+    for y in range(size):
+        for x in range(size):
+            v = small.getpixel((x, y))
+            tone = 0 if v > 175 else 1 if v > 105 else 2 if v > 55 else 3 if v > 24 else None
+            if tone is not None:
+                out.putpixel((x, y), P[tones[tone]] + (255,))
+    return out
+
+
+GLYPHS = {'O': '111 101 101 101 111', 'R': '110 101 110 101 101', 'S': '111 100 111 001 111', 'A': '010 101 111 101 101',
+          'N': '1001 1101 1011 1001 1001', 'P': '111 101 111 100 100', 'W': '10001 10001 10101 11011 10001',
+          'E': '111 100 110 100 111', '-': '000 000 111 000 000'}
+
+
+def big_word(im, y, text, c):
+    """Across the middle of the glass, two pixels to the bit."""
+    x = (48 - sum(len(GLYPHS[ch].split()[0]) * 2 + 2 for ch in text) + 2) // 2
+    for ch in text:
+        for j, row in enumerate(GLYPHS[ch].split()):
+            for i, bit in enumerate(row):
+                if bit == '1':
+                    rect(im, x + 2 * i, y + 2 * j, x + 2 * i + 1, y + 2 * j + 1, c)
+        x += len(row) * 2 + 2
+
+
+def boot_frame(tick):
+    """A point of light, the ORSA globe turning, then the name and a bar."""
+    im = Image.new('RGBA', (48, 72), P['screen'] + (255,))
+    if tick < 3:
+        w = (1, 8, 20)[tick]
+        rect(im, 24 - w, 26, 24 + w, 26, 'glint')
+        if tick:
+            rect(im, 24 - w, 27, 24 + w, 27, 'cyan')
+        return im
+    size = min(44, 16 + (tick - 3) * 8)
+    im.alpha_composite(globe(size, tick / 22, ('glint', 'cyan', 'cyan2', 'cyan3')), ((48 - size) // 2, 26 - size // 2))
+    if tick >= 7:
+        big_word(im, 50, 'ORSA'[:(tick - 5) // 2].ljust(4, '-'), 'glint')
+        done = min(36, round(36 * (tick - 7) / 11))
+        rect(im, 6, 64, 41, 65, 'cyan3')
+        rect(im, 6, 64, 5 + done, 65, 'cyan')
+    return im
+
+
+def no_power_frame(battery):
+    im = Image.new('RGBA', (48, 72), (14, 11, 8, 255))
+    if battery:
+        rect(im, 12, 12, 33, 23, 'amber')
+        rect(im, 34, 16, 35, 19, 'amber')
+        inner = Image.new('RGBA', (18, 8), (14, 11, 8, 255))
+        im.paste(inner, (14, 14))
+        rect(im, 15, 16, 18, 19, 'amber2')
+    big_word(im, 34, 'NO', 'amber')
+    big_word(im, 48, 'POWER', 'amber')
+    return im
+
 
 def tracker_textures():
-    base = 'item/proximity_tracker/'
-    body = tile('mt2-body', 'mid', 'steel2')
-    for x in range(16):
-        if x % 5 == 4:
-            for y in range(16):
-                body.putpixel((x, y), P['light'] + (255,))
-    save(body, base + 'body.png')
-    save(tile('mt2-under', 'dark', 'steel'), base + 'underside.png')
-    head = tile('mt2-head', 'steel', 'steel2')
-    save(head, base + 'head.png')
-    grille = Image.new('RGBA', (16, 16))
-    for y in range(16):
-        for x in range(16):
-            grille.putpixel((x, y), P['black' if y % 2 else 'light'] + (255,))
-    save(grille, base + 'grille.png')
-    save(tile('mt2-lead', 'lead', 'lead2'), base + 'lead.png')
-    port = tile('mt2-port', 'lead2', 'lead')
-    rect(port, 1, 1, 2, 1, 'copper2')
-    save(port, base + 'port.png')
+    for name, c in TRACKER_SOLIDS.items():
+        save(solid(c), TRACKER + name + '.png')
+    save(bevel(19, 18), TRACKER + 'sleeve.png')
+    save(bevel(14, 21), TRACKER + 'case.png')
+    emblem = Image.new('RGBA', (32, 32))
+    emblem.alpha_composite(globe(22, 0, ('copper2', 'copper2', 'copper', 'copper')))
+    save(emblem, TRACKER + 'emblem.png')
+    # Twenty boot frames, then NO POWER with its battery shown and blinked out: see ProximityTrackerScreen.
+    sheet = Image.new('RGBA', (48 * 22, 72))
+    for i, frame in enumerate([boot_frame(t) for t in range(20)] + [no_power_frame(True), no_power_frame(False)]):
+        sheet.paste(frame, (48 * i, 0))
+    save(sheet, 'gui/proximity_tracker_boot.png')
+
+
+def tracker_part(name, elements, **state):
+    used = sorted({f['texture'][1:] for e in elements for f in e['faces'].values()})
+    textures = {k: 'frozendawn:' + TRACKER + state.get(k, k) for k in used}
+    write_json(f'models/item/proximity_tracker_{name}.json', {'textures': {'particle': 'frozendawn:' + TRACKER + 'shell', **textures},
+                                                              'elements': elements})
+
+
+def tracker_models():
+    for state in ('off', 'on', 'dead'):
+        emblem = element('emblem', (5.9, 7.42, 8.8), (10.1, 7.43, 13), {'up': 'emblem'})
+        emblem['faces']['up']['uv'] = [0, 0, 11, 11]
+        tracker_part('sleeve_' + state, [
+            element('sleeve', (3.25, 4, 8), (12.75, 7.4, 17), {'*': 'shell', 'up': 'sleeve', 'down': 'sleeve'}), emblem,
+            element('collar', (5, 4.2, 17), (11, 7, 18.5), 'copper'),
+            element('handle', (6.3, 4.4, 18.5), (9.7, 6.8, 23.5), 'rubber'),
+            element('key_scan', (4.8, 7.4, 14.2), (6.3, 7.75, 15.6), 'key'),
+            element('key_mode', (7.25, 7.4, 14.2), (8.75, 7.75, 15.6), 'key'),
+            element('led', (9.7, 7.4, 14.2), (11.2, 7.75, 15.6), 'led', bright=state != 'off')], led='led_' + state)
+    glass = element('glass', (5, 6.71, -1.2), (11, 6.72, 7.8), {'up': 'glass'}, bright=True)
+    tracker_part('case', [
+        element('case', (4.5, 5, -2.2), (11.5, 6.7, 8.3), {'*': 'shell', 'up': 'case', 'down': 'case'}), glass,
+        element('rail_west', (4, 5.4, -1.6), (4.5, 6.3, 8.3), 'rail'), element('rail_east', (11.5, 5.4, -1.6), (12, 6.3, 8.3), 'rail'),
+        element('bumper', (4.8, 4.8, -3), (11.2, 6.9, -2.2), 'rubber')])
     for state in ('off', 'on'):
-        # The screen fills the body's top: 8 across, 11 front to back, the fan's apex at the back (v 10).
-        im = Image.new('RGBA', (16, 16), P['black'] + (255,))
-        rect(im, 1, 1, 6, 9, 'screen')
-        if state == 'on':
-            for x, y in ((2, 1), (3, 1), (4, 1), (5, 1), (1, 2), (6, 2), (1, 3), (6, 3), (2, 4), (5, 4), (2, 5), (5, 5),
-                         (2, 6), (5, 6), (3, 7), (4, 7), (3, 8), (4, 8)):
-                im.putpixel((x, y), P['cyan2'] + (255,))
-            im.putpixel((3, 3), P['glint'] + (255,))
-            im.putpixel((4, 5), P['cyan'] + (255,))
-        save(im, base + f'screen_{state}.png')
-    for name, c in (('led_off', 'steel'), ('led_on', 'cyan'), ('led_dead', 'amber'),
-                    ('emitter_off', 'amber2'), ('emitter_on', 'amber')):
-        save(solid(c), base + name + '.png')
+        tracker_part('aerial_' + state, [
+            element('aerial', (12, 5.2, -3.5), (12.7, 5.9, 9), 'rubber'),
+            element('tip', (11.9, 5.1, -4.6), (12.8, 6, -3.5), 'tip', bright=state == 'on')], tip='tip_' + state)
+    # A custom renderer draws the parts, so the item's own model carries only how it is held.
+    write_json('models/item/proximity_tracker.json', {'parent': 'builtin/entity',
+                                                      'textures': {'particle': 'frozendawn:' + TRACKER + 'shell'}, 'display': TRACKER_DISPLAY})
 
 
-def tracker_model(state):
-    lit = state == 'on'
-    t = 'frozendawn:item/proximity_tracker/'
-    textures = {'particle': t + 'body', 'body': t + 'body', 'under': t + 'underside', 'head': t + 'head',
-                'grille': t + 'grille', 'lead': t + 'lead', 'port': t + 'port',
-                'screen': t + ('screen_on' if lit else 'screen_off'),
-                'led': t + {'off': 'led_off', 'on': 'led_on', 'dead': 'led_dead'}[state],
-                'emitter': t + ('emitter_on' if lit else 'emitter_off')}
-    elements = [
-        element('body', (4, 4, 4), (12, 9, 15), {'*': 'body', 'down': 'under', 'up': None}),
-        element('screen', (4, 8.99, 4), (12, 9, 15), {'up': 'screen'}, bright=lit),
-        element('port', (6, 5, 15), (10, 8, 16), 'port'),
-        element('head', (3, 3, 1), (13, 10, 4), {'*': 'head', 'north': 'grille'}),
-        element('grip', (7, 0, 9), (9, 4, 12), 'lead'),
-        element('guard', (7, 1, 12), (9, 4, 13), 'lead'),
-        element('led', (6, 9, 5), (7, 10, 6), 'led', bright=state != 'off'),
-        element('emitter', (7, 6, 0), (9, 7, 1), 'emitter', bright=lit),
-    ]
-    # ProximityTrackerScreen, a custom item renderer, draws the body for the stack's state, then the live glass and, in
-    # first person, the holder's arm. The item model is builtin/entity and carries only the display transforms.
-    write_json(f'models/item/proximity_tracker_{state}_body.json', {'textures': textures, 'elements': elements})
-    if state == 'off':
-        write_json('models/item/proximity_tracker.json', {'parent': 'builtin/entity',
-                                                          'textures': {'particle': textures['particle']},
-                                                          'display': TRACKER_DISPLAY})
+# Raised lower right, the screen tipped toward the eye. Owner, 2026-12-22: the hand that holds it must be plain to see,
+# so the handle and the fist round it stand clear of the bottom edge. Scale 0.4 is the owner's from pass 2.
+FIRST_PERSON = {'rotation': [55, -12.7, 6.9], 'translation': [-1, 7, -1.5], 'scale': [0.4, 0.4, 0.4]}
+# The handle runs through the fist where a sword's grip does, the sleeve just ahead of it, level and face up.
+THIRD_PERSON = {'rotation': [72, 0, 0], 'translation': [0, 5.6, 0.8], 'scale': [0.5, 0.5, 0.5]}
 
-
-# Pose A (owner, 2026-12-16): one hand, raised lower right, the screen tipped toward the eye. The mockup's pose (pitch
-# 62, yaw -12, roll -8, in that order) as the XYZ Euler angles Minecraft applies.
-# Owner pass 2 found it far too big: scale 0.4, held lower in the corner, the forearm running off the bottom edge.
-FIRST_PERSON = {'rotation': [55, -12.7, 6.9], 'translation': [0.5, 4.2, -1.5], 'scale': [0.4, 0.4, 0.4]}
-
-# Display transforms start from the Sever Lash's, solved for a one-block model held by a grip under its middle.
 TRACKER_DISPLAY = {
-    'thirdperson_righthand': {'rotation': [72, 0, 0], 'translation': [0, 2.4, 2.6], 'scale': [0.6, 0.6, 0.6]},
-    'thirdperson_lefthand': {'rotation': [72, 0, 0], 'translation': [0, 2.4, 2.6], 'scale': [0.6, 0.6, 0.6]},
+    'thirdperson_righthand': THIRD_PERSON,
+    'thirdperson_lefthand': THIRD_PERSON,
     'firstperson_righthand': FIRST_PERSON,
     'firstperson_lefthand': FIRST_PERSON,
-    'gui': {'rotation': [30, 225, 0], 'translation': [0, 0.5, 0], 'scale': [0.75, 0.75, 0.75]},
+    # Corner to corner, as a sword lies, the face toward the viewer.
+    'gui': {'rotation': [48.5, -36.8, -27.9], 'translation': [1, 1, 0], 'scale': [0.64, 0.64, 0.64]},
     'ground': {'rotation': [0, 0, 0], 'translation': [0, 2, 0], 'scale': [0.5, 0.5, 0.5]},
     # In an item frame the screen faces out, nose up, clear of the wall.
-    'fixed': {'rotation': [90, 0, 0], 'translation': [0, 0, 4], 'scale': [0.75, 0.75, 0.75]},
+    'fixed': {'rotation': [90, 0, 0], 'translation': [0, 0.8, 2], 'scale': [0.5, 0.5, 0.5]},
 }
 
 
@@ -287,8 +356,7 @@ def floodlight_blockstate():
 
 def main():
     tracker_textures()
-    for state in ('off', 'on', 'dead'):
-        tracker_model(state)
+    tracker_models()
     wall_tracker_textures()
     for state in LENS:
         for floor in (False, True):
