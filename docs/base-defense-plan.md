@@ -88,10 +88,15 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 6. **The stun rests.** A shock stuns an Architect only if 100 ticks have passed since its last fence stun began: 2 seconds held, 3 seconds free. Every shock still does its damage, knockback and slowness.
 7. **The gate** (`arc_fence_gate`) is one block wide and two high, and conducts like two wires of its span.
    - It is its own 0.5 kW grid load and Binder endpoint. Paid, it opens for anyone carrying a badge within 3 blocks and closes 1 second after the last one leaves. It never closes on a body.
-   - Open, its own two blocks do not shock, and the rest of the span stays live. Anyone can follow a badge through, though live wire beside the gate still arcs to an Architect.
+   - Open, its own two blocks do not shock, and the rest of the span stays live. Anyone can follow a badge through, though live wire beside the gate still arcs to an Architect or a hostile mob.
    - Unpaid, it stays as it is and an empty hand opens or closes it, so a power cut cannot lock you out. It never ices.
 8. **Fault lights.** A post whose span is not live shows why on its insulators: amber for no power, blue for water, white for ice, red for a span over 16 wires. An empty hand on a post says it in words, with the position of the first bad wire.
 9. **The alarm.** A post sounds it for 5 seconds when a shock lands on its span, when live wire it pays for is broken, or when its span goes dead. It gives redstone 15 and calls Sentinel floodlights within 16 blocks on its network, as a tracker does. World load never sets it off.
+
+Added by the owner in the visual pass, 2026-12-22:
+
+- **9a. Live wire arcs to hostile mobs** within half a block. A zombie that stopped against a post never touched the wire. Only `Enemy` mobs: animals, villagers and the mod's mobs that are not `Enemy` must still touch it.
+- **9b. The arc rests.** After a shock, the next arc to an Architect that is not touching waits 1 to 2.5 seconds, rolled each time, so some get over. Touch still shocks every half second. Measured on a lone Architect against a two-high fence, with no golem: 26 of 72 got over.
 
 ### Turret (Part B)
 

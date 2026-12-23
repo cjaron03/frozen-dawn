@@ -26,6 +26,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -125,14 +126,15 @@ public final class ArcFenceGateGameTest {
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_gate", timeoutTicks = 300)
     public static void theGateNeverClosesOnABody(GameTestHelper h) {
         ServerPlayer[] player = {null};
-        Zombie[] zombie = {null};
+        Mob[] body = {null};
         ready(h, s -> s.thenExecute(() -> poweredGate(h)).thenExecuteAfter(FIRST_LIVE, () -> player[0] = carrier(h, 2))
                 .thenExecuteAfter(6, () -> {
                     h.assertTrue(open(h), "Open");
-                    zombie[0] = TrackerFixtures.still(h, EntityType.HUSK, INSIDE.x, INSIDE.y, INSIDE.z);
+                    // Not a hostile mob: the live wire beside the gate would arc to it and throw it out.
+                    body[0] = TrackerFixtures.still(h, EntityType.VILLAGER, INSIDE.x, INSIDE.y, INSIDE.z);
                     player[0].setPos(h.absoluteVec(INSIDE.add(0, 0, 8)));
-                }).thenExecuteFor(50, () -> h.assertTrue(open(h), "Held open by the zombie in it"))
-                .thenExecute(() -> zombie[0].discard())
+                }).thenExecuteFor(50, () -> h.assertTrue(open(h), "Held open by the villager in it"))
+                .thenExecute(() -> body[0].discard())
                 .thenExecuteAfter(7, () -> h.assertTrue(!open(h), "Shut once it is gone")).thenSucceed());
     }
 

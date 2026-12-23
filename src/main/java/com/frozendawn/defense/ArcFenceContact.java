@@ -7,6 +7,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.entity.EntityTypeTest;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -16,7 +18,9 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent;
  * Bodies the Arc Fence reaches each tick. A mob finds the wire through {@code entityInside} as it moves; a player moves
  * by packets between ticks, and one leaning still on the wire sends none, so each tick looks round every player's box.
  * Live wire also arcs to an Architect within {@link ArcFenceWireBlock#ARC_REACH}, touching or not, so one scaffolding
- * up beside the fence is shocked and stunned: only one that acts for itself ({@link ArchitectEntity#isStunnable}).
+ * up beside the fence is shocked and stunned: only one that acts for itself ({@link ArchitectEntity#isStunnable}). The
+ * arc rests between shocks, so some get over; touching shocks through {@code entityInside} regardless.
+ * Any other hostile mob is arced to within {@link ArcFenceWireBlock#MOB_ARC_REACH}.
  */
 @EventBusSubscriber(modid = FrozenDawn.MOD_ID)
 public final class ArcFenceContact {
@@ -28,8 +32,13 @@ public final class ArcFenceContact {
             if (player.isAlive() && !player.isSpectator() && !player.isCreative()) reach(level, player, ArcFenceWireBlock.REACH);
         }
         for (ArchitectEntity architect : level.getEntities(EntityTypeTest.forClass(ArchitectEntity.class),
-                architect -> architect.isAlive() && architect.isStunnable() && level.isPositionEntityTicking(architect.blockPosition()))) {
+                architect -> architect.isAlive() && architect.isStunnable() && ArcFenceWireBlock.mayArc(architect)
+                        && level.isPositionEntityTicking(architect.blockPosition()))) {
             reach(level, architect, ArcFenceWireBlock.ARC_REACH);
+        }
+        for (Mob mob : level.getEntities(EntityTypeTest.forClass(Mob.class), mob -> mob instanceof Enemy && !(mob instanceof ArchitectEntity)
+                && mob.isAlive() && level.isPositionEntityTicking(mob.blockPosition()))) {
+            reach(level, mob, ArcFenceWireBlock.MOB_ARC_REACH);
         }
     }
 

@@ -65,11 +65,21 @@ public class ArcFenceWireBlock extends IronBarsBlock {
     public static final double KNOCKBACK = 0.6, REACH = 0.05;
     /** Live wire arcs to an Architect this close, so one cannot scaffold up beside the fence (owner, 2026-12-17). */
     public static final double ARC_REACH = 1.0;
+    /** It arcs to a hostile mob this close: one that stops against a post never touches the wire (owner, 2026-12-22). */
+    public static final double MOB_ARC_REACH = 0.5;
+    /**
+     * After any shock, the next arc to an Architect that isn't touching waits this long, a fresh roll each time. Tuned on
+     * a lone Architect against a two-high fence: always 35 or less and none got over, always 45 or more and all did;
+     * rolled, about one in three does.
+     */
+    public static final int ARC_REST_MIN = 20, ARC_REST_MAX = 50;
     public static final int SLOW_TICKS = 60, SHOCK_GAP = 10, STUN_TICKS = 40, STUN_REST = 100;
     /** When each entity was last shocked, so a pinned body takes one shock every 10 ticks. Server thread only. */
     private static final Map<Entity, Long> LAST_SHOCK = new WeakHashMap<>();
     /** When each Architect's last fence stun began. */
     private static final Map<Entity, Long> LAST_STUN = new WeakHashMap<>();
+    /** When live wire may next arc to each Architect. */
+    private static final Map<Entity, Long> NEXT_ARC = new WeakHashMap<>();
 
     public ArcFenceWireBlock(Properties properties) {
         super(properties);
@@ -187,6 +197,13 @@ public class ArcFenceWireBlock extends IronBarsBlock {
         return state.getCollisionShape(level, pos).toAabbs().stream().anyMatch(b -> b.move(pos).intersects(box));
     }
 
+    /** Whether an arc may reach this Architect yet; touching the wire shocks it either way. */
+    public static boolean mayArc(ArchitectEntity architect) {
+        Long next = NEXT_ARC.get(architect);
+        long now = architect.level().getGameTime();
+        return next == null || now >= next || next - now > ARC_REST_MAX;
+    }
+
     /** Stuns, but not within {@link #STUN_REST} of the last stun's start: held on the wire, it still gets to act. */
     private static void stun(ArchitectEntity architect, long now) {
         Long last = LAST_STUN.get(architect);
@@ -213,7 +230,10 @@ public class ArcFenceWireBlock extends IronBarsBlock {
         entity.knockback(KNOCKBACK, dx, dz);
         entity.hurtMarked = true;
         entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 1));
-        if (entity instanceof ArchitectEntity architect) stun(architect, now);
+        if (entity instanceof ArchitectEntity architect) {
+            stun(architect, now);
+            NEXT_ARC.put(architect, now + level.getRandom().nextIntBetweenInclusive(ARC_REST_MIN, ARC_REST_MAX));
+        }
         ArcFenceGrid.payer(level, pos).ifPresent(ArcFencePostBlockEntity::shocked);
         var at = entity.getBoundingBox().getCenter();
         level.playSound(null, at.x, at.y, at.z, ModSounds.ARC_FENCE_ZAP.get(), SoundSource.BLOCKS, 1.0F,

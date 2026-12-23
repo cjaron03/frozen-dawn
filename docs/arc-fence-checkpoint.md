@@ -58,7 +58,7 @@ Commits after the plan:
   - A Resistive Heater with iced or icing wire within 4 blocks asks its grid for a flat 1 kW on top of any room heating. The grid pays it before room heating.
   - On a second it is paid, it lowers nearby ice a step per random tick and lights.
   - A heater with no fence near it is unchanged.
-- **Live wire arcs to an Architect within 1 block (owner, visual pass).** This applies whether or not it touches, so one scaffolding up beside the fence is shocked and held. Players and other mobs must still touch the wire. NoAI Architects are left alone.
+- **Live wire arcs to an Architect within 1 block (owner, visual pass).** This applies whether or not it touches, so one scaffolding up beside the fence is shocked and held. Players and other mobs must still touch the wire. (Changed 2026-12-22 on `feat/defense-touches`: the arc now rests between shocks, and hostile mobs are arced to within half a block; see rulings 9a and 9b of `docs/base-defense-plan.md`, Part A.) NoAI Architects are left alone.
 - **No ambient crackle (owner, visual pass).** The hum alone plays near live wire.
 - **The zap's bolt (owner's style A):**
   - It runs from the strand nearest the body to its chest, follows the body for 3 ticks, and ends in sparks.
