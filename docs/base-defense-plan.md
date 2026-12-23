@@ -15,7 +15,7 @@ Rules with no `Level` access go in pure classes under `defense/`, with unit test
 
 **Spec:** the owner's direction of 2026-12-22, recorded in the rulings below; the Notion page "ORSA ST-9 Sweep Turret" where the rulings do not replace it; [sever-lash.md](sever-lash.md), whose slice table lists the parts as 5a, 5b and 5c.
 
-**Status:** awaiting the owner's approval. Nothing is built until this plan is approved and merged.
+**Status:** approved by the owner on 2026-12-22. Part A starts once this plan is merged. The mockups in Tasks A0 and B0 still need their own approval.
 
 **Branches:** each is cut from `feat/maeve-director` after the part before it has merged, in `/Volumes/SSD/Work/frozen-dawn-<name>`, and merges back into it.
 
