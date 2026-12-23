@@ -23,6 +23,7 @@ class Look:
     beam: int = 0
     sensors: int = 0
     mount: int = 0
+    wear: int = 0        # 0 sound, 1 scorched, 2 failing, 3 destroyed
 
 
 def shade(c, k): return tuple(max(0, min(255, round(v * k))) for v in c)
@@ -88,6 +89,53 @@ def eye(look):
                 for x in range(max(0, (w - 1) // 2), w // 2 + 1):
                     rows[y][x] = red
         return rows
+    return tex
+
+
+def worn(tex, wear, seed=0):
+    """Soot, then glowing cracks, then char."""
+    if not wear: return tex
+
+    def out(face, w, h):
+        rows = [list(row) for row in tex(face, w, h)]
+        for y in range(h):
+            for x in range(w):
+                n = (x * 37 + y * 61 + x * y * 17 + seed * 29 + len(face) * 11) % 19
+                if wear == 3: rows[y][x] = shade((0x24, 0x22, 0x22), .6 + n / 24)
+                elif n < 5 * wear: rows[y][x] = shade(rows[y][x][:3], .45)
+                if wear >= 2 and w > 3 and h > 2 and (x + 2 * (y % 2) + y + seed) % 9 == 0:
+                    rows[y][x] = (0xff, 0x8a, 0x3a, 1) if wear == 2 else (0x7a, 0x2a, 0x1e, 1)
+        return rows
+    return out
+
+
+def charged(look):
+    """A Beam II coil: acheronite lit round the rim, dark between the turns so they read as separate rings."""
+    rim = lens(look)
+
+    def tex(face, w, h):
+        return rim(face, w, h) if min(w, h) == 1 else [[shade(P['lens'], .32 if (x + y) % 2 else .4) for x in range(w)] for y in range(h)]
+    return tex
+
+
+def panel(look):
+    """The Sensors II search panel: a grid of receivers in a frame."""
+    lit = look.status in ('watching', 'firing', 'overheated')
+
+    def tex(face, w, h):
+        dot = P['lens'] + (1,) if lit else shade(P['lens'], .35)
+        return [[dot if x % 2 and y % 2 and 0 < x < w - 1 and 0 < y < h - 1 else P['light'] if x in (0, w - 1) or y in (0, h - 1)
+                 else P['black'] for x in range(w)] for y in range(h)]
+    return tex
+
+
+def toothed(look):
+    """The Mount II ring gear, with a lit mark every quarter."""
+    on = look.status in ('watching', 'firing')
+
+    def tex(face, w, h):
+        return [[(P['lens'] + (1,) if on else P['black']) if h <= 2 and x in (w // 2 - 1, w // 2) else P['pale'] if x % 2 else P['steel']
+                 for x in range(w)] for _ in range(h)]
     return tex
 
 
@@ -163,6 +211,7 @@ def casemate(look, wall):
 def hatch(look, wall):
     """C: an armoured locker. Its lid parts and the gun rises when it is armed; it folds away when it is off."""
     p, t = Parts(), look.open
+    if look.wear == 3: t = .8
     slide, lift = min(1, t * 2), min(1, max(0, (t - .45) / .55))
     flip = Pose(((1, 0, 0), (0, 0, -1), (0, 1, 0)), (0, 16, 0)) if wall else None
     s = slide * 5
@@ -171,21 +220,55 @@ def hatch(look, wall):
            ((1, 0, 2), (2, 7, 14), metal('steel2', (3,))), ((14, 0, 2), (15, 7, 14), metal('steel2', (3,))),
            ((1, 0, 15), (4, 7, 16), metal('lead2')), ((12, 0, 15), (15, 7, 16), metal('lead2')),
            ((6, 4, 15), (10, 6, 16), lamp(look.status)),
-           ((1 - s, 7, 1), (8 - s, 8, 15), metal('lead2')), ((8 + s, 7, 1), (15 + s, 8, 15), metal('lead2')),
+           ((1 - s, 7, 1), (8 - s, 8, 15), worn(metal('lead2'), min(look.wear, 1))),
+           ((8 + s, 7, 1), (15 + s, 8, 15), worn(metal('lead2'), min(look.wear, 1), 4)),
            ((7 - s, 8, 1), (8 - s, 9, 15), hazard), ((8 + s, 8, 1), (9 + s, 9, 15), hazard)]
     p.mount += [(*b, flip) if flip else b for b in box]
     top = 3 + 10 * lift
     if t > .02:
         ram = ((6, 1, 6), (10, max(2, round(top - 2)), 10), metal('copper'))
         p.mount += [(*ram, flip) if flip else ram]
-        h, back = p.head, 5 * (1 - lift)
-        h += [((-3, -2, -5), (3, 3, 3), metal('steel2', (2,))), ((-2, -1, -6), (2, 2, -5), metal('lead2'))]
-        gun(h, look, 3 - back, 7, [z - back for z in (4, 6) if z - back >= 3])
-        fins(h, look, -2, 1, 3, (-4, -2, 0), 1)
-        h += [((3, 0, -1), (5, 3, 3), metal('dark')), ((3, 0, 3), (5, 3, 4), eye(look)),
-              ((-4, 0, -2), (-3, 2, 1), lamp(look.status))]
+        h, w = p.head, look.wear
+        length = (7, 9, 11)[look.beam]
+        back = (length - 2) * (1 - lift)
+        h += [((-3, -2, -5), (3, 3, 3), worn(metal('steel2', (2,)), w)), ((-2, -1, -6), (2, 2, -5), worn(metal('lead2'), w, 3))]
+        z0 = 3 - back
+        # Beam: a longer barrel each tier. I adds a coil and a flared muzzle, II runs its coils on acheronite.
+        coils = [z0 + c for c in ((1, 3), (1, 3, 5), (1, 3, 5, 7))[look.beam]]
+        coil = charged(look) if look.beam == 2 else metal('copper2')
+        end = z0 + length
+        muzzle = hot(max(look.heat, .45 if w == 2 else 0), .1) if look.heat > .25 or w == 2 else metal('steel')
+        h += [((-2, -2, z0), (2, 2, end - 2), worn(metal('mid'), w, 5)), ((-2, -2, end - 2), (2, 2, end), worn(muzzle, w if w == 3 else 0, 7))]
+        for i, z in enumerate(coils):
+            if z >= 3 and not (w >= 2 and i == 1):
+                h.append(((-3, -3, z), (3, 3, z + 1), worn(coil, w, i)))
+        if look.beam and end - 1 >= 3:
+            h.append(((-3, -3, end - 1), (3, 3, end), muzzle if look.heat > .25 else metal('lead2')))
+        if w < 3:
+            h.append(((-1, -1, end), (1, 1, end + 1), lens(look)))
+        up = 1 if look.status == 'overheated' else 0
+        for i, z in enumerate((-4, -2, 0)):
+            if not (w and i == 1) and w < 3:
+                h.append(((-2, 3, z), (1, 4 + up, z + 1), hot(look.heat, .08 * i)))
+        # Sensors: I a second pupil and a whip aerial, II a search panel standing behind the fins.
+        if look.sensors:
+            h += [((3, -2, -1), (5, 4, 3), metal('dark')), ((3, 1, 3), (5, 4, 4), eye(look)), ((3, -2, 3), (5, 1, 4), eye(look))]
+        else:
+            h += [((3, 0, -1), (5, 3, 3), worn(metal('dark'), w)), ((3, 0, 3), (5, 3, 4), eye(look))]
+        if look.sensors == 1 and lift > .2:
+            h += [((3, 4, -1), (4, 4 + 6 * lift, 0), metal('light')), ((2, 3 + 6 * lift, -2), (5, 4 + 6 * lift, 1), lens(look))]
+        if look.sensors == 2 and lift > .2:
+            h += [((-1, 3, -5), (1, 3 + 2 * lift, -4), metal('light')), ((-5, 3 + 2 * lift, -5), (5, 3 + 7 * lift, -4), panel(look))]
+        h.append(((-4, 0, -2), (-3, 2, 1), lamp(look.status)))
+        # Mount: a slewing ring under the gun, one deck a tier.
+        if look.mount and lift > .35:
+            decks = [((3, top - 5, 3), (13, top - 3, 13), metal('copper2'))]
+            if look.mount == 2:
+                decks = [((3, top - 4, 3), (13, top - 3, 13), metal('copper2')),
+                         ((2, top - 6, 2), (14, top - 4, 14), toothed(look))]
+            p.mount += [(*d, flip) if flip else d for d in decks]
     # On a wall the gun is longer than the locker is deep, so it lies muzzle down inside and swings out.
-    return p, (8, 8, top) if wall else (8, top, 8), -90 * (1 - lift) if wall else 0
+    return p, (8, 8, top) if wall else (8, top, 8), (-90 * (1 - lift) if wall else 0) - (32 if look.wear == 3 else 0)
 
 
 BODIES = {'A': sentry, 'B': casemate, 'C': hatch}

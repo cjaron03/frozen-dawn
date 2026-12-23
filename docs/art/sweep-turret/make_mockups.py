@@ -1,5 +1,6 @@
 """Draws the Sweep Turret mockups at Minecraft scale: 16 texels per block, blocky, nothing smoothed, through the game's
-own 70 degree view. Run with a Python that has Pillow; name topics to draw only those (body, lamps, motion, chosen).
+own 70 degree view. Run with a Python that has Pillow; name topics to draw only those (body, lamps, motion, chosen, modules,
+damage).
 """
 import sys
 from multiprocessing import Pool
@@ -137,7 +138,45 @@ def chosen():
     frames[0].save(HERE / 'mockup-body-c-motion.gif', save_all=True, append_images=frames[1:], duration=50, loop=0)
 
 
-TOPICS = {'body': body, 'lamps': lamps, 'motion': motion, 'chosen': chosen}
+def modules():
+    near, far = dict(size=(270, 290), full=800), dict(size=(270, 170), full=1080)
+    c = lambda **k: view('C', Look(**k), CORNER, (8, 12, 11), **near)
+    tens = lambda **k: view('C', Look(**k), (90, 26, 134), (8, 11, 8), **far)      # ten blocks away, as the game shows it
+    kinds = [('Beam I', dict(beam=1)), ('Beam II', dict(beam=2)), ('Sensors I', dict(sensors=1)),
+             ('Sensors II', dict(sensors=2)), ('Mount I', dict(mount=1)), ('Mount II', dict(mount=2))]
+    pairs = [('no modules', {}), ('Beam II + Sensors I', dict(beam=2, sensors=1)), ('Beam I + Mount II', dict(beam=1, mount=2)),
+             ('Sensors II + Mount I', dict(sensors=2, mount=1)), ('Beam II, folded away', dict(status='off', open=0, beam=2))]
+    walls = lambda **k: view('C', Look(**k), (52, 22, 54), (3, 8, 12), on_wall=True, **near)
+    sheet([('one module', [(n, c(**k)) for n, k in kinds]),
+           ('the same, ten blocks away', [(n, tens(**k)) for n, k in kinds]),
+           ('two kinds at once', [(n, c(**k)) for n, k in pairs] + [('Beam II + Mount I, wall', walls(beam=2, mount=1))])],
+          'Modules: the barrel is Beam, the eye and aerial are Sensors, the ring under the gun is Mount').save(HERE / 'mockup-modules.png')
+
+
+def smoke(s, at, n, seed):
+    """Square grey puffs climbing from a point."""
+    for i in range(n):
+        k = (i * 53 + seed * 17) % 97
+        x, y, z = at[0] + (k % 9 - 4) * (.4 + i / n), at[1] + 2 + i * 22 / n, at[2] + (k // 9 % 9 - 4) * (.4 + i / n)
+        g = 60 + k % 50
+        size = 1 + k % 2
+        s.box((x, y, z), (x + size, y + size, z + size), lambda f, w, h: [[(g, g, g)] * w for _ in range(h)])
+
+
+def damage():
+    panels = []
+    for label, look, puffs in (('undamaged', Look('firing', heat=.7), 0), ('scorched: damage begun', Look('firing', heat=.9, wear=1), 5),
+                               ('failing: cracks glow, a coil is gone', Look('firing', heat=1, wear=2), 14),
+                               ('destroyed', Look('off', wear=3), 22)):
+        s = Scene()
+        ground(s, -5, -7, 6, 4)
+        place(s, 'C', look)
+        smoke(s, (8, 14, 6), puffs, 3)
+        panels.append((label, s.render(CORNER, (8, 13, 11), (340, 360), full=960)))
+    sheet([('overheat protection off', panels)], 'What running it too hot does to the gun').save(HERE / 'mockup-damage.png')
+
+
+TOPICS = {'body': body, 'lamps': lamps, 'motion': motion, 'chosen': chosen, 'modules': modules, 'damage': damage}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or TOPICS:
