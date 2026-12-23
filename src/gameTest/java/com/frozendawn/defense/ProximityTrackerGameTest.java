@@ -5,9 +5,13 @@ import static com.frozendawn.defense.TrackerFixtures.*;
 import com.frozendawn.FrozenDawn;
 import com.frozendawn.gametest.GameTestTemplates;
 import com.frozendawn.init.ModDataComponents;
+import com.frozendawn.init.ModItems;
 import com.frozendawn.item.PowerCellItem;
 import com.frozendawn.item.ProximityTrackerItem;
+import java.util.List;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,8 +20,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -163,6 +169,39 @@ public final class ProximityTrackerGameTest {
         main.set(ModDataComponents.TRACKER_ON.get(), false);
         p.getInventory().tick();
         h.assertTrue(ProximityTrackerItem.pings(p, off), "With that one off, the other's does");
+        h.succeed();
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "proximity_tracker")
+    public static void aBadgeMarksAFriend(GameTestHelper h) {
+        var p = holder(h, 10.5, 4.5, 0, FULL);
+        var friend = player(h, 10.5, 12.5);
+        var ping = ProximityTrackerItem.ping(h.getLevel(), p, TrackerMode.SCAN);
+        h.assertTrue(ProximityTrackerItem.friends(ping).friends().isEmpty(), "A player with no badge is not marked");
+        friend.getInventory().setItem(20, new ItemStack(ModItems.ORSA_ID_BADGE.get()));
+        h.assertTrue(ProximityTrackerItem.friends(ping).friends().equals(List.of(friend.getId())), "A badge anywhere in the pack marks them");
+        h.succeed();
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "proximity_tracker")
+    public static void useOnAWallTrackerLinks(GameTestHelper h) {
+        var p = holder(h, 10.5, 10.5, 0, FULL);
+        var tracker = p.getMainHandItem();
+        WallTrackerGameTest.placeTracker(h, new BlockPos(4, 4, 4));
+        WallTrackerGameTest.placeTracker(h, new BlockPos(6, 4, 4));
+        for (var at : List.of(new BlockPos(4, 4, 4), new BlockPos(6, 4, 4))) {
+            var pos = h.absolutePos(at);
+            var hit = new BlockHitResult(pos.getCenter(), Direction.UP, pos, false);
+            h.assertTrue(tracker.useOn(new UseOnContext(p, InteractionHand.MAIN_HAND, hit)).consumesAction(), "The use is spent on the link");
+            h.assertTrue(GlobalPos.of(h.getLevel().dimension(), pos).equals(tracker.get(ModDataComponents.TRACKER_LINK.get())),
+                    "It holds the last Wall Tracker used");
+        }
+        h.assertTrue(ProximityTrackerItem.on(tracker), "Linking does not switch it off");
+        p.setShiftKeyDown(true);
+        for (var mode : List.of(TrackerMode.FOCUS, TrackerMode.FEED, TrackerMode.SCAN)) {
+            tracker.use(h.getLevel(), p, InteractionHand.MAIN_HAND);
+            h.assertTrue(ProximityTrackerItem.mode(tracker) == mode, "Linked, sneak-use steps to " + mode);
+        }
         h.succeed();
     }
 

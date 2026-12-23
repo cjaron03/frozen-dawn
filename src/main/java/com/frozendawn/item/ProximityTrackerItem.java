@@ -1,5 +1,7 @@
 package com.frozendawn.item;
 
+import com.frozendawn.block.WallTrackerBlock;
+import com.frozendawn.block.WallTrackerBlockEntity;
 import com.frozendawn.defense.PlayerSteps;
 import com.frozendawn.defense.TrackerDot;
 import com.frozendawn.defense.TrackerGlitch;
@@ -7,18 +9,22 @@ import com.frozendawn.defense.TrackerMode;
 import com.frozendawn.defense.TrackerScan;
 import com.frozendawn.event.WorldTickHandler;
 import com.frozendawn.init.ModDataComponents;
+import com.frozendawn.network.TrackerPingPayload;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.FallingBlockEntity;
@@ -27,9 +33,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /**
  * The ORSA MT-2 Proximity Tracker. Use switches it on, and sneak-use steps its {@link TrackerMode}; while on
@@ -60,7 +68,7 @@ public final class ProximityTrackerItem extends Item {
     @Override public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         var stack = player.getItemInHand(hand);
         if (!level.isClientSide && player.isSecondaryUseActive()) {
-            var mode = mode(stack).next(false);
+            var mode = mode(stack).next(stack.has(ModDataComponents.TRACKER_LINK.get()));
             stack.set(ModDataComponents.TRACKER_MODE.get(), mode);
             player.displayClientMessage(modeName(mode), true);
         } else if (!level.isClientSide) {
@@ -71,12 +79,51 @@ public final class ProximityTrackerItem extends Item {
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 
+    /** Using the tracker on a Wall Tracker links its base feed to it, in place of any other. */
+    @Override public InteractionResult useOn(UseOnContext context) {
+        var level = context.getLevel();
+        var pos = context.getClickedPos();
+        if (!(level.getBlockState(pos).getBlock() instanceof WallTrackerBlock)) return super.useOn(context);
+        if (!level.isClientSide) {
+            context.getItemInHand().set(ModDataComponents.TRACKER_LINK.get(), GlobalPos.of(level.dimension(), pos.immutable()));
+            if (context.getPlayer() != null)
+                context.getPlayer().displayClientMessage(Component.translatable("item.frozendawn.proximity_tracker.linked"), true);
+        }
+        return InteractionResult.sidedSuccess(level.isClientSide);
+    }
+
     @Override public void inventoryTick(ItemStack stack, Level level, Entity entity, int slot, boolean selected) {
         if (level.isClientSide || !(entity instanceof Player player)) return;
         boolean held = player.getMainHandItem() == stack || player.getOffhandItem() == stack;
         boolean powered = held && on(stack) && PowerCellItem.pay(player, mode(stack).watts() / 20);
         if (powered != powered(stack)) stack.set(ModDataComponents.TRACKER_POWERED.get(), powered);
-        if (powered && TrackerScan.isPing(level.getGameTime()) && pings(player, stack) && player instanceof ServerPlayer holder) award(holder, ping(level, holder, mode(stack)));
+        if (powered && TrackerScan.isPing(level.getGameTime()) && pings(player, stack) && player instanceof ServerPlayer holder) {
+            if (mode(stack) == TrackerMode.FEED) {
+                PacketDistributor.sendToPlayer(holder, feed(holder.serverLevel(), stack));
+                return;
+            }
+            var ping = ping(level, holder, mode(stack));
+            award(holder, ping);
+            PacketDistributor.sendToPlayer(holder, friends(ping));
+        }
+    }
+
+    /**
+     * The badge carriers near a ping's holder, moving or not: the holder's client may see one move on a tick the server
+     * did not.
+     */
+    public static TrackerPingPayload friends(Ping ping) {
+        return TrackerPingPayload.friends(ping.entities().stream()
+                .filter(e -> e instanceof Player player && OrsaIdBadgeItem.carriedBy(player)).map(Entity::getId).toList());
+    }
+
+    /** What the linked Wall Tracker last saw, or no signal. Never loads its chunk. */
+    public static TrackerPingPayload feed(ServerLevel level, ItemStack stack) {
+        var link = stack.get(ModDataComponents.TRACKER_LINK.get());
+        if (link == null || link.dimension() != level.dimension() || !level.isLoaded(link.pos())
+                || !(level.getBlockEntity(link.pos()) instanceof WallTrackerBlockEntity wall) || !wall.reporting())
+            return TrackerPingPayload.noSignal();
+        return TrackerPingPayload.feed(wall.dots());
     }
 
     /**
@@ -94,15 +141,15 @@ public final class ProximityTrackerItem extends Item {
 
         public Entity entity(TrackerScan.Blip blip) { return entities.get(blip.mover()); }
 
-        /** What the glass draws, nearest first. */
-        public List<TrackerDot> dots() {
-            return shown().stream().map(blip -> new TrackerDot(blip.distance(), blip.bearingDegrees(), blip.height(), flags(blip))).toList();
+        /** What the glass draws, nearest first, with friends drawn hollow. */
+        public List<TrackerDot> dots(Predicate<Entity> friend) {
+            return shown().stream().map(blip -> new TrackerDot(blip.distance(), blip.bearingDegrees(), blip.height(), flags(blip, friend))).toList();
         }
 
-        private int flags(TrackerScan.Blip blip) {
+        private int flags(TrackerScan.Blip blip, Predicate<Entity> friend) {
             if (blip.noise()) return 0;
             var entity = entity(blip);
-            return TrackerDot.big(entity.getBbWidth(), entity.getBbHeight()) ? TrackerDot.BIG : 0;
+            return (TrackerDot.big(entity.getBbWidth(), entity.getBbHeight()) ? TrackerDot.BIG : 0) | (friend.test(entity) ? TrackerDot.FRIEND : 0);
         }
 
         /** Where each real mover stands, by {@link #key}, for the next ping's trails. */

@@ -1397,6 +1397,7 @@
   "item.frozendawn.proximity_tracker.on": "On",
   "item.frozendawn.proximity_tracker.off": "Off",
   "item.frozendawn.proximity_tracker.hint": "Use to switch on or off, sneak and use to change mode. Sees movement ahead, through walls. Draws from carried Power Cells.",
+  "item.frozendawn.proximity_tracker.linked": "Linked to this Wall Tracker: sneak and use for the base feed",
   "item.frozendawn.proximity_tracker.mode.scan": "Scan: 120 degrees, 32 blocks, 0.5 kW",
   "item.frozendawn.proximity_tracker.mode.focus": "Focus: 40 degrees, 64 blocks, 1.5 kW",
   "item.frozendawn.proximity_tracker.mode.feed": "Base feed: the linked Wall Tracker, 0.5 kW",

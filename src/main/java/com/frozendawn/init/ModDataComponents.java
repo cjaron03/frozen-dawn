@@ -65,6 +65,11 @@ public class ModDataComponents {
             DATA_COMPONENTS.register("terminus_log", () -> DataComponentType.<com.frozendawn.defense.TerminusLog>builder()
                     .persistent(com.frozendawn.defense.TerminusLog.CODEC).networkSynchronized(com.frozendawn.defense.TerminusLog.STREAM_CODEC).build());
 
+    /** The Wall Tracker a handheld tracker's base feed shows. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.core.GlobalPos>> TRACKER_LINK =
+            DATA_COMPONENTS.register("tracker_link", () -> DataComponentType.<net.minecraft.core.GlobalPos>builder()
+                    .persistent(net.minecraft.core.GlobalPos.CODEC).networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC).build());
+
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.core.GlobalPos>> CONDUIT_ANCHOR =
             DATA_COMPONENTS.register("conduit_anchor", () -> DataComponentType.<net.minecraft.core.GlobalPos>builder()
                     .persistent(net.minecraft.core.GlobalPos.CODEC).networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC).build());

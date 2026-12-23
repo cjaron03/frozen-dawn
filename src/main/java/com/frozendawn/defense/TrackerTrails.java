@@ -5,13 +5,14 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 /** The dim dots a tracker leaves where its movers stood at the last ping, placed for where the holder is now. Pure. */
 public final class TrackerTrails {
     private TrackerTrails() {}
 
-    /** One trail for each last position still within the arc and the range, nearest first. */
-    public static List<TrackerDot> dots(Map<Long, Vec3> last, Vec3 origin, Vec3 facing, double arcDegrees, double range) {
+    /** One trail for each last position still within the arc and the range, nearest first; bearings from north with no facing. */
+    public static List<TrackerDot> dots(Map<Long, Vec3> last, Vec3 origin, @Nullable Vec3 facing, double arcDegrees, double range) {
         var out = new ArrayList<TrackerDot>(last.size());
         for (var pos : last.values()) {
             double distance = pos.distanceTo(origin), bearing = TrackerScan.bearing(origin, facing, pos);

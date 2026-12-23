@@ -68,7 +68,7 @@ public final class TrackerTouchesGameTest {
             h.setBlock(CORE, ModBlocks.INERT_CONVERGENCE_CORE.get());
             afterwards(h, () -> level.removeBlock(h.absolutePos(CORE), false));
             for (int i = 0; i < 4; i++) walker(h, EntityType.PIG, 5.5 + 3 * i, 4, 12.5 + (i % 2) * 3);
-        }).thenExecuteFor(20 * TrackerScan.PING_TICKS + 1, () -> {
+        }).thenIdle(2).thenExecuteFor(20 * TrackerScan.PING_TICKS + 1, () -> {
             p.getInventory().tick();
             if (!TrackerScan.isPing(level.getGameTime())) return;
             var ping = ProximityTrackerItem.ping(level, p);

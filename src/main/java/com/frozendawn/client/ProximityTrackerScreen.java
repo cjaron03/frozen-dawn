@@ -9,6 +9,7 @@ import com.frozendawn.defense.TrackerWave;
 import com.frozendawn.init.ModItems;
 import com.frozendawn.init.ModSounds;
 import com.frozendawn.item.ProximityTrackerItem;
+import com.frozendawn.network.TrackerPingPayload;
 import com.google.common.base.Suppliers;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -24,6 +25,7 @@ import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
@@ -93,6 +95,11 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
         TrackerMode mode = TrackerMode.SCAN;
         List<TrackerDot> dots = List.of();
         Map<Long, Vec3> last = Map.of();
+        ProximityTrackerItem.Ping ping;
+        List<TrackerDot> trails = List.of();
+        Set<Integer> friends = Set.of();
+        /** Whether the base feed's Wall Tracker answered; taken as yes until the server says no. */
+        boolean signal = true;
         long pingIndex, pingTime, returnAt = -1;
         float returnPitch;
         boolean glitch;
@@ -106,6 +113,21 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
         Screen(long time) {
             pingIndex = Math.floorDiv(time, TrackerScan.PING_TICKS);
             pingTime = pingIndex * TrackerScan.PING_TICKS;
+        }
+
+        /** The last ping's dots over the trails of the one before. */
+        void compose() {
+            var all = new ArrayList<>(ping.dots(e -> friends.contains(e.getId())));
+            all.addAll(trails);
+            dots = all;
+            paintedAge = Double.NaN;
+        }
+
+        /** Sounds the return when the wave started at this time reaches the nearest dot. */
+        void listen(long time) {
+            var beep = TrackerWave.beepTick(dots, mode.range());
+            returnAt = beep.isPresent() ? time + beep.getAsInt() : -1;
+            if (beep.isPresent()) returnPitch = returnPitch(dots.get(0).distance() / mode.range());
         }
 
         ResourceLocation paint(double age, int shake) {
@@ -169,8 +191,26 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
         if (screen.mode == mode) return;
         screen.mode = mode;
         screen.dots = List.of();
+        screen.ping = null;
+        screen.signal = true;
         screen.returnAt = -1;
         screen.paintedAge = Double.NaN;
+    }
+
+    /** The server's part of the local holder's ping. The last friends stand until the next, so a dot never flashes solid. */
+    public static void receive(TrackerPingPayload payload) {
+        var mc = Minecraft.getInstance();
+        var screen = mc.player == null || mc.level == null ? null : SCREENS.get(mc.player.getId());
+        if (screen == null) return;
+        if (!payload.feed()) {
+            screen.friends = Set.copyOf(payload.friends());
+            if (screen.ping != null) screen.compose();
+        } else if (screen.mode == TrackerMode.FEED) {
+            screen.signal = payload.signal();
+            screen.dots = payload.dots();
+            screen.paintedAge = Double.NaN;
+            screen.listen(mc.level.getGameTime());
+        }
     }
 
     /** Ping once per 40-tick window, and only as the window rises, so a corrected client clock can neither skip a ping nor ring one twice. */
@@ -180,17 +220,20 @@ public final class ProximityTrackerScreen extends BlockEntityWithoutLevelRendere
         if (index > screen.pingIndex) {
             screen.pingIndex = index;
             screen.pingTime = time;
-            var ping = ProximityTrackerItem.ping(mc.level, player, screen.mode);
-            var dots = new ArrayList<>(ping.dots());
-            dots.addAll(TrackerTrails.dots(screen.last, player.position(), ProximityTrackerItem.facing(player),
-                    screen.mode.arcDegrees(), screen.mode.range()));
-            screen.dots = dots;
-            screen.last = ping.positions();
-            screen.glitch = ping.glitch();
-            var beep = TrackerWave.beepTick(ping.dots(), screen.mode.range());
-            screen.returnAt = beep.isPresent() ? time + beep.getAsInt() : -1;
-            if (!ping.dots().isEmpty()) screen.returnPitch = returnPitch(ping.dots().get(0).distance() / screen.mode.range());
-            if (local) mc.level.playLocalSound(player.getX(), player.getEyeY(), player.getZ(),
+            if (screen.mode == TrackerMode.FEED) {
+                // Only the server knows what the base sees, and it tells the holder alone: see receive.
+                screen.last = Map.of();
+                screen.glitch = false;
+            } else {
+                screen.ping = ProximityTrackerItem.ping(mc.level, player, screen.mode);
+                screen.trails = TrackerTrails.dots(screen.last, player.position(), ProximityTrackerItem.facing(player),
+                        screen.mode.arcDegrees(), screen.mode.range());
+                screen.last = screen.ping.positions();
+                screen.glitch = screen.ping.glitch();
+                screen.compose();
+                screen.listen(time);
+            }
+            if (local && screen.signal) mc.level.playLocalSound(player.getX(), player.getEyeY(), player.getZ(),
                     ModSounds.PROXIMITY_TRACKER_PING.get(), SoundSource.PLAYERS, 0.6f, 1f, false);
         }
         // The return sounds on the tick the wave reaches the nearest dot.

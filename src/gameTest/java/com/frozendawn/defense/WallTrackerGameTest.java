@@ -8,6 +8,9 @@ import com.frozendawn.block.WallTrackerBlock;
 import com.frozendawn.block.WallTrackerBlockEntity;
 import com.frozendawn.gametest.GameTestTemplates;
 import com.frozendawn.init.ModBlocks;
+import com.frozendawn.init.ModDataComponents;
+import com.frozendawn.init.ModItems;
+import com.frozendawn.network.TrackerPingPayload;
 import com.frozendawn.power.PowerLinkRules;
 import com.frozendawn.power.PowerNetworks;
 import java.util.ArrayList;
@@ -15,9 +18,14 @@ import java.util.List;
 import com.frozendawn.item.ProximityTrackerItem;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -28,6 +36,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class WallTrackerGameTest {
     /** Long enough for the first grid allocation (every 20 ticks) and then a ping (every 40). */
     static final int POWERED_PING = 20 + TrackerScan.PING_TICKS + 2;
+    /** The feed tests get a batch each: a walker ten blocks east is within 24 of a neighbouring test's tracker. */
     static final BlockPos AT = new BlockPos(4, 4, 4);
 
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "wall_tracker", timeoutTicks = 300)
@@ -123,6 +132,72 @@ public final class WallTrackerGameTest {
                     h.assertTrue(!changes.isEmpty(), "The pig showed up");
                     h.assertTrue(changes.stream().allMatch(TrackerScan::isPing), "State changes only on ping ticks: " + changes);
                 }).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "wall_tracker_feed", timeoutTicks = 300)
+    public static void theFeedShowsWhatTheWallSees(GameTestHelper h) {
+        var wall = h.absolutePos(AT);
+        ready(h, s -> s.thenExecute(() -> { placeTracker(h, AT); power(h, wall, 10); walker(h, EntityType.HUSK, 14.5, 4.5, 4.5); })
+                .thenExecuteAfter(POWERED_PING, () -> {
+                    var p = holder(h, 10.5, 10.5, 0, 0);
+                    p.setPos(p.position().add(100, 0, 0));
+                    var feed = ProximityTrackerItem.feed(h.getLevel(), linked(h, p, h.getLevel().dimension(), wall));
+                    var live = feed.dots().stream().filter(dot -> !dot.trail()).toList();
+                    h.assertTrue(feed.feed() && feed.signal() && live.size() == 1, "One dot, not " + feed);
+                    h.assertTrue(Math.abs(live.get(0).bearingDegrees() - 90) <= 5 && Math.abs(live.get(0).distance() - 11) <= 1.5,
+                            "Pacing ten to twelve blocks east, not " + live.get(0));
+                }).thenExecuteAfter(TrackerScan.PING_TICKS, () -> h.assertTrue(entity(h, wall).dots().stream().anyMatch(TrackerDot::trail),
+                        "The next ping leaves a trail")).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "wall_tracker_no_signal", timeoutTicks = 400)
+    public static void anUnpaidWallTrackerHasNoSignal(GameTestHelper h) {
+        var wall = h.absolutePos(AT);
+        ready(h, s -> s.thenExecute(() -> { placeTracker(h, AT); power(h, wall, 10); walker(h, EntityType.HUSK, 14.5, 4.5, 4.5); })
+                .thenExecuteAfter(POWERED_PING, () -> {
+                    var p = holder(h, 10.5, 10.5, 0, 0);
+                    h.assertTrue(ProximityTrackerItem.feed(h.getLevel(), linked(h, p, h.getLevel().dimension(), wall)).signal(), "Paid: a signal");
+                    noSignal(h, ProximityTrackerItem.feed(h.getLevel(), linked(h, p, Level.NETHER, wall)), "in another dimension");
+                    noSignal(h, ProximityTrackerItem.feed(h.getLevel(), new ItemStack(ModItems.PROXIMITY_TRACKER.get())), "unlinked");
+                    ((GeothermalCoreBlockEntity) h.getLevel().getBlockEntity(wall.west(2))).setPowerShare(0);
+                }).thenExecuteAfter(POWERED_PING, () -> {
+                    var tracker = linked(h, holder(h, 10.5, 10.5, 0, 0), h.getLevel().dimension(), wall);
+                    h.assertTrue(entity(h, wall) != null && entity(h, wall).seen().isEmpty(), "Unpaid, it sees nobody");
+                    noSignal(h, ProximityTrackerItem.feed(h.getLevel(), tracker), "unpaid");
+                    h.getLevel().removeBlock(wall, false);
+                    noSignal(h, ProximityTrackerItem.feed(h.getLevel(), tracker), "broken");
+                }).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "wall_tracker")
+    public static void theFeedLoadsNoChunk(GameTestHelper h) {
+        var far = h.absolutePos(AT).offset(-4000, 0, -4000);
+        h.assertTrue(!h.getLevel().isLoaded(far), "The far chunk starts unloaded");
+        noSignal(h, ProximityTrackerItem.feed(h.getLevel(), linked(h, holder(h, 10.5, 10.5, 0, 0), h.getLevel().dimension(), far)), "unloaded");
+        h.assertTrue(!h.getLevel().isLoaded(far), "Asking did not load it");
+        h.succeed();
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "wall_tracker_seen", timeoutTicks = 300)
+    public static void seenForgetsTheDead(GameTestHelper h) {
+        var wall = h.absolutePos(AT);
+        ready(h, s -> s.thenExecute(() -> { placeTracker(h, AT); power(h, wall, 10); walker(h, EntityType.HUSK, 14.5, 4.5, 4.5); })
+                .thenExecuteAfter(POWERED_PING, () -> {
+                    var seen = entity(h, wall).seen();
+                    h.assertTrue(seen.size() == 1 && seen.get(0).getType() == EntityType.HUSK, "It keeps who it saw, not " + seen);
+                    seen.get(0).kill();
+                    h.assertTrue(entity(h, wall).seen().isEmpty(), "but not once they are dead");
+                }).thenSucceed());
+    }
+
+    /** The holder's tracker, linked to a position. */
+    private static ItemStack linked(GameTestHelper h, ServerPlayer holder, ResourceKey<Level> dimension, BlockPos pos) {
+        holder.getMainHandItem().set(ModDataComponents.TRACKER_LINK.get(), GlobalPos.of(dimension, pos));
+        return holder.getMainHandItem();
+    }
+
+    private static void noSignal(GameTestHelper h, TrackerPingPayload feed, String why) {
+        h.assertTrue(feed.feed() && !feed.signal() && feed.dots().isEmpty(), "No signal " + why + ", not " + feed);
     }
 
     static void placeTracker(GameTestHelper h, BlockPos relative) {
