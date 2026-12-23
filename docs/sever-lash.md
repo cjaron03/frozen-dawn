@@ -14,7 +14,7 @@ Each slice is its own branch and PR off `feat/maeve-director`.
 | T | ORSA TR-0 Terminus, inserted by the owner 2026-11-03; tracked in `docs/terminus.md` | In `feat/maeve-director`; see `docs/terminus.md` |
 | 3 | Proximity Tracker (handheld, then wall-mounted), with the ORSA Floodlight and its Sentinel mode | Merged as PR 193 (735455c8). See [proximity-tracker-checkpoint.md](proximity-tracker-checkpoint.md) |
 | 4 | Arc Fence | Merged as PR 195 (be8261a4). See [arc-fence-checkpoint.md](arc-fence-checkpoint.md) |
-| 5a | Tracker and Arc Fence upgrades: trails, focus, base feed, gate, fault lights, alarm | Planned. See [base-defense-plan.md](base-defense-plan.md), Part A |
+| 5a | Tracker and Arc Fence upgrades: trails, focus, base feed, gate, fault lights, alarm | Built on `feat/defense-touches`. See [base-defense-plan.md](base-defense-plan.md), Part A, and both checkpoints above |
 | 5b | Sweep Turret and its screen (needs 1, 3 and 5a) | Planned. See [base-defense-plan.md](base-defense-plan.md), Part B |
 | 5c | Turret modules (needs 5b) | Planned. See [base-defense-plan.md](base-defense-plan.md), Part C |
 | 6 | Maeve interplay for all four | Not started |

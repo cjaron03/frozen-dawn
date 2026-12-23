@@ -90,3 +90,25 @@ Opus was chosen because the branch touches the Architect, adds a grid load and a
   - Fix: clear `paid` when the post has missed a tick.
 - **`ArcFenceGrid`'s payer map keeps broken wire positions.** This costs only memory. Fix: remove the position in the wire's `onRemove`.
 - **`snowIcesOpenWire` and its siblings leave their test area's biome snowy plains,** as `TrackerTouchesGameTest` already does. A later test placed there inherits it.
+
+## Slice 5a, fence upgrades, built: 2026-12-22
+
+Built with the tracker half on `feat/defense-touches`, from Part A of [base-defense-plan.md](base-defense-plan.md). The save, the review and the tracker half are in [proximity-tracker-checkpoint.md](proximity-tracker-checkpoint.md).
+
+- **Gate:** two blocks high. While it is paid, only someone carrying an ORSA ID Badge can open it.
+- **Fault lights:** a post shows and says what is wrong with its span: iced, wet, dead or too long.
+- **Alarm:** a shock or a span going dead sounds it and lights linked Sentinel floodlights.
+- **Arcs:** live wire arcs to hostile mobs within half a block, and rests 1 to 2.5 seconds between arcs at an Architect that is not touching. No Architect class was edited.
+
+### Owner's visual pass, 2026-12-22 (verbatim)
+- "normal zombies dont get hurt by the fence?" A zombie that stopped against a post never touched the wire. Fixed in e25a9711.
+- "architects now 100% of the time die to the fence, is it at all possible for a chance for a architect to actually go over it?" The arc now rests. In a test of lone Architects against a two-high fence, 26 of 72 got over.
+- "also i cant open the fence when the gate is on? is that intended?" It is: it needs the badge.
+- **Fault lights:** "iced, dead, over 16 all reported correctly". **Alarm:** "good".
+
+### Deferred minors from the branch review
+- The gate ignores a Conduit Binder in the offhand and swings instead of linking.
+- Breaking a post while its alarm sounds leaves its Sentinel lights on for about a second.
+- The end of an alarm is not marked for saving, so up to 5 seconds of it may replay after a reload.
+- `ArcFenceContact` scans every tick even with no fence in the world. The cost is not measured.
+- An upper gate half with no lower half, which only a command or an editor can make, throws when used.
