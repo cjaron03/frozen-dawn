@@ -1,6 +1,7 @@
 """Draws the Sweep Turret mockups at Minecraft scale: 16 texels per block, blocky, nothing smoothed, through the game's
 own 70 degree view. Run with a Python that has Pillow; name topics to draw only those (body, lamps, motion, chosen, modules,
-damage, firing, firing-motion, arc, dusk).
+damage, firing, firing-motion, arc, dusk, screen,
+boot).
 """
 import math
 import sys
@@ -10,6 +11,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 from bodies import Look, place
+import screen as gui
 from scenes import DUSK, NIGHT, PIVOT, TINT, TURRET, aim_at, arc, base_corner, beam, embers, laser, ray, zombie
 from texel import Scene, block_tex
 
@@ -321,6 +323,25 @@ def dusk():
           'A base corner at dusk: Wall Tracker, floodlight, Arc Fence, gate and turret').save(HERE / 'mockup-dusk.png')
 
 
+def screens():
+    big = lambda n: gui.screen(n).resize((gui.W * 2, gui.H * 2), Image.NEAREST)
+    pairs = (('watching', 'Watching, armed, with a Wall Tracker on its network'), ('firing', 'Firing: the target ringed, the beam on the dial')), \
+            (('overheated', 'Overheated, with the cutoff on: it locks and cools'), ('override', 'Cutoff off, past the limit: the barrel wears away')), \
+            (('unpowered', 'No power'), ('fixed', 'No Wall Tracker: it holds one line, straight ahead')), \
+            (('modules', "Part C's three module slots"),)
+    sheet([('', [(label, big(n)) for n, label in row]) for row in pairs],
+          "The turret's screen, 300 x 222 GUI pixels").save(HERE / 'mockup-screen.png')
+
+
+def boot():
+    ticks = [*range(gui.DONE + 24)]
+    frames = [gui.boot(t).quantize(128, dither=Image.Dither.NONE) for t in ticks]
+    frames[0].save(HERE / 'mockup-boot.gif', save_all=True, append_images=frames[1:], duration=50, loop=0)
+    stills = [gui.boot(t, k, k).resize((gui.W * 2, gui.H * 2), Image.LANCZOS) for t, k in ((14, True), (54, True), (66, True), (54, False))]
+    sheet([('', [('sights closing', stills[0]), ('armed', stills[1])]), ('', [('the doors part', stills[2]), ('switched off, and no Wall Tracker', stills[3])])],
+          'The military boot, 3.6 seconds with the ORSA sting').save(HERE / 'mockup-boot.png')
+
+
 def edges(lo, hi, t=.5):
     """The twelve edges of a box, for the block outline."""
     out = []
@@ -336,7 +357,7 @@ def edges(lo, hi, t=.5):
 
 
 TOPICS = {'body': body, 'lamps': lamps, 'motion': motion, 'chosen': chosen, 'modules': modules, 'damage': damage, 'firing': firing,
-          'firing-motion': firing_motion, 'arc': arcs, 'dusk': dusk}
+          'firing-motion': firing_motion, 'arc': arcs, 'dusk': dusk, 'screen': screens, 'boot': boot}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or TOPICS:
