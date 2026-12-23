@@ -110,6 +110,23 @@ public final class FloodlightGameTest {
                 }).thenSucceed());
     }
 
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "floodlight_release", timeoutTicks = 400)
+    public static void aBrokenTrackerReleasesItsLight(GameTestHelper h) {
+        var light = h.absolutePos(LIGHT);
+        var tracker = h.absolutePos(TRACKER);
+        ready(h, s -> s.thenExecute(() -> {
+            placeLight(h, true);
+            placeTracker(h, TRACKER);
+            var core = power(h, light, 10);
+            h.assertTrue(PowerNetworks.link(h.getLevel(), core, tracker) == PowerLinkRules.Result.OK, "Tracker on the light's network");
+            walker(h, EntityType.PIG, 16.5, 4.5, 16.5);
+        }).thenWaitUntil(() -> h.assertTrue(lit(h, light), "Lit once the tracker sees the pig")).thenExecute(() -> {
+            h.getLevel().destroyBlock(tracker, false);
+            var state = h.getLevel().getBlockState(light);
+            h.assertTrue(!state.getValue(FloodlightBlock.ALERT) && !state.getValue(FloodlightBlock.LIT), "Out in the tick its tracker breaks");
+        }).thenSucceed());
+    }
+
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "floodlight", timeoutTicks = 400)
     public static void sentinelIgnoresAnotherNetwork(GameTestHelper h) {
         var light = h.absolutePos(LIGHT);

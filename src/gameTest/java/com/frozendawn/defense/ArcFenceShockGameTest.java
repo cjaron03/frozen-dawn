@@ -150,9 +150,30 @@ public final class ArcFenceShockGameTest {
                         "Stunned, it attacks no one"))
                 .thenExecute(() -> h.assertTrue(ArcFenceWireBlock.shock(h.getLevel(), h.absolutePos(new BlockPos(4, Y, Z)), architect[0]),
                         "A second shock at tick 20"))
-                .thenExecuteAfter(37, () -> h.assertTrue(architect[0].isStunned(), "Still stunned at tick 57: the second shock restarted it"))
-                .thenExecuteAfter(5, () -> h.assertTrue(!architect[0].isStunned(), "Free by tick 62, not held to 80"))
+                .thenExecuteAfter(18, () -> h.assertTrue(architect[0].isStunned(), "Still stunned at tick 38"))
+                .thenExecuteAfter(4, () -> h.assertTrue(!architect[0].isStunned(), "Free by tick 42: the second shock did not restart it"))
                 .thenSucceed());
+    }
+
+    /** However it is held on the wire, an Architect gets three seconds in five to act; the damage never rests. */
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 400)
+    public static void aPinnedArchitectGetsFree(GameTestHelper h) {
+        ArchitectEntity[] architect = {null};
+        long[] start = {0};
+        ready(h, s -> s.thenExecute(() -> {
+            architect[0] = h.spawn(ModEntities.ARCHITECT.get(), new BlockPos(10, Y, 10));
+            start[0] = h.getTick();
+        }).thenExecuteFor(112, () -> {
+            long tick = h.getTick() - start[0];
+            architect[0].setHealth(Math.max(architect[0].getHealth(), 10));  // eleven shocks must not kill it
+            float before = architect[0].getHealth();
+            if (tick % 10 == 0) {
+                h.assertTrue(ArcFenceWireBlock.shock(h.getLevel(), architect[0].blockPosition().north(), architect[0]), "Shocked at tick " + tick);
+                h.assertTrue(architect[0].getHealth() < before, "Every shock hurts, tick " + tick);
+            }
+            if (tick <= 38) h.assertTrue(architect[0].isStunned(), "Stunned at tick " + tick);
+            if (tick >= 42 && tick <= 98) h.assertTrue(!architect[0].isStunned(), "Free at tick " + tick);
+        }).thenExecute(() -> h.assertTrue(architect[0].isStunned(), "Stunned again by tick 112")).thenSucceed());
     }
 
     /** The owner's pass: Architects scaffolded over the fence. Live wire arcs to one within a block, touching or not. */
@@ -174,6 +195,58 @@ public final class ArcFenceShockGameTest {
                             "One 1.5 blocks off is not");
                     h.assertTrue(husk[0].getHealth() == husk[0].getMaxHealth(), "A husk 0.8 blocks off must still touch the wire");
                 }).thenSucceed());
+    }
+
+    /** The owner's pass: a zombie stood against a post, half a block from the wire, unhurt. Only hostile mobs are arced to. */
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 300)
+    public static void liveWireArcsToAHostileMobCloseBy(GameTestHelper h) {
+        double south = Z + 9 / 16.0;
+        LivingEntity[] husk = {null}, pig = {null};
+        ready(h, s -> s.thenExecute(() -> poweredFence(h, 10))
+                .thenExecuteAfter(FIRST_LIVE, () -> {
+                    h.assertTrue(live(h, 4), "The span is live");
+                    husk[0] = TrackerFixtures.still(h, EntityType.HUSK, 3.5, Y, south + 0.4 + 0.3);
+                    pig[0] = TrackerFixtures.still(h, EntityType.PIG, 5.5, Y, south + 0.4 + 0.45);
+                }).thenExecuteAfter(3, () -> {
+                    h.assertTrue(husk[0].getHealth() < husk[0].getMaxHealth(), "A husk 0.4 blocks off the wire is arced to");
+                    h.assertTrue(pig[0].getHealth() == pig[0].getMaxHealth(), "A pig as close must touch the wire");
+                }).thenSucceed());
+    }
+
+    /** The owner: Architects died to the fence every time. An arc rests for a random while, so some get over; touch does not. */
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_rest", timeoutTicks = 700)
+    public static void theArcRestsBetweenShocksButTouchDoesNot(GameTestHelper h) {
+        double south = Z + 9 / 16.0;
+        Vec3[] spots = {new Vec3(3.5, Y, south + 0.8 + 0.3), new Vec3(5.5, Y, south + 0.3)};
+        ArchitectEntity[] held = {null, null};
+        List<List<Integer>> shocks = List.of(new ArrayList<>(), new ArrayList<>());
+        int[] tick = {0};
+        ready(h, s -> s.thenExecute(() -> poweredFence(h, 50))
+                .thenExecuteAfter(FIRST_LIVE, () -> {
+                    h.assertTrue(live(h, 4), "The span is live");
+                    for (int i = 0; i < 2; i++) held[i] = architectAt(h, spots[i].x, spots[i].z);
+                }).thenExecuteFor(500, () -> {
+                    tick[0]++;
+                    for (int i = 0; i < 2; i++) {
+                        if (held[i].getHealth() < held[i].getMaxHealth()) shocks.get(i).add(tick[0]);
+                        held[i].setHealth(held[i].getMaxHealth());
+                        held[i].setPos(h.absoluteVec(spots[i]));
+                        held[i].setDeltaMovement(Vec3.ZERO);
+                    }
+                }).thenExecute(() -> {
+                    var arcs = gaps(shocks.get(0));
+                    h.assertTrue(arcs.size() >= 5 && arcs.stream().allMatch(g -> g >= ArcFenceWireBlock.ARC_REST_MIN && g <= ArcFenceWireBlock.ARC_REST_MAX),
+                            "An arc rests " + ArcFenceWireBlock.ARC_REST_MIN + " to " + ArcFenceWireBlock.ARC_REST_MAX + " ticks: " + arcs);
+                    h.assertTrue(arcs.stream().distinct().count() > 1, "and not the same each time: " + arcs);
+                    h.assertTrue(gaps(shocks.get(1)).stream().allMatch(g -> g == ArcFenceWireBlock.SHOCK_GAP) && shocks.get(1).size() > 40,
+                            "Touching shocks every 10 ticks: " + shocks.get(1));
+                }).thenSucceed());
+    }
+
+    private static List<Integer> gaps(List<Integer> ticks) {
+        var gaps = new ArrayList<Integer>();
+        for (int i = 1; i < ticks.size(); i++) gaps.add(ticks.get(i) - ticks.get(i - 1));
+        return gaps;
     }
 
     /** The review: the arc reaches only Architects the stun would hold, so a Hearth resident near the wire is safe. */

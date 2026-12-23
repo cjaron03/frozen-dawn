@@ -50,6 +50,11 @@ public class ModDataComponents {
             DATA_COMPONENTS.register("tracker_powered", () -> DataComponentType.<Boolean>builder()
                     .persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
 
+    /** What a Proximity Tracker shows; sneak-use steps it. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.frozendawn.defense.TrackerMode>> TRACKER_MODE =
+            DATA_COMPONENTS.register("tracker_mode", () -> DataComponentType.<com.frozendawn.defense.TrackerMode>builder()
+                    .persistent(com.frozendawn.defense.TrackerMode.CODEC).networkSynchronized(com.frozendawn.defense.TrackerMode.STREAM_CODEC).build());
+
     /** Sever Lash emitter heat; synced so the holder's client refuses to fire while it vents. */
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.frozendawn.defense.LashHeat>> LASH_HEAT =
             DATA_COMPONENTS.register("lash_heat", () -> DataComponentType.<com.frozendawn.defense.LashHeat>builder()
@@ -59,6 +64,11 @@ public class ModDataComponents {
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<com.frozendawn.defense.TerminusLog>> TERMINUS_LOG =
             DATA_COMPONENTS.register("terminus_log", () -> DataComponentType.<com.frozendawn.defense.TerminusLog>builder()
                     .persistent(com.frozendawn.defense.TerminusLog.CODEC).networkSynchronized(com.frozendawn.defense.TerminusLog.STREAM_CODEC).build());
+
+    /** The Wall Tracker a handheld tracker's base feed shows. */
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.core.GlobalPos>> TRACKER_LINK =
+            DATA_COMPONENTS.register("tracker_link", () -> DataComponentType.<net.minecraft.core.GlobalPos>builder()
+                    .persistent(net.minecraft.core.GlobalPos.CODEC).networkSynchronized(net.minecraft.core.GlobalPos.STREAM_CODEC).build());
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<net.minecraft.core.GlobalPos>> CONDUIT_ANCHOR =
             DATA_COMPONENTS.register("conduit_anchor", () -> DataComponentType.<net.minecraft.core.GlobalPos>builder()

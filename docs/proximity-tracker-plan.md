@@ -54,7 +54,7 @@
 1. **The scan.** `defense/TrackerScan.blips(List<Mover> movers, Vec3 origin, @Nullable Vec3 facing, double arcDegrees, double range): List<Blip>`, pure.
    - **`Mover`** is `record Mover(Vec3 pos, Vec3 lastPos, double width, double height, boolean alwaysCounts)`.
    - **`Blip`** is `record Blip(double distance, double bearingDegrees, Height height)`, with `enum Height { LEVEL, ABOVE, BELOW }`.
-   - **Moving** means the entity moved at least 0.05 blocks since the last tick (`pos` against `lastPos`).
+   - **Moving** means the entity moved at least 0.05 blocks since the last tick (`pos` against `lastPos`). Now 0.045: see ruling 9f in [base-defense-plan.md](base-defense-plan.md).
    - **Size.** It must be bigger than a rabbit (`width × height > 0.2`), unless `alwaysCounts`. That flag is set for item and falling-block entities only.
    - **The arc** is centred on `facing`, measured on the horizontal plane. A null facing means 360 degrees.
    - **Height.** `ABOVE` when the blip is more than 2 blocks higher, `BELOW` when more than 2 lower, otherwise `LEVEL`.

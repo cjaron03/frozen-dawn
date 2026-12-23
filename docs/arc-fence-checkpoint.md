@@ -58,7 +58,7 @@ Commits after the plan:
   - A Resistive Heater with iced or icing wire within 4 blocks asks its grid for a flat 1 kW on top of any room heating. The grid pays it before room heating.
   - On a second it is paid, it lowers nearby ice a step per random tick and lights.
   - A heater with no fence near it is unchanged.
-- **Live wire arcs to an Architect within 1 block (owner, visual pass).** This applies whether or not it touches, so one scaffolding up beside the fence is shocked and held. Players and other mobs must still touch the wire. NoAI Architects are left alone.
+- **Live wire arcs to an Architect within 1 block (owner, visual pass).** This applies whether or not it touches, so one scaffolding up beside the fence is shocked and held. Players and other mobs must still touch the wire. (Changed 2026-12-22 on `feat/defense-touches`: the arc now rests between shocks, and hostile mobs are arced to within half a block; see rulings 9a and 9b of `docs/base-defense-plan.md`, Part A.) NoAI Architects are left alone.
 - **No ambient crackle (owner, visual pass).** The hum alone plays near live wire.
 - **The zap's bolt (owner's style A):**
   - It runs from the strand nearest the body to its chest, follows the body for 3 ticks, and ends in sparks.
@@ -90,3 +90,25 @@ Opus was chosen because the branch touches the Architect, adds a grid load and a
   - Fix: clear `paid` when the post has missed a tick.
 - **`ArcFenceGrid`'s payer map keeps broken wire positions.** This costs only memory. Fix: remove the position in the wire's `onRemove`.
 - **`snowIcesOpenWire` and its siblings leave their test area's biome snowy plains,** as `TrackerTouchesGameTest` already does. A later test placed there inherits it.
+
+## Slice 5a, fence upgrades, built: 2026-12-22
+
+Built with the tracker half on `feat/defense-touches`, from Part A of [base-defense-plan.md](base-defense-plan.md). The save, the review and the tracker half are in [proximity-tracker-checkpoint.md](proximity-tracker-checkpoint.md).
+
+- **Gate:** two blocks high. While it is paid, only someone carrying an ORSA ID Badge can open it.
+- **Fault lights:** a post shows and says what is wrong with its span: iced, wet, dead or too long.
+- **Alarm:** a shock or a span going dead sounds it and lights linked Sentinel floodlights.
+- **Arcs:** live wire arcs to hostile mobs within half a block, and rests 1 to 2.5 seconds between arcs at an Architect that is not touching. No Architect class was edited.
+
+### Owner's visual pass, 2026-12-22 (verbatim)
+- "normal zombies dont get hurt by the fence?" A zombie that stopped against a post never touched the wire. Fixed in e25a9711.
+- "architects now 100% of the time die to the fence, is it at all possible for a chance for a architect to actually go over it?" The arc now rests. In a test of lone Architects against a two-high fence, 26 of 72 got over.
+- "also i cant open the fence when the gate is on? is that intended?" It is: it needs the badge.
+- **Fault lights:** "iced, dead, over 16 all reported correctly". **Alarm:** "good".
+
+### Deferred minors from the branch review
+- The gate ignores a Conduit Binder in the offhand and swings instead of linking.
+- Breaking a post while its alarm sounds leaves its Sentinel lights on for about a second.
+- The end of an alarm is not marked for saving, so up to 5 seconds of it may replay after a reload.
+- `ArcFenceContact` scans every tick even with no fence in the world. The cost is not measured.
+- An upper gate half with no lower half, which only a command or an editor can make, throws when used.

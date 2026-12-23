@@ -1,0 +1,48 @@
+{
+  "parent": "block/block",
+  "render_type": "minecraft:cutout",
+  "textures": {
+    "lamp": "frozendawn:block/arc_fence/gate_open",
+    "particle": "frozendawn:block/arc_fence/gate_steel2"
+  },
+  "elements": [
+    {
+      "from": [
+        11.98,
+        2,
+        12
+      ],
+      "to": [
+        16.02,
+        3,
+        14
+      ],
+      "faces": {
+        "north": {
+          "texture": "#lamp"
+        },
+        "south": {
+          "texture": "#lamp"
+        },
+        "east": {
+          "texture": "#lamp"
+        },
+        "west": {
+          "texture": "#lamp"
+        },
+        "up": {
+          "texture": "#lamp"
+        },
+        "down": {
+          "texture": "#lamp"
+        }
+      },
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  ]
+}

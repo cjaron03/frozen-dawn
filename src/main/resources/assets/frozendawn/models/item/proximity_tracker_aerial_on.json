@@ -1,0 +1,153 @@
+{
+  "textures": {
+    "particle": "frozendawn:item/proximity_tracker/shell",
+    "rubber": "frozendawn:item/proximity_tracker/rubber",
+    "tip": "frozendawn:item/proximity_tracker/tip_on"
+  },
+  "elements": [
+    {
+      "name": "aerial",
+      "from": [
+        12,
+        5.2,
+        -3.5
+      ],
+      "to": [
+        12.7,
+        5.9,
+        9
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rubber",
+          "uv": [
+            0,
+            0,
+            0.6999999999999993,
+            0.7000000000000002
+          ]
+        },
+        "south": {
+          "texture": "#rubber",
+          "uv": [
+            0,
+            0,
+            0.6999999999999993,
+            0.7000000000000002
+          ]
+        },
+        "east": {
+          "texture": "#rubber",
+          "uv": [
+            0,
+            0,
+            12.5,
+            0.7000000000000002
+          ]
+        },
+        "west": {
+          "texture": "#rubber",
+          "uv": [
+            0,
+            0,
+            12.5,
+            0.7000000000000002
+          ]
+        },
+        "up": {
+          "texture": "#rubber",
+          "uv": [
+            0,
+            0,
+            0.6999999999999993,
+            12.5
+          ]
+        },
+        "down": {
+          "texture": "#rubber",
+          "uv": [
+            0,
+            0,
+            0.6999999999999993,
+            12.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "tip",
+      "from": [
+        11.9,
+        5.1,
+        -4.6
+      ],
+      "to": [
+        12.8,
+        6,
+        -3.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            0,
+            0.9000000000000004,
+            0.9000000000000004
+          ]
+        },
+        "south": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            0,
+            0.9000000000000004,
+            0.9000000000000004
+          ]
+        },
+        "east": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            0,
+            1.0999999999999996,
+            0.9000000000000004
+          ]
+        },
+        "west": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            0,
+            1.0999999999999996,
+            0.9000000000000004
+          ]
+        },
+        "up": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            0,
+            0.9000000000000004,
+            1.0999999999999996
+          ]
+        },
+        "down": {
+          "texture": "#tip",
+          "uv": [
+            0,
+            0,
+            0.9000000000000004,
+            1.0999999999999996
+          ]
+        }
+      },
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    }
+  ]
+}

@@ -73,3 +73,34 @@ Opus was chosen because the branch adds grid loads and merges into the long-live
 
 ### Next
 The owner approves the merge of the PR into `feat/maeve-director`. After it merges, ask whether to remove this worktree and its build output, and whether to keep the "Tracker Check" save.
+
+## Slice 5a, tracker upgrades, built: 2026-12-22
+
+Built with the fence half on `feat/defense-touches`, from Part A of [base-defense-plan.md](base-defense-plan.md). The rulings are there (1 to 9 and 9a to 9f). The fence half is in [arc-fence-checkpoint.md](arc-fence-checkpoint.md).
+
+- **Marks:** trails, a larger dot for big movers, a hollow ring for a player with an ORSA ID Badge.
+- **Modes:** Scan, Focus and the base feed from a linked Wall Tracker.
+- **Body:** a slide that opens when it is switched on, held in the holder's own hand and skin, with an ORSA boot and a NO POWER screen.
+- **For Part B:** `WallTrackerBlockEntity.seen()`, `OrsaIdBadgeItem.carriedBy` and `TrackerDot` are as the plan gives them.
+
+### Playtest save
+"Defense Touches Check 2", from `tools/prepare_defense_touches_playtest.py`, in this worktree's git-ignored `run-lab/saves`. Open it with `./gradlew runClientLab -PfdLabWorld='Defense Touches Check 2' --console=plain`; `/function defense_touches_check:controls` brings back its buttons.
+
+### Owner's visual pass, 2026-12-22 (verbatim)
+- **On a dark screen with no cell:** "why is the prox sensor now showing anything?" NO POWER was added.
+- **On the look:** "idk it still needs to be better", then of two redrawn bodies "idk i still dont like it. maybe a nice pull out animation?", then "i like D. can you also have the player actual hand holding it? and it like applies to whatever skin they have".
+- **On the slide:** "animation is way to fast lol. when it flips out so you barely see it". Slowed from 0.33 to 0.9 seconds: "Looks good".
+- **On the dots:** "iron golems do not show up on the tracker? check ss for evidence". Fixed in ab016e48, then seen in game: "Golem shows".
+- **On the modes:** "good".
+- **On the house bank and the third-person pose:** "backup power worked fine, third person looked good".
+- **Not seen in game:** the friend ring, which needs a second player. Automated tests cover it.
+
+### Opus branch review, 845416ca..91ebb0ee (both halves)
+Opus was chosen because the branch changes client sync and saved block data and merges into the long-lived `feat/maeve-director`.
+- **Fixed in ab016e48, each with a failing test first:**
+  - **The distance readout crashed the client in a locale with its own digits,** such as Arabic. Test: `theDistanceReadsTheSameInEveryLocale`.
+  - **A Wall Tracker still listed someone who had left its dimension,** for up to 2 seconds. Part B's turret aims at that list. Test: `seenForgetsWhoLeftTheDimension`.
+- **Deferred minors:**
+  - `reporting()` overflows before the first ping. Nothing reaches it today.
+  - Idle trackers share one canvas, so two item frames in different modes may show the same glass. Not confirmed.
+  - Switching between two slots that both hold trackers does not replay the slide.

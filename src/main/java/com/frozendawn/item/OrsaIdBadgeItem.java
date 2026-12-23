@@ -5,6 +5,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -28,6 +29,11 @@ public class OrsaIdBadgeItem extends Item {
 
     public OrsaIdBadgeItem(Properties properties) {
         super(properties);
+    }
+
+    /** Whether a player has a badge anywhere on them: the base's trackers and gates know them by it. */
+    public static boolean carriedBy(Player player) {
+        return player.getInventory().contains(stack -> stack.getItem() instanceof OrsaIdBadgeItem);
     }
 
     public static ItemStack createNamed(long seed, int ordinal) {

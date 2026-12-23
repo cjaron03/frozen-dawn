@@ -1,0 +1,318 @@
+{
+  "textures": {
+    "particle": "frozendawn:item/proximity_tracker/shell",
+    "case": "frozendawn:item/proximity_tracker/case",
+    "glass": "frozendawn:item/proximity_tracker/glass",
+    "rail": "frozendawn:item/proximity_tracker/rail",
+    "rubber": "frozendawn:item/proximity_tracker/rubber",
+    "shell": "frozendawn:item/proximity_tracker/shell"
+  },
+  "elements": [
+    {
+      "name": "case",
+      "from": [
+        4.5,
+        5,
+        -2.2
+      ],
+      "to": [
+        11.5,
+        6.7,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#shell",
+          "uv": [
+            0,
+            0,
+            7.0,
+            1.7000000000000002
+          ]
+        },
+        "south": {
+          "texture": "#shell",
+          "uv": [
+            0,
+            0,
+            7.0,
+            1.7000000000000002
+          ]
+        },
+        "east": {
+          "texture": "#shell",
+          "uv": [
+            0,
+            0,
+            10.5,
+            1.7000000000000002
+          ]
+        },
+        "west": {
+          "texture": "#shell",
+          "uv": [
+            0,
+            0,
+            10.5,
+            1.7000000000000002
+          ]
+        },
+        "up": {
+          "texture": "#case",
+          "uv": [
+            0,
+            0,
+            7.0,
+            10.5
+          ]
+        },
+        "down": {
+          "texture": "#case",
+          "uv": [
+            0,
+            0,
+            7.0,
+            10.5
+          ]
+        }
+      }
+    },
+    {
+      "name": "glass",
+      "from": [
+        5,
+        6.71,
+        -1.2
+      ],
+      "to": [
+        11,
+        6.72,
+        7.8
+      ],
+      "faces": {
+        "up": {
+          "texture": "#glass",
+          "uv": [
+            0,
+            0,
+            6,
+            9.0
+          ]
+        }
+      },
+      "shade": false,
+      "neoforge_data": {
+        "block_light": 15,
+        "sky_light": 15,
+        "ambient_occlusion": false
+      }
+    },
+    {
+      "name": "rail_west",
+      "from": [
+        4,
+        5.4,
+        -1.6
+      ],
+      "to": [
+        4.5,
+        6.3,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            0.5,
+            0.8999999999999995
+          ]
+        },
+        "south": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            0.5,
+            0.8999999999999995
+          ]
+        },
+        "east": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            9.9,
+            0.8999999999999995
+          ]
+        },
+        "west": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            9.9,
+            0.8999999999999995
+          ]
+        },
+        "up": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            0.5,
+            9.9
+          ]
+        },
+        "down": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            0.5,
+            9.9
+          ]
+        }
+      }
+    },
+    {
+      "name": "rail_east",
+      "from": [
+        11.5,
+        5.4,
+        -1.6
+      ],
+      "to": [
+        12,
+        6.3,
+        8.3
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            0.5,
+            0.8999999999999995
+          ]
+        },
+        "south": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            0.5,
+            0.8999999999999995
+          ]
+        },
+        "east": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            9.9,
+            0.8999999999999995
+          ]
+        },
+        "west": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            9.9,
+            0.8999999999999995
+          ]
+        },
+        "up": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            0.5,
+            9.9
+          ]
+        },
+        "down": {
+          "texture": "#rail",
+          "uv": [
+            0,
+            0,
+            0.5,
+            9.9
+          ]
+        }
+      }
+    },
+    {
+      "name": "bumper",
+      "from": [
+        4.8,
+        4.8,
+        -3
+      ],
+      "to": [
+        11.2,
+        6.9,
+        -2.2
+      ],
+      "faces": {
+        "north": {
+          "texture": "#rubber",
+          "uv": [
+            0,
+            0,
+            6.3999999999999995,
+            2.1000000000000005
+          ]
+        },
+        "south": {
+          "texture": "#rubber",
+          "uv": [
+            0,
+            0,
+            6.3999999999999995,
+            2.1000000000000005
+          ]
+        },
+        "east": {
+          "texture": "#rubber",
+          "uv": [
+            0,
+            0,
+            0.7999999999999998,
+            2.1000000000000005
+          ]
+        },
+        "west": {
+          "texture": "#rubber",
+          "uv": [
+            0,
+            0,
+            0.7999999999999998,
+            2.1000000000000005
+          ]
+        },
+        "up": {
+          "texture": "#rubber",
+          "uv": [
+            0,
+            0,
+            6.3999999999999995,
+            0.7999999999999998
+          ]
+        },
+        "down": {
+          "texture": "#rubber",
+          "uv": [
+            0,
+            0,
+            6.3999999999999995,
+            0.7999999999999998
+          ]
+        }
+      }
+    }
+  ]
+}

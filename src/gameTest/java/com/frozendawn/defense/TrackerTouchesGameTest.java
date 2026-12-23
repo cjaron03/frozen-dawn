@@ -17,8 +17,11 @@ import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -68,19 +71,38 @@ public final class TrackerTouchesGameTest {
             h.setBlock(CORE, ModBlocks.INERT_CONVERGENCE_CORE.get());
             afterwards(h, () -> level.removeBlock(h.absolutePos(CORE), false));
             for (int i = 0; i < 4; i++) walker(h, EntityType.PIG, 5.5 + 3 * i, 4, 12.5 + (i % 2) * 3);
-        }).thenExecuteFor(20 * TrackerScan.PING_TICKS + 1, () -> {
+        }).thenIdle(2).thenExecuteFor(20 * TrackerScan.PING_TICKS + 1, () -> {
             p.getInventory().tick();
             if (!TrackerScan.isPing(level.getGameTime())) return;
             var ping = ProximityTrackerItem.ping(level, p);
             h.assertTrue(ping.glitch(), "Beside a Stillpoint core the ping glitches");
-            int all = TrackerScan.blips(ProximityTrackerItem.movers(level, p, ProximityTrackerItem.RANGE), p.position(),
-                    p.getLookAngle(), ProximityTrackerItem.ARC_DEGREES, ProximityTrackerItem.RANGE).size();
+            int all = TrackerScan.blips(ProximityTrackerItem.movers(level, p, TrackerMode.SCAN.range()), p.position(),
+                    p.getLookAngle(), TrackerMode.SCAN.arcDegrees(), TrackerMode.SCAN.range()).size();
             h.assertTrue(all == 4, "Four walking pigs in the arc, not " + all);
             seen[0] += all;
             seen[1] += ping.real().size();
         }).thenExecute(() -> {
             double dropped = 1 - (double) seen[1] / seen[0];
             h.assertTrue(seen[0] >= 80 && dropped >= 0.3 && dropped <= 0.7, "Between 30% and 70% dropped, not " + dropped + " of " + seen[0]);
+        }).thenSucceed());
+    }
+
+    /** The owner, 2026-12-22: "iron golems do not show up on the tracker?" Theirs is among the slowest strolls there are. */
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "tracker_stroll", timeoutTicks = 400)
+    public static void aStrollingGolemShows(GameTestHelper h) {
+        var golem = new IronGolem[1];
+        var steps = new ArrayList<Double>();
+        ready(h, s -> s.thenExecute(() -> {
+            for (var pos : BlockPos.betweenClosed(4, 3, 9, 18, 3, 11)) h.setBlock(pos, Blocks.STONE);
+            golem[0] = h.spawnWithNoFreeWill(EntityType.IRON_GOLEM, new Vec3(5.5, 4, 10.5));
+        }).thenIdle(5).thenExecute(() -> {
+            var to = h.absoluteVec(new Vec3(16.5, 4, 10.5));
+            h.assertTrue(golem[0].getNavigation().moveTo(to.x, to.y, to.z, 0.6), "It has a path, at the speed vanilla strolls it");
+        }).thenIdle(40).thenExecuteFor(40, () -> {
+            var mover = ProximityTrackerItem.movers(List.of((Entity) golem[0]));
+            steps.add(mover.get(0).pos().distanceTo(mover.get(0).lastPos()));
+            h.assertTrue(TrackerScan.blips(mover, golem[0].position(), null, 360, 32).size() == 1,
+                    "A golem strolling " + steps.get(steps.size() - 1) + " blocks a tick shows");
         }).thenSucceed());
     }
 
