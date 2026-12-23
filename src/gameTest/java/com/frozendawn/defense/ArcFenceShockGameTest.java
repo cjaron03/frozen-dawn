@@ -150,9 +150,30 @@ public final class ArcFenceShockGameTest {
                         "Stunned, it attacks no one"))
                 .thenExecute(() -> h.assertTrue(ArcFenceWireBlock.shock(h.getLevel(), h.absolutePos(new BlockPos(4, Y, Z)), architect[0]),
                         "A second shock at tick 20"))
-                .thenExecuteAfter(37, () -> h.assertTrue(architect[0].isStunned(), "Still stunned at tick 57: the second shock restarted it"))
-                .thenExecuteAfter(5, () -> h.assertTrue(!architect[0].isStunned(), "Free by tick 62, not held to 80"))
+                .thenExecuteAfter(18, () -> h.assertTrue(architect[0].isStunned(), "Still stunned at tick 38"))
+                .thenExecuteAfter(4, () -> h.assertTrue(!architect[0].isStunned(), "Free by tick 42: the second shock did not restart it"))
                 .thenSucceed());
+    }
+
+    /** However it is held on the wire, an Architect gets three seconds in five to act; the damage never rests. */
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "arc_fence_shock", timeoutTicks = 400)
+    public static void aPinnedArchitectGetsFree(GameTestHelper h) {
+        ArchitectEntity[] architect = {null};
+        long[] start = {0};
+        ready(h, s -> s.thenExecute(() -> {
+            architect[0] = h.spawn(ModEntities.ARCHITECT.get(), new BlockPos(10, Y, 10));
+            start[0] = h.getTick();
+        }).thenExecuteFor(112, () -> {
+            long tick = h.getTick() - start[0];
+            architect[0].setHealth(Math.max(architect[0].getHealth(), 10));  // eleven shocks must not kill it
+            float before = architect[0].getHealth();
+            if (tick % 10 == 0) {
+                h.assertTrue(ArcFenceWireBlock.shock(h.getLevel(), architect[0].blockPosition().north(), architect[0]), "Shocked at tick " + tick);
+                h.assertTrue(architect[0].getHealth() < before, "Every shock hurts, tick " + tick);
+            }
+            if (tick <= 38) h.assertTrue(architect[0].isStunned(), "Stunned at tick " + tick);
+            if (tick >= 42 && tick <= 98) h.assertTrue(!architect[0].isStunned(), "Free at tick " + tick);
+        }).thenExecute(() -> h.assertTrue(architect[0].isStunned(), "Stunned again by tick 112")).thenSucceed());
     }
 
     /** The owner's pass: Architects scaffolded over the fence. Live wire arcs to one within a block, touching or not. */

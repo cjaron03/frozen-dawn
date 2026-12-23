@@ -65,9 +65,11 @@ public class ArcFenceWireBlock extends IronBarsBlock {
     public static final double KNOCKBACK = 0.6, REACH = 0.05;
     /** Live wire arcs to an Architect this close, so one cannot scaffold up beside the fence (owner, 2026-12-17). */
     public static final double ARC_REACH = 1.0;
-    public static final int SLOW_TICKS = 60, SHOCK_GAP = 10, STUN_TICKS = 40;
+    public static final int SLOW_TICKS = 60, SHOCK_GAP = 10, STUN_TICKS = 40, STUN_REST = 100;
     /** When each entity was last shocked, so a pinned body takes one shock every 10 ticks. Server thread only. */
     private static final Map<Entity, Long> LAST_SHOCK = new WeakHashMap<>();
+    /** When each Architect's last fence stun began. */
+    private static final Map<Entity, Long> LAST_STUN = new WeakHashMap<>();
 
     public ArcFenceWireBlock(Properties properties) {
         super(properties);
@@ -165,9 +167,17 @@ public class ArcFenceWireBlock extends IronBarsBlock {
         return state.getCollisionShape(level, pos).toAabbs().stream().anyMatch(b -> b.move(pos).intersects(box));
     }
 
+    /** Stuns, but not within {@link #STUN_REST} of the last stun's start: held on the wire, it still gets to act. */
+    private static void stun(ArchitectEntity architect, long now) {
+        Long last = LAST_STUN.get(architect);
+        if (last != null && now - last < STUN_REST && now >= last) return;
+        architect.stunFor(STUN_TICKS);
+        LAST_STUN.put(architect, now);
+    }
+
     /**
      * Shocks a living body against the live wire at pos: 4 damage with no attacker, a knockback of 0.6 away from the
-     * wire, Slowness II for 60 ticks, and a 2-second stun on an Architect. Its paying post draws 1 kW more for the next
+     * wire, Slowness II for 60 ticks, and a 2-second stun on an Architect, at most one in 5 seconds. Its paying post draws 1 kW more for the next
      * grid allocation. At most once every 10 ticks a body. Returns whether it shocked.
      */
     public static boolean shock(ServerLevel level, BlockPos pos, LivingEntity entity) {
@@ -183,7 +193,7 @@ public class ArcFenceWireBlock extends IronBarsBlock {
         entity.knockback(KNOCKBACK, dx, dz);
         entity.hurtMarked = true;
         entity.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, SLOW_TICKS, 1));
-        if (entity instanceof ArchitectEntity architect) architect.stunFor(STUN_TICKS);
+        if (entity instanceof ArchitectEntity architect) stun(architect, now);
         ArcFenceGrid.payer(level, pos).ifPresent(ArcFencePostBlockEntity::shocked);
         var at = entity.getBoundingBox().getCenter();
         level.playSound(null, at.x, at.y, at.z, ModSounds.ARC_FENCE_ZAP.get(), SoundSource.BLOCKS, 1.0F,
