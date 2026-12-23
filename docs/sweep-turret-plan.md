@@ -52,7 +52,8 @@
 
    It cannot tell anything else apart: villagers, pets and livestock are targets.
 4. **The sweep.** The beam swings 15 degrees to each side of the target, clamped to the 45-degree arc, one pass every 5 ticks.
-   - Each pass cuts each body it crosses once, for **3 damage: 12 a second, the same as the Lash**. It sears as the Lash does.
+   - Each pass cuts each body it crosses once, for **3 damage: 12 a second, the same as the Lash**.
+   - Each cut counts as five of the Lash's towards Seared, because the Lash cuts every tick and the turret every fifth. At one cut's worth, the burn would fade between passes and never pass Seared I. This way it reaches Seared III after about a second of contact, as the Lash's does.
    - **The badge stops the aiming, not the beam.** A carrier who walks through the sweep is cut. So is anyone else in the way, except spectators and creative players.
 5. **The damage type** is a new `frozendawn:sweep_turret` with no attacker, in the Lash's three damage tags, with the Lash's halved shield blocking and its own death message.
 6. **Power.** 2 kW while armed, 40 kW while firing, nothing when switched off or locked out.
@@ -154,16 +155,17 @@
 
 **Files:**
 - Create: `src/main/java/com/frozendawn/defense/TurretSweep.java`, the damage type JSON, the "Friendly Fire Isn't" and "Perimeter" advancement JSON
-- Modify: `block/SweepTurretBlockEntity.java`, `defense/SeverLash.java` (`sear` becomes package-private), `event/SeverLashDamageHandler.java`, the three damage tags, lang
+- Modify: `block/SweepTurretBlockEntity.java`, `defense/SeverLash.java` (`sear` becomes package-private and takes a cut count), `defense/Sear.java`, `event/SeverLashDamageHandler.java`, the three damage tags, lang
 - Test: `SweepTurretGameTest.java`
 
 **Interfaces:**
-- Consumes: Tasks 1 and 2; `BeamSweep.rays`, `SeverLash.sear(LivingEntity)`.
-- Produces: `TurretSweep.fire(ServerLevel level, SweepTurretBlockEntity turret, float fromYaw, float toYaw, float pitch, Set<UUID> cutThisPass): Map<BlockPos, Direction>`, the blocks the beam landed on.
+- Consumes: Tasks 1 and 2; `BeamSweep.rays`, `Sear`.
+- Produces: `Sear.duration(int held, int cuts): int` (the Lash passes 1) and `SeverLash.sear(LivingEntity target, int cuts)`; `TurretSweep.fire(ServerLevel level, SweepTurretBlockEntity turret, float fromYaw, float toYaw, float pitch, Set<UUID> cutThisPass): Map<BlockPos, Direction>`, the blocks the beam landed on.
 
 - [ ] **Step 1: Write the failing GameTests.**
-  - `itCutsTwelveASecond`: a high-health target held in the arc at 5 blocks, and another at 15, each lose 12 health, give or take one pass of 3, over 20 firing ticks.
+  - `itCutsTwelveASecond`: a high-health target held in the arc at 5 blocks, and another at 15, each lose 12 health to `frozendawn:sweep_turret`, give or take one pass of 3, over 20 firing ticks. Seared's own damage is not counted.
   - `itCutsEveryoneInTheSweep`: a second mob beside the target is also hurt and Seared; one 30 degrees away is not.
+  - `itSearsAsDeepAsTheLash`: after 30 firing ticks on one target it holds Seared III.
   - `theBadgeDoesNotStopTheBeam`: a badge carrier standing in the sweep is hurt.
   - `aShieldBlocksHalf`: the same as the Lash's shield test, with this damage type.
   - `aLostTargetEndsTheSweep`: discarding the target stops the fire that tick, and demand is 2,000 W at the next allocation.
