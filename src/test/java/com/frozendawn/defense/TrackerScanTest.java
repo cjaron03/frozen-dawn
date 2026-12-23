@@ -24,7 +24,7 @@ class TrackerScanTest {
     @Test
     void aStillMoverIsNoBlip() {
         assertTrue(scan(360, null, walker(0, 64, 10, 0.04)).isEmpty());
-        assertEquals(1, scan(360, null, walker(0, 64, 10, 0.05)).size());
+        assertEquals(1, scan(360, null, walker(0, 64, 10, 0.045)).size());
         assertTrue(scan(360, null, walker(0, 64, 10, 0)).isEmpty());
     }
 

@@ -190,6 +190,20 @@ public final class WallTrackerGameTest {
                 }).thenSucceed());
     }
 
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "wall_tracker_left", timeoutTicks = 300)
+    public static void seenForgetsWhoLeftTheDimension(GameTestHelper h) {
+        var wall = h.absolutePos(AT);
+        ServerPlayer[] player = new ServerPlayer[1];
+        ready(h, s -> s.thenExecute(() -> { placeTracker(h, AT); power(h, wall, 10); player[0] = pacer(h, 4.5, 16.5, POWERED_PING + 20); })
+                .thenExecuteAfter(POWERED_PING, () -> {
+                    h.assertTrue(entity(h, wall).seen().contains(player[0]), "It sees the pacing player");
+                    player[0].setServerLevel(h.getLevel().getServer().getLevel(Level.NETHER));   // alive, and the same object
+                    var seen = entity(h, wall).seen();
+                    player[0].setServerLevel(h.getLevel());
+                    h.assertTrue(seen.isEmpty(), "but not from another dimension: " + seen);
+                }).thenSucceed());
+    }
+
     /** The holder's tracker, linked to a position. */
     private static ItemStack linked(GameTestHelper h, ServerPlayer holder, ResourceKey<Level> dimension, BlockPos pos) {
         holder.getMainHandItem().set(ModDataComponents.TRACKER_LINK.get(), GlobalPos.of(dimension, pos));

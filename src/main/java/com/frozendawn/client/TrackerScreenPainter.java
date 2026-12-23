@@ -5,6 +5,7 @@ import com.frozendawn.defense.TrackerScan;
 import com.frozendawn.defense.TrackerWave;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -147,7 +148,7 @@ final class TrackerScreenPainter {
             word(px, 2, 2, "--", 2, CYAN2);
             return;
         }
-        word(px, 2, 2, String.format("%02d", Math.min(99, (int) nearest.getAsDouble())), 2, CYAN);
+        word(px, 2, 2, String.format(Locale.ROOT, "%02d", Math.min(99, (int) nearest.getAsDouble())), 2, CYAN);
         word(px, 17, 7, "M", 1, CYAN2);
     }
 

@@ -1,5 +1,6 @@
 package com.frozendawn.client;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -9,6 +10,7 @@ import com.frozendawn.defense.TrackerScan;
 import com.frozendawn.defense.TrackerWave;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import org.junit.jupiter.api.Test;
 
 class TrackerScreenPainterTest {
@@ -53,6 +55,17 @@ class TrackerScreenPainterTest {
         assertFalse(Arrays.stream(px).anyMatch(p -> p == GLINT), "No dot shows");
         assertEquals(0, Arrays.stream(px, 0, 14 * TrackerScreenPainter.W).filter(p -> p == CYAN).count(), "No readout shows");
         assertFalse(Arrays.stream(paint(360, 24, true, 0)).anyMatch(p -> p == AMBER));
+    }
+
+    @Test void theDistanceReadsTheSameInEveryLocale() {
+        var expected = paint(120, 32, true, reach(16, 32), dot(0, 16));
+        var was = Locale.getDefault();
+        try {
+            Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"));   // its own digits, which the glass has no letters for
+            assertArrayEquals(expected, paint(120, 32, true, reach(16, 32), dot(0, 16)));
+        } finally {
+            Locale.setDefault(was);
+        }
     }
 
     @Test void theNearestDistanceReadsTopLeft() {

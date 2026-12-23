@@ -47,8 +47,8 @@ public final class WallTrackerBlockEntity extends BlockEntity implements Powered
     public OptionalDouble nearest() { return nearest < 0 ? OptionalDouble.empty() : OptionalDouble.of(nearest); }
     public int count() { return count; }
 
-    /** Who the last paid ping saw, nearest first, less any since dead or gone. */
-    public List<Entity> seen() { return seen.stream().filter(Entity::isAlive).toList(); }
+    /** Who the last paid ping saw, nearest first, less any since dead, unloaded or in another dimension. */
+    public List<Entity> seen() { return seen.stream().filter(e -> e.isAlive() && e.level() == level).toList(); }
 
     /** The last paid ping as the base feed draws it, bearings from north: live dots, then trails, each nearest first. */
     public List<TrackerDot> dots() { return dots; }

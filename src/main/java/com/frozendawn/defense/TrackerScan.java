@@ -13,8 +13,8 @@ import org.jetbrains.annotations.Nullable;
  */
 public final class TrackerScan {
     public static final int PING_TICKS = 40;
-    /** Moving means at least this far since the last tick. */
-    public static final double MIN_MOVE = 0.05;
+    /** Moving means at least this far since the last tick. A strolling iron golem, among the slowest, covers 0.0486. */
+    public static final double MIN_MOVE = 0.045;
     /** Bigger than a rabbit: width times height above this, unless the mover always counts. */
     public static final double MIN_SIZE = 0.2;
     /** Off level means more than this many blocks above or below the scan's origin. */
