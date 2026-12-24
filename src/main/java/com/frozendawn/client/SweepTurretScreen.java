@@ -154,11 +154,12 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
             if (!menu.cutoff()) hazard(g, 210, 153, 214, 167, RED, 3);
         });
 
+        // The header stays above ContainerTheme's rule at y 20.
         stencil(g, font, 12, 5, say("model"), YELLOW, 2, HULL);
-        text(g, 64, 5, say("name"), INK);
-        text(g, 64, 14, say("maker"), MUTED);
-        right(g, W - 12, 5, say("kills"), MUTED);
-        right(g, W - 12, 14, "%04d".formatted(menu.kills()), INK);
+        text(g, 64, 3, say("name"), INK);
+        text(g, 64, 12, say("maker"), MUTED);
+        right(g, W - 12, 3, say("kills"), MUTED);
+        right(g, W - 12, 12, "%04d".formatted(menu.kills()), INK);
 
         centre(g, 71, 94 - 54 + 3, say("point.n"), on ? MUTED : DIM);
         String word = say("status." + state.word);

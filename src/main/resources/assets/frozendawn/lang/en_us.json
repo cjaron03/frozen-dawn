@@ -1416,7 +1416,7 @@
   "screen.frozendawn.sweep_turret.mode.closest": "Closest",
   "screen.frozendawn.sweep_turret.mode.first_seen": "First seen",
   "screen.frozendawn.sweep_turret.mode.biggest": "Biggest",
-  "screen.frozendawn.sweep_turret.mode.stunned": "Stunned",
+  "screen.frozendawn.sweep_turret.mode.stunned_first": "Stunned",
   "screen.frozendawn.sweep_turret.heat": "Heat",
   "screen.frozendawn.sweep_turret.heat.seconds": "%s s of fire",
   "screen.frozendawn.sweep_turret.heat.past": "%s%% past limit",
