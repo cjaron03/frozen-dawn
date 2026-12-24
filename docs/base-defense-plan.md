@@ -15,7 +15,7 @@ Rules with no `Level` access go in pure classes under `defense/`, with unit test
 
 **Spec:** the owner's direction of 2026-12-22, recorded in the rulings below; the Notion page "ORSA ST-9 Sweep Turret" where the rulings do not replace it; [sever-lash.md](sever-lash.md), whose slice table lists the parts as 5a, 5b and 5c.
 
-**Status:** approved by the owner on 2026-12-22. The Task A0 mockups (tracker modes, gate, fault lights) were approved by the owner on 2026-12-22 as drawn, with the final word left to seeing them in game. The Task B0 mockups and sounds were approved by the owner on 2026-12-22, and changed several turret rules: see [Added by the owner with the Task B0 mockups](#added-by-the-owner-with-the-task-b0-mockups). Tasks B1 to B7 and C1 to C3 still describe the older rules, so revise them to match before Task B1 starts.
+**Status:** approved by the owner on 2026-12-22. The Task A0 mockups (tracker modes, gate, fault lights) were approved by the owner on 2026-12-22 as drawn, with the final word left to seeing them in game. The Task B0 mockups and sounds were approved by the owner on 2026-12-22, and changed several turret rules: see [Added by the owner with the Task B0 mockups](#added-by-the-owner-with-the-task-b0-mockups). The rules those left open were settled on 2026-12-23, and Tasks B1 to C3 were rewritten to match.
 
 **Branches:** each is cut from `feat/maeve-director` after the part before it has merged, in `/Volumes/SSD/Work/frozen-dawn-<name>`, and merges back into it.
 
@@ -30,9 +30,9 @@ Rules with no `Level` access go in pure classes under `defense/`, with unit test
 Defenses buy time and warning. They do not end a siege alone. These limits hold that, and a change that breaks one needs the owner:
 
 - **An Architect cannot be held on a fence.** After a stun it has 3 seconds free (Ruling 6).
-- **One plain turret needs 4 to 5 seconds of unbroken contact to kill an Architect,** which has 40 health and retreats to heal when low (Rulings 15 and 21c).
-- **Turrets do not stack without end.** At most two can cut the same body at once (Ruling 15).
-- **Every turret overheats.** Cold and coolant delay it and never remove it, and running past the limit destroys the gun (Rulings 21d and 21e).
+- **One plain turret needs 4 to 5 seconds of unbroken contact to kill an Architect,** which has 40 health and retreats to heal when low (Ruling 21c).
+- **Turrets do not stack without end.** At most two can hurt the same body at once (Ruling 21m).
+- **Every turret overheats.** Cold and coolant delay it and never remove it, and running past the limit destroys the gun (Rulings 21d, 21e and 21k).
 - **Trackers, and turrets that aim by one, lose what stands still,** so an Architect mining a wall goes unseen between steps.
 - **Architects can still mine** fences, gates, trackers and turrets.
 - **Everything runs on power,** and a turret is the first thing the grid drops.
@@ -105,32 +105,32 @@ Added by the owner in the visual pass, 2026-12-22:
 
 ### Turret (Part B)
 
-10. **The block** (`sweep_turret`) mounts on a floor or a wall, as the Floodlight does, faces away from whoever places it on a floor, and drops itself. It is a `PoweredMachine` and a Binder endpoint with a 16-block link range. It is placed switched off. Its lamp shows `STATUS`: `off`, `no_power`, `watching`, `firing`, `overheated`.
-11. **Its screen** (changed by 21a) opens with an empty hand; sneaking with an empty hand arms or disarms it. The screen holds:
+10. **The block** (`sweep_turret`; changed by 21k) mounts on a floor or a wall, as the Floodlight does, faces away from whoever places it on a floor, and drops itself. It is a `PoweredMachine` and a Binder endpoint with a 16-block link range. It is placed switched off. Its lamp shows `STATUS`: `off`, `no_power`, `watching`, `firing`, `overheated`.
+11. **Its screen** (changed by 21a and 21p) opens with an empty hand; sneaking with an empty hand arms or disarms it. The screen holds:
     - a round dial from above, with the arc, the dots its trackers see, and the target ringed;
     - Arm, the four targeting modes, turn left, turn right, and Show Range;
     - heat, power drawn against power needed, the kill count, and one plain line for why it is not firing.
 12. **The arc is visible,** as in a tower defense game. It is drawn on the ground while you hold a turret and aim at a spot, and for 10 seconds after you press Show Range or turn the turret. Turning goes in 15-degree steps: any direction on a floor, up to 45 degrees each way on a wall.
 13. **Seeing.** (changed by 21f) It uses every paid Wall Tracker on its own network within 16 blocks, and follows what they saw between their 2-second pings. Whatever holds still at a ping is dropped.
-14. **Choosing.** (changed by 21c and 21f) A target must be a living thing within 16 blocks, within 45 degrees of the facing both sideways and up or down, and in line of sight. Snow, ice and frosted ice do not block sight; everything else does, packed ice included.
+14. **Choosing.** (changed by 21c, 21f, 21i and 21n) A target must be a living thing within 16 blocks, within 45 degrees of the facing both sideways and up or down, and in line of sight. Snow, ice and frosted ice do not block sight; everything else does, packed ice included.
     - It never aims at spectators, creative players, badge carriers, or Architects with `isStunnable()` false.
     - It cannot tell anything else apart: villagers, pets and livestock are targets.
     - Modes: **Closest** (default), **First seen**, **Biggest** (most maximum health) and **Stunned first** (stunned Architects, then closest). Ties go to the closest.
-15. **Damage.** (changed by 21c) The beam swings 15 degrees to each side of the target, one pass every 5 ticks, clamped to the arc. Each pass cuts each body it crosses once for **2 damage: 8 a second**.
+15. **Damage.** (changed by 21c, 21l and 21m) The beam swings 15 degrees to each side of the target, one pass every 5 ticks, clamped to the arc. Each pass cuts each body it crosses once for **2 damage: 8 a second**.
     - It sears one step, so a plain turret never passes Seared I.
     - A body takes cuts from at most two turrets in any 5 ticks. A third passes through it.
     - **The badge stops the aiming, not the beam.** A carrier who walks through the sweep is cut.
     - The damage type is `frozendawn:sweep_turret`, with no attacker, in the Lash's three damage tags, with the Lash's halved shield blocking and its own death message.
-16. **The aiming laser.** (changed by 21c and 21f) A thin red line rests on the target for at least half a second before the beam starts, with a lock-on chirp. Changing target while firing needs no new wait.
+16. **The aiming laser.** (changed by 21c, 21f and 21i) A thin red line rests on the target for at least half a second before the beam starts, with a lock-on chirp. Changing target while firing needs no new wait.
 17. **Power.** A steady 2 kW while armed, 40 kW while firing, nothing when off or locked out.
     - It asks for 40 kW at the next allocation after it finds a target, and the rate is fixed for each one-second window, as the fence does.
     - Refused, it holds its aim, dark and silent, and keeps asking. It does not flicker.
     - **Turrets are served last,** after every other load. Its shed-load kind on the Power Monitor is 13.
-18. **Heat.** (changed by 21d and 21e) 10 seconds of continuous fire overheats it, and it locks out for 6 seconds in air or 12 in vacuum. Between bursts it cools as fast as it heats in air, half that in vacuum.
+18. **Heat.** (changed by 21d, 21e and 21h) 10 seconds of continuous fire overheats it, and it locks out for 6 seconds in air or 12 in vacuum. Between bursts it cools as fast as it heats in air, half that in vacuum.
     - A Coolant Port touching it, with linked CFU-7 radiators that have an open outdoor face, gives 20 seconds with one and 30 with two or more. This replaces the spec's endless fire. High-Temperature radiators do not count, and a port cools only the first turret in position order.
-19. **Block damage.** (changed by 21c) The beam does to blocks what the Lash does, through a NeoForge fake player with the placer's profile, so protected ground stays protected. A turret placed by a command uses the default fake player.
+19. **Block damage.** (changed by 21l) The beam does to blocks what the Lash does, through a NeoForge fake player with the placer's profile, so protected ground stays protected. A turret placed by a command uses the default fake player.
 20. **Kills.** A death counts for a turret when its cut landed on that body within the last 5 seconds, so burn deaths count. The most recent turret gets it. The count is saved.
-21. **Advancements,** to the placer if online: "Friendly Fire Isn't" (cut by a turret you placed) and "Perimeter" (four armed turrets you placed on one network).
+21. **Advancements,** to the placer if online: "Friendly Fire Isn't" (hit by a turret you placed) and "Perimeter" (four armed turrets you placed on one network).
 
 #### Added by the owner with the Task B0 mockups
 
@@ -151,14 +151,26 @@ Added by the owner in the visual pass, 2026-12-22:
 - **21f. Without a Wall Tracker** "it just aims at a fixed point". The laser stays on one line straight ahead, and it fires while something living breaks that line. With one, "it will actually accurately aim and fire at whatever".
 - **21g. The sounds.** The blaster shot was approved first. For the servo, lock, hit, stop, overheat and warning, the owner picked "All A", the takes built on recordings. Task B0 asked for synthesis only.
 
-Not put to the owner yet. Settle these when Tasks B1 to B7 are revised:
+Settled by the owner on 2026-12-22 and 2026-12-23, each picked from choices the agent put to them:
 
-- how long it fires in vacuum, where there is no air to cool it (the agent suggests 8 seconds, with the 12-second lockout kept);
-- whether a badge carrier who breaks the fixed line sets the gun off;
-- how much condition one coil scrap restores;
-- when the boot plays (the agent suggests the first opening after placing or after power returns, with any key skipping it);
-- what the four targeting modes do now that the gun hops between targets (the agent suggests they pick who is shot first);
-- what a bolt does to blocks and to bodies in its path, how the two-turret limit of Ruling 15 counts bolts, and what the Beam module's tiers become.
+- **21h. Vacuum** has no air to cool the gun: 8 seconds of fire, as at 10 C, and the 12-second lockout. Radiators still double and triple it.
+- **21i. The fixed line is a tripwire for everyone,** badge carriers included. The agent had suggested sparing them.
+- **21j. Repair.** One coil scrap restores 25% of the barrel, so four make it whole. A worn turret stays worn when it is broken and placed again.
+- **21k. At 0% it is a wreck for good.** It stays where it stood, cannot be repaired, and drops only its modules when broken.
+- **21l. A bolt goes through everyone** in its path and stops at the first solid block. It melts the snow, ice or frosted ice it strikes. It lights no fires and marks nothing else.
+- **21m. Two turrets at most can hurt one body at a time.** A third's bolts pass through that body unharmed. This keeps Ruling 15's limit.
+- **21n. The four modes choose who gets every other bolt.** The rest go around the other targets in turn. With one target, it gets them all.
+- **21o. The Beam module makes the bolts hit harder** at the same rate, with the totals of Ruling 22. Tier II burns as deeply as the Lash, and sees and shoots through packed ice.
+- **21p. The boot plays** the first time the screen opens after placing, or after power returns. Any key skips it.
+
+Agent rulings that fill the gaps, for the owner to overrule:
+
+- A bolt does 1.2 damage, which at one every 3 ticks is the 8 a second of Ruling 21c. The turret aims ahead of a moving target, or bolts would miss anything running.
+- Between bursts it cools from the limit to cold in 8 seconds in air and 16 in vacuum, whatever the temperature.
+- With the cutoff off, heat keeps climbing past the limit at the same rate, which is what the screen's "60% past limit" shows. Only firing past the limit wears the barrel. Switching the cutoff back on past the limit locks the gun out at once.
+- The barrel looks scorched from the first wear and failing from 50%.
+- Spectators and creative players do not trip the fixed line. Everyone else does, an Architect that acts peacefully included. An unpaid Wall Tracker counts as none.
+- A wreck has no screen. An empty hand on it says what happened.
 
 ### Modules (Part C)
 
@@ -166,7 +178,7 @@ Not put to the owner yet. Settle these when Tasks B1 to B7 are revised:
 
 | Module | Tier I | Tier II |
 |---|---|---|
-| Beam | 10 a second | 12 a second, sears as deep as the Lash, sees and burns through packed ice |
+| Beam | 10 a second | 12 a second, sears as deep as the Lash, sees and shoots through packed ice |
 | Sensors | 20-block range | Holds its lock for 10 seconds on a target that stops moving |
 | Mount | 180-degree arc | 360-degree arc |
 
@@ -182,7 +194,7 @@ Not put to the owner yet. Settle these when Tasks B1 to B7 are revised:
 1. **A feed or turret whose Wall Tracker sits in an unloaded chunk.** It reads "NO SIGNAL" or goes without, and loads nothing. Pinned in Task A2, `theFeedLoadsNoChunk`, and Task B2, `anUnloadedTrackerIsIgnored`.
 2. **A gate losing power with someone standing in it.** It does not close on them, and opens by hand. Pinned in Task A4, `theGateNeverClosesOnABody` and `anUnpaidGateWorksByHand`.
 3. **A bank too small for 40 kW.** The turret stays dark, and the lights, tracker and heaters stay on. Pinned in Task B2, `aRefusedTurretStarvesNothing`.
-4. **A target that dies, logs out or changes dimension mid-sweep.** The turret drops it that tick and does not crash or hold 40 kW past the window. Pinned in Task B3, `aLostTargetEndsTheSweep`.
+4. **A target that dies, logs out or changes dimension mid-fire.** The turret drops it that tick and does not crash or hold 40 kW past the window. Pinned in Task B3, `aLostTargetStopsTheFire`.
 5. **Taking a module out while the turret fires.** Range, arc and rate all follow within the window, and no module is lost or doubled. Pinned in Task C2, `pullingAModuleMidFire`.
 
 ---
@@ -346,166 +358,190 @@ Not put to the owner yet. Settle these when Tasks B1 to B7 are revised:
 - [x] **Step 2: Make the sounds.** `tools/generate_sweep_turret_sounds.py` synthesizes `servo.ogg` (a loop) and `lock.ogg` (the chirp), with deterministic output. Play both for the owner.
 - [x] **Step 3: Record** the owner's rulings in **Status**. Tasks B1 to B5 use a placeholder cube.
 
-> **Tasks B1 to B7 predate Rulings 21a to 21g.** Out of date: the beam and its passes (`SweepAim.beamYaw`, `pass`, `TurretSweep`, `SweepBeamClient`, `SweepBeamPayload`), the 10, 20 and 30 second heat tests, the `NO_TRACKER` reason, the reused hum, and the fixed screen contents. Missing: cold, the heat cutoff, barrel condition, repair, fixed aim and the boot. Rewrite them, and Part C's beam tests, before building.
-
-### Task B1: Aim, choice and heat
+### Task B1: Aim, choice, heat and wear
 
 **Files:**
-- Create: `defense/SweepAim.java`, `defense/TurretTargeting.java`, `defense/TurretHeat.java`
-- Test: `src/test/java/com/frozendawn/defense/SweepAimTest.java`, `TurretTargetingTest.java`, `TurretHeatTest.java`
+- Create: `defense/SweepAim.java`, `defense/TurretTargeting.java`, `defense/TurretHeat.java`, `defense/BarrelWear.java`
+- Test: `src/test/java/com/frozendawn/defense/SweepAimTest.java`, `TurretTargetingTest.java`, `TurretHeatTest.java`, `BarrelWearTest.java`
 
 **Interfaces:**
 - Produces:
   - `SweepAim.inArc(Vec3 muzzle, float facingYaw, Vec3 point, double range, double halfArc): boolean`, with `RANGE = 16`, `HALF_ARC = 45`, and the vertical limit always 45;
-  - `SweepAim.beamYaw(float facingYaw, float targetYaw, double halfArc, long tick): float`, with `HALF_SWEEP = 15`, `PASS_TICKS = 5`, and `SweepAim.pass(long tick): long`;
-  - `enum TurretTargeting { CLOSEST, FIRST_SEEN, BIGGEST, STUNNED_FIRST }` with `pick(List<Candidate>): Optional<Candidate>`, and `record Candidate(int id, double distance, long firstSeen, float maxHealth, boolean stunned)`;
-  - `record TurretHeat(int heat, int lockout)` with `fire(int radiators)`, `rest(boolean vacuum)`, `overheated()`, `COOL`, `MAX = 1200`.
+  - `SweepAim.lead(Vec3 muzzle, Vec3 at, Vec3 perTick): Vec3`, where to aim so that a bolt at `BOLT_SPEED = 2` blocks a tick meets a body moving at `perTick`;
+  - `enum TurretTargeting { CLOSEST, FIRST_SEEN, BIGGEST, STUNNED_FIRST }` with `pick(List<Candidate>): Optional<Candidate>` and `shot(List<Candidate>, int shot): Optional<Candidate>`, and `record Candidate(int id, double distance, long firstSeen, float maxHealth, boolean stunned)`;
+  - `record TurretHeat(double heat, int lockout)`, where heat 1 is the limit, with `fireTicks(double celsius, boolean vacuum, int radiators): int`, `fire(int fireTicks, boolean cutoff)`, `rest(boolean vacuum, boolean cutoff)`, `overheated()`, `pastLimit()` and `COOL`;
+  - `BarrelWear`, over an int from 0 to `WRECKED = 400`: `burn(int wear)`, `repair(int wear)`, `percent(int wear)`, and `stage(int wear)` from 0 (sound) to 3 (wreck).
 
 - [ ] **Step 1: Write the failing tests.**
   - `theArcEndsAtFortyFiveDegrees`: 44 degrees is in and 46 is out, sideways and vertically, also for a facing of 180 (the yaw wrap).
   - `aFullCircleHasNoEdge`: with a half arc of 180, every bearing is in and 46 degrees up is still out.
   - `rangeEndsAtSixteen`: 15.9 is in, 16.1 is out.
-  - `aPassCrossesThirtyDegrees`: over 5 ticks the beam goes from -15 to +15 of the target, and the next pass comes back.
-  - `theSweepStaysInTheArc`: with the target at 40 degrees, no tick exceeds 45.
+  - `theLeadMeetsARunner`: a bolt aimed at a body crossing at 0.25 blocks a tick, 15 blocks out, passes within 0.3 blocks of it; a still body gets no lead.
   - `eachModePicksItsOwn`: one list of four candidates gives a different pick per mode, and a tie goes to the closest.
-  - `tenTwentyThirtySeconds`: with 0, 1 and 2 radiators the lockout starts on tick 200, 400 and 600; 3 radiators do no better than 2.
-  - `lockoutIsSixSecondsOrTwelve`: 120 `rest(false)` or 240 `rest(true)` clear it, and heat is then 0.
-- [ ] **Step 2: Run** `./gradlew test --tests '*SweepAimTest*' --tests '*TurretTargetingTest*' --tests '*TurretHeatTest*'` and expect it to fail.
-- [ ] **Step 3: Implement.** `fire` adds 6, 3 or 2; `rest` removes 6, or 3 in vacuum. During a lockout `rest` only counts down from 240, by 2 in air and 1 in vacuum.
+  - `everyOtherShotGoesToThePick`: with four candidates, 12 shots give the pick 6 and the others 2 each; with one candidate it gets all 12.
+  - `coldAirBuysTime`: 160 ticks at 10 C and at 30 C, 280 at -95 C, 400 at -200 C and at -270 C.
+  - `vacuumIsTheWorstAir`: 160 ticks at any temperature.
+  - `radiatorsMultiply`: 1 radiator doubles and 2 triple, in air and in vacuum; 3 do no better than 2.
+  - `theCutoffLocksItOut`: with it on, the 160th tick at 10 C starts the lockout; 120 `rest(false, true)` or 240 `rest(true, true)` clear it, and heat is then 0.
+  - `withoutTheCutoffItClimbs`: heat passes 1 and keeps climbing at the same rate, with no lockout; one tick with the cutoff back on locks it out.
+  - `twentySecondsWreckIt`: 399 `burn` leave it working and the 400th wrecks it.
+  - `fourScrapsRepairIt`: each takes off 100 and never goes below 0; a wreck stays a wreck.
+- [ ] **Step 2: Run** `./gradlew test --tests '*SweepAimTest*' --tests '*TurretTargetingTest*' --tests '*TurretHeatTest*' --tests '*BarrelWearTest*'` and expect it to fail.
+- [ ] **Step 3: Implement.** `fire` adds `1.0 / fireTicks`. `rest` removes 1/160, or 1/320 in vacuum. During a lockout `rest` only counts down from 240, by 2 in air and 1 in vacuum. Compare with the limit through a small epsilon, so 160 additions reach it. Stage 1 starts at any wear and stage 2 at half.
 - [ ] **Step 4: Run** it and expect it to pass.
-- [ ] **Step 5: Commit** `feat: add the sweep turret's aim, targeting and heat`.
+- [ ] **Step 5: Commit** `feat: add the sweep turret's aim, targeting, heat and wear`.
 
 ### Task B2: The block, its trackers and its power
 
 **Files:**
-- Create: `block/SweepTurretBlock.java`, `block/SweepTurretBlockEntity.java`, placeholder blockstate and model, lang
-- Modify: `power/PowerNetworks.java` (load order, shed kind 13), `power/PowerLinkRules.java`, `client/PowerMonitorScreen.java`, the block, item, block entity and creative tab registries
+- Create: `block/SweepTurretBlock.java`, `block/SweepTurretBlockEntity.java`, placeholder blockstate and model, the block's loot table (it drops itself), lang
+- Modify: `power/PowerNetworks.java` (load order, shed kind 13), `power/PowerLinkRules.java`, `client/PowerMonitorScreen.java`, `init/ModDataComponents.java` (`BARREL_WEAR`), the block, item, block entity and creative tab registries
 - Test: `src/gameTest/java/com/frozendawn/defense/SweepTurretGameTest.java`
 
 **Interfaces:**
 - Consumes: Task B1; `WallTrackerBlockEntity.seen()`, `OrsaIdBadgeItem.carriedBy` (Part A).
-- Produces: `SweepTurretBlockEntity` with `target(): Optional<LivingEntity>`, `isFiring()`, `heat()`, `kills(): int`, `mode()`/`setMode(TurretTargeting)`, `facingYaw(): float`, `turn(int steps): boolean`, `armed()`/`setArmed(boolean)`, `placer(): Optional<GameProfile>`, `muzzle(): Vec3`; `SweepTurretBlock.STATUS`.
+- Produces: `SweepTurretBlockEntity` with `targets(): List<LivingEntity>`, `fixedAim(): boolean`, `isFiring()`, `heat()`, `wear(): int`, `cutoff()`/`setCutoff(boolean)`, `kills(): int`, `mode()`/`setMode(TurretTargeting)`, `facingYaw(): float`, `turn(int steps): boolean`, `armed()`/`setArmed(boolean)`, `placer(): Optional<GameProfile>`, `muzzle(): Vec3`; `SweepTurretBlock.STATUS`, with `wrecked` added to Ruling 10's five.
 
 - [ ] **Step 1: Write the failing GameTests.**
-  - `aPlacedTurretIsOff`: it draws 0 W; a sneaking empty hand arms it and it draws 2,000 W.
-  - `itTargetsWhatItsTrackerSees`: a walking zombie at 10 blocks in the arc becomes the target; with the tracker's link removed it does not.
+  - `aPlacedTurretIsOff`: it draws 0 W, with the cutoff on; a sneaking empty hand arms it and it draws 2,000 W.
+  - `itTargetsWhatItsTrackerSees`: a walking zombie at 10 blocks in the arc, off the centre line, becomes a target; with the tracker's link removed it does not.
   - `aStillMobIsDropped` after the next ping.
-  - `itIgnoresTheBadge`: a walking survival player with a badge is not the target; without it, they are.
-  - `peacefulArchitectsAreSpared`: an Architect with `isStunnable()` false is not a target; a zombie farther off is.
+  - `itIgnoresTheBadge`: with a tracker, a walking survival player with a badge is not a target; without the badge, they are.
+  - `peacefulArchitectsAreSpared`: with a tracker, an Architect with `isStunnable()` false is not a target; a zombie farther off is.
   - `stoneBlocksIceDoesNot`: behind stone or packed ice there is no target; behind ice there is.
+  - `withoutATrackerItHoldsOneLine`: a still zombie on the line ahead is a target; one 10 degrees off it is not. An unpaid tracker counts as none.
+  - `theLineIsATripwireForAll`: a survival player with a badge on the line is a target; a spectator or a creative player is not.
   - `turningMovesTheArc`: a zombie at 60 degrees becomes a target after two turns toward it; a wall turret refuses a fourth turn one way.
   - `itAsksForFortyKilowatts`: with a target, demand is 40,000 W from the next allocation, and that second takes 40 kJ from the bank.
   - `aRefusedTurretStarvesNothing`: on a 10 kW supply with no bank, it does not fire and keeps its target, `STATUS` changes once, and the tracker, a heater and a light stay powered.
   - `anUnloadedTrackerIsIgnored`: finding trackers loads no chunk.
-  - `aSavedTurretKeepsItsSettings`: a save and load keeps heat, lockout, armed, mode, facing, kills and placer, with no target.
+  - `scrapRepairsTheBarrel`: one `superconducting_coil_scrap` takes a barrel from 50% to 75% and is used up; at 100% it is not used, and a wreck refuses it.
+  - `aWornTurretStaysWorn`: broken and placed again, it has the same wear; a wreck drops no turret.
+  - `aSavedTurretKeepsItsSettings`: a save and load keeps heat, lockout, wear, cutoff, armed, mode, facing, kills and placer, with no target and no bolts.
 - [ ] **Step 2: Run** `./gradlew gameTestQuick -PfdTests=sweepturret` and expect it to fail.
-- [ ] **Step 3: Implement.** Follow `ArcFencePostBlockEntity` for the payment window and `FloodlightBlock` for placement and tracker lookup. Turrets take a new last rank in the allocation comparator.
+- [ ] **Step 3: Implement.** Follow `ArcFencePostBlockEntity` for the payment window and `FloodlightBlock` for placement and tracker lookup. Turrets take a new last rank in the allocation comparator. The item shows its barrel condition in the tooltip once worn.
 - [ ] **Step 4: Run** it with `-PfdTests=sweepturret,walltracker,floodlight,arcfence,power` and expect it to pass.
 - [ ] **Step 5: Commit** `feat: add the sweep turret block and its power`.
 
-### Task B3: The sweep
+### Task B3: The bolts
 
 **Files:**
-- Create: `defense/TurretSweep.java`, `defense/TurretCuts.java`, the damage type JSON, both advancement JSONs
-- Modify: `block/SweepTurretBlockEntity.java`, `defense/SeverLash.java` (`sear` becomes package-private), `event/SeverLashDamageHandler.java`, the three damage tags, lang
-- Test: `SweepTurretGameTest.java`
+- Create: `defense/TurretBolts.java`, `defense/TurretHits.java`, the damage type JSON, both advancement JSONs
+- Modify: `block/SweepTurretBlockEntity.java`, `defense/SeverLash.java` and `defense/Sear.java` (`sear` opens to the package and takes a cap), `event/SeverLashDamageHandler.java`, the three damage tags, lang
+- Test: `SweepTurretGameTest.java`, `src/test/java/com/frozendawn/defense/SearTest.java`
 
 **Interfaces:**
-- Consumes: Tasks B1 and B2; `BeamSweep.rays`, `SeverLash.sear`.
+- Consumes: Tasks B1 and B2.
 - Produces:
-  - `TurretSweep.fire(ServerLevel level, SweepTurretBlockEntity turret, float fromYaw, float toYaw, float pitch, Set<UUID> cutThisPass): Map<BlockPos, Direction>`, the blocks the beam landed on;
-  - `TurretCuts.allow(LivingEntity body, BlockPos turret, long now): boolean`, Ruling 15's limit of two, and `TurretCuts.lastTurret(LivingEntity body, long now): Optional<BlockPos>`, Ruling 20's 100 ticks.
+  - `TurretBolts`, one per turret, not saved: `shoot(Vec3 from, Vec3 direction, double range, float damage)` and `tick(ServerLevel level, SweepTurretBlockEntity turret)`, which moves each bolt 2 blocks, hits each body on that stretch once per bolt, and ends the bolt at the first solid block or its range. Bolts are not entities. `DAMAGE = 1.2F`, `EVERY = 3`.
+  - `TurretHits.allow(LivingEntity body, BlockPos turret, long now): boolean`, Ruling 21m's limit of two, where a turret holds its place on a body for 20 ticks after its last hit; and `TurretHits.lastTurret(LivingEntity body, long now): Optional<BlockPos>`, Ruling 20's 100 ticks.
+  - `SeverLash.sear(LivingEntity target, int cuts, int capTicks)`. The Lash passes 1 and `Sear.MAX_TICKS`, so it is unchanged; a plain turret passes 1 and `Sear.SEARED_II_AT - 1`. The cap never shortens a burn already held.
 
-- [ ] **Step 1: Write the failing GameTests.**
-  - `itCutsEightASecond`: a high-health target at 5 blocks, and another at 15, each lose 8 health to `frozendawn:sweep_turret` over 20 firing ticks, give or take one pass of 2. Seared's own damage is not counted.
-  - `anArchitectLastsFourSeconds`: a still, unarmoured 40-health body held in the beam dies between 80 and 100 firing ticks. This pins the balance rule.
-  - `aThirdTurretAddsNothing`: three turrets on one body do the damage of two.
-  - `itNeverPassesSearedOne`: true after 60 firing ticks.
-  - `itCutsEveryoneInTheSweep`: a second mob beside the target is hurt; one 30 degrees away is not.
-  - `theBadgeDoesNotStopTheBeam`: a badge carrier standing in the sweep is hurt.
-  - `aShieldBlocksHalf`: a player facing the turret with a raised shield takes 1 a cut.
-  - `theLaserComesFirst`: no body is hurt in the 10 ticks after a target is found.
-  - `aLostTargetEndsTheSweep`: discarding the target stops the fire that tick, and demand is 2,000 W at the next allocation.
-  - `itOverheats`: after 200 firing ticks `STATUS` is `overheated`, demand is 0, and nothing is hurt for 120 ticks.
-  - `aBurnDeathCounts`: a body that dies of Seared 40 ticks after a cut adds one kill; one that dies 120 ticks after does not.
-  - `friendlyFireIsAwarded` to the placer cut by their own turret and to no one else.
+- [ ] **Step 1: Write the failing tests.**
+  - `itDoesEightASecond`: a high-health target at 5 blocks, and another at 15, each lose 8 health to `frozendawn:sweep_turret` over 20 firing ticks, give or take one bolt. Seared's own damage is not counted.
+  - `itHitsARunner`: a zombie crossing the arc at 12 blocks takes at least 6 of the 8.
+  - `anArchitectLastsFourSeconds`: a still, unarmoured 40-health body dies between 80 and 100 ticks after the first bolt lands. This pins the balance rule.
+  - `aCrowdSharesTheGun`: with three targets spread across the arc, the pick takes about half the damage and the other two about a quarter each.
+  - `aBoltGoesThroughEveryone`: two bodies in line are both hurt by one bolt, once each; one beside the line is not.
+  - `aThirdTurretAddsNothing`: three turrets on one body do the damage of two, and the third's bolts still hurt a body behind it.
+  - `itNeverPassesSearedOne`: true after 60 firing ticks from two turrets.
+  - `theBadgeDoesNotStopABolt`: a badge carrier between the turret and its target is hurt.
+  - `aShieldBlocksHalf`: a player facing the turret with a raised shield takes 0.6 a bolt.
+  - `theLaserComesFirst`: no body is hurt in the 10 ticks after a first target is found, on a tracker or on the fixed line.
+  - `aLostTargetStopsTheFire`: discarding the only target stops new bolts that tick, and demand is 2,000 W at the next allocation.
+  - `itOverheats`: with the cutoff on, `STATUS` is `overheated` after `fireTicks` firing ticks for the temperature at the turret, demand is 0, and no bolt leaves for 120 ticks.
+  - `withoutTheCutoffItWrecksItself`: a turret at the limit with the cutoff off keeps firing for 400 ticks, then `STATUS` is `wrecked`, demand is 0 for good, and it never fires or arms again.
+  - `aBurnDeathCounts`: a body that dies of Seared 40 ticks after a hit adds one kill; one that dies 120 ticks after does not.
+  - `friendlyFireIsAwarded` to the placer hit by their own turret and to no one else.
   - `fourTurretsMakeAPerimeter`: four armed turrets by one placer on one network award it; three do not.
 - [ ] **Step 2: Run** `./gradlew gameTestQuick -PfdTests=sweepturret` and expect it to fail.
-- [ ] **Step 3: Implement.** Each tick covers the rays between the last beam angle and this one. `cutThisPass` empties when `SweepAim.pass` changes.
+- [ ] **Step 3: Implement.** Read a target's speed from its position a tick ago, since a player's `getDeltaMovement` is not kept on the server. Read the air as `SfrControllerBlockEntity` does, at the open cell in front of the turret, once per payment window, and vacuum from `CombustionAtmosphere.canBurnAt`.
 - [ ] **Step 4: Run** it with `-PfdTests=sweepturret,severlash` and expect it to pass.
-- [ ] **Step 5: Commit** `feat: sweep the turret's beam`.
+- [ ] **Step 5: Commit** `feat: fire the sweep turret's bolts`.
 
-### Task B4: Block damage and coolant
+### Task B4: Ice and coolant
 
 **Files:**
 - Create: `defense/TurretCoolant.java`
-- Modify: `defense/LashWorldEffects.java`, `defense/SeverLash.java`, `block/SweepTurretBlockEntity.java`
+- Modify: `defense/LashWorldEffects.java`, `defense/TurretBolts.java`, `block/SweepTurretBlockEntity.java`
 - Test: `SweepTurretGameTest.java`
 
 **Interfaces:**
 - Consumes: `PowerNetworks.coolantRadiators(level, port)`, `ReactorRadiatorBlock.sink` and `publish`.
-- Produces: `LashWorldEffects.land(ServerLevel level, ServerPlayer actor, Vec3 centre, Direction facing, Map<BlockPos, Direction> hits, long now)`, to which the Lash passes its player's own position and direction; `TurretCoolant.radiators(ServerLevel level, BlockPos turret): List<BlockPos>`, the working ones only.
+- Produces: `LashWorldEffects.melt(ServerLevel level, ServerPlayer actor, BlockPos pos, long now): boolean`, which removes snow, ice or frosted ice and nothing else. It shares the Lash's permission check, refusal memory and last-wall exemption, moved into helpers that `land` also calls; `TurretCoolant.radiators(ServerLevel level, BlockPos turret): List<BlockPos>`, the working ones only.
 
 - [ ] **Step 1: Write the failing GameTests.**
-  - `itCutsYourIceWall`: a target behind one layer of ice is hurt, and the ice in the sweep is gone.
+  - `itShootsThroughYourIceWall`: a target behind one layer of ice is hurt, and only the ice the bolts struck is gone.
+  - `itBurnsNothingElse`: planks, wool, packed ice and stone in the line are unchanged after 60 firing ticks, and nothing is on fire.
   - `protectedGroundIsNotMelted`: with block breaking refused for the placer's profile, the ice stays and a target in the open is still hurt.
   - `aCommandPlacedTurretStillFires`: with no placer, it hurts its target and throws nothing.
-  - `radiatorsBuyTime`: after 100 firing ticks heat is 600 with none, 300 with one and 200 with two.
-  - `aBuriedOrHotRadiatorDoesNotCount`: one with no open outdoor face, or a High-Temperature one, leaves the heat at 600.
+  - `radiatorsBuyTime`: after 80 firing ticks, one radiator leaves half the heat of none, and two leave a third.
+  - `aBuriedOrHotRadiatorDoesNotCount`: one with no open outdoor face, or a High-Temperature one, leaves the heat as with none.
   - `radiatorsGlowOnlyWhileItFires`.
   - `onePortCoolsOneTurret`: the first in position order.
 - [ ] **Step 2: Run** `./gradlew gameTestQuick -PfdTests=sweepturret` and expect it to fail.
 - [ ] **Step 3: Implement,** with the actor from `FakePlayerFactory`, which never receives advancements. Look the radiators up once per payment window.
 - [ ] **Step 4: Run** it with `-PfdTests=sweepturret,severlash,lash,reactor` and expect it to pass, with no Lash test edited.
-- [ ] **Step 5: Commit** `feat: let the turret burn blocks and take coolant`.
+- [ ] **Step 5: Commit** `feat: let the turret melt ice and take coolant`.
 
 ### Task B5: The screen
 
 **Files:**
 - Create: `block/SweepTurretMenu.java`, `client/SweepTurretScreen.java`, `network/SweepTurretViewPayload.java`
-- Modify: `block/SweepTurretBlock.java`, `init/ModMenuTypes.java`, the screen and payload registries, lang
+- Modify: `block/SweepTurretBlock.java`, `block/SweepTurretBlockEntity.java`, `init/ModMenuTypes.java`, the screen and payload registries, lang
 - Test: `src/gameTest/java/com/frozendawn/defense/SweepTurretMenuGameTest.java`, `src/test/java/com/frozendawn/network/SweepTurretViewPayloadTest.java`
 
 **Interfaces:**
 - Consumes: Task B2's setters; `TrackerDot` (Part A).
-- Produces: `SweepTurretMenu` with synced status, armed, mode, facing, heat, lockout, watts drawn, watts needed, kills and `Reason`, and button ids `ARM = 0`, `MODE = 1` to `4`, `TURN_LEFT = 5`, `TURN_RIGHT = 6`, `SHOW_RANGE = 7`; `enum Reason { NONE, OFF, NO_LINK, NO_TRACKER, NO_POWER, NO_TARGET, OVERHEATED }`; `record SweepTurretViewPayload(BlockPos turret, List<TrackerDot> dots, int target)`, bearings from the turret's facing, `target` -1 for none, sent every 5 ticks to players with that screen open.
+- Produces:
+  - `SweepTurretMenu` with synced status, armed, mode, facing, heat, lockout, seconds of fire, cutoff, barrel percent, air temperature, vacuum, watts drawn, watts needed, kills, whether the boot is due, and `Reason`;
+  - button ids `ARM = 0`, `MODE = 1` to `4`, `TURN_LEFT = 5`, `TURN_RIGHT = 6`, `SHOW_RANGE = 7`, `CUTOFF = 8`, `BOOTED = 9`;
+  - `enum Reason { NONE, OFF, NO_LINK, OVERHEATED, NO_POWER, FIXED_AIM, NO_TARGET }`;
+  - `record SweepTurretViewPayload(BlockPos turret, List<TrackerDot> dots, int target)`, bearings from the turret's facing, `target` -1 for none, sent every 5 ticks to players with that screen open.
 
 - [ ] **Step 1: Write the failing tests.**
   - `payloadRoundTrips` (unit), with no dots and with 64.
   - `eachButtonDoesOneThing`: every id changes its own setting and no other; an unknown id changes nothing.
   - `tooFarAwayDoesNothing`: a player 9 blocks off cannot press a button, and their screen closes.
-  - `theReasonIsTheFirstThatApplies`: a table over the seven reasons, in the order off, no link, no tracker, overheated, no power, no target.
+  - `theReasonIsTheFirstThatApplies`: a table over the seven reasons, in the order off, no link, overheated, no power, fixed aim, no target, none.
+  - `theBootIsDueOnce`: due after placing, not after `BOOTED`, and due again once a refused turret is paid. Arming, disarming and a reload do not bring it back.
+  - `aWreckHasNoScreen`: an empty hand on one names it in the action bar and opens nothing.
   - `aBinderDoesNotOpenIt`.
 - [ ] **Step 2: Run** `./gradlew test --tests '*SweepTurretViewPayloadTest*'` and `./gradlew gameTestQuick -PfdTests=sweepturretmenu`; expect them to fail.
-- [ ] **Step 3: Implement** to the approved mockup, following `PowerMonitorMenu` for wide values and `PowerMonitorScreen` for colours.
+- [ ] **Step 3: Implement** to `mockup-screen.png` and `mockup-boot.gif`, following `PowerMonitorMenu` for wide values and `MonitoringTerminalScreen` for the boot and its sound. Any key or click skips the boot, stops its sound and sends `BOOTED`, as does closing the screen. The four mode buttons are greyed out on a fixed aim.
 - [ ] **Step 4: Run** both and expect them to pass.
 - [ ] **Step 5: Commit** `feat: add the sweep turret's screen`.
 
-### Task B6: Head, beam, range arc and sound
+### Task B6: Body, bolts, range arc and sound
 
 **Files:**
-- Create: `client/SweepTurretRenderer.java`, `client/SweepBeamClient.java`, `client/TurretRangeOverlay.java`, `client/LashBeamDraw.java`, `network/SweepBeamPayload.java`, the approved model, textures and sounds
-- Modify: `client/LashBeamClient.java` (its private drawing helpers move to `LashBeamDraw`, unchanged), `client/ClientEvents.java`, the payload and sound registries
-- Test: `src/test/java/com/frozendawn/network/SweepBeamPayloadTest.java`
+- Create: `client/SweepTurretRenderer.java`, `client/SweepBoltClient.java`, `client/TurretRangeOverlay.java`, `network/SweepAimPayload.java`, `network/SweepBoltPayload.java`, the approved model and textures
+- Modify: `client/ClientEvents.java`, `init/ModSounds.java`, `sounds.json`, the payload registry, lang (subtitles)
+- Test: `src/test/java/com/frozendawn/network/SweepTurretPayloadsTest.java`
 
 **Interfaces:**
-- Produces: `record SweepBeamPayload(BlockPos turret, float yaw, float pitch, float length, float heat, int flags)`, flags `FIRING = 1`, `LANDED = 2`, `VACUUM = 4`, `LASER = 8`. It is sent each tick while the turret has a target, to players tracking its chunk.
+- Produces, both sent to players tracking the turret's chunk:
+  - `record SweepAimPayload(BlockPos turret, float yaw, float pitch, float length, float heat, int flags)`, flags `FIRING = 1`, `LASER = 2`, `VACUUM = 4`, `PAST_LIMIT = 8`, each tick while the turret has a target;
+  - `record SweepBoltPayload(BlockPos turret, Vec3 from, Vec3 direction, float range)`, one per bolt. The client flies it at 2 blocks a tick and ends it at the first solid block.
+- The fixed line is drawn by the client from the synced block entity, with no payload.
+- Sound events under `block.sweep_turret`, from the oggs Task B0 made: `fire` (three takes), `servo` and `warning` (loops), `lock`, `hit`, `fire_stop` and `overheat`.
 
-- [ ] **Step 1: Write the failing test** `payloadRoundTrips`: every field survives with all four flags set and with none.
-- [ ] **Step 2: Run** `./gradlew test --tests '*SweepBeamPayloadTest*'` and expect it to fail.
-- [ ] **Step 3: Implement** the payload, renderer, arc and sounds to the approved mockups, reusing the Lash's hum. With no payload for 5 ticks, the beam and hum stop and the head returns to centre.
+- [ ] **Step 1: Write the failing test** `payloadsRoundTrip`: every field of both survives, with all four flags set and with none.
+- [ ] **Step 2: Run** `./gradlew test --tests '*SweepTurretPayloadsTest*'` and expect it to fail.
+- [ ] **Step 3: Implement** to the approved mockups: body C, its lamp states, its three stages of barrel damage and the wreck, the laser, the red bolts with their sparks, and the range arc. The gun turns to each target and does not swing from side to side while it fires. With no aim payload for 5 ticks, the servo and warning stop and the head returns to centre. The Lash's beam and hum are not touched or reused.
 - [ ] **Step 4: Run** it and expect it to pass. How it looks and sounds needs the owner's check in Task B7.
 - [ ] **Step 5: Commit** `feat: draw and sound the sweep turret`.
 
 ### Task B7: Playtest and handback
 
-- [ ] **Step 1: Write** `tools/prepare_sweep_turret_playtest.py` for the save "Sweep Turret Check", under the same rules as Task A6. It holds a fenced base with a gate, a tracker and an armed turret on a network that pays for it; buttons for a zombie wave, one Architect and three Architects; a cooled turret; one behind an ice wall; one on a bank too small to fire it; and a chest with a badge, a Binder and spare turrets.
+- [ ] **Step 1: Write** `tools/prepare_sweep_turret_playtest.py` for the save "Sweep Turret Check", under the same rules as Task A6. It holds a fenced base with a gate, a tracker and an armed turret on a network that pays for it; buttons for a zombie wave, one Architect and three Architects; a cooled turret; one behind an ice wall; one with no tracker; one with the cutoff off and its barrel nearly gone; one on a bank too small to fire it; and a chest with a badge, a Binder, coil scrap and spare turrets.
 - [ ] **Step 2: Run both gates** in the background, as in Task A6.
 - [ ] **Step 3: Launch** the client on that save in the background. Record the owner's unprompted account first. The owner checks:
-  - the head, lamp, laser, beam, range arc and sounds, and the hum again after a rejoin;
-  - the screen: readable at a glance, every button, every reason line;
+  - the body, lamp, laser, bolts, range arc and sounds, and the two loops again after a rejoin;
+  - the screen and its boot: readable at a glance, every button, every reason line;
+  - the barrel burning out, a repair, and the wreck;
   - **balance:** whether one Architect against one turret still feels like a threat, and three against a full base;
-  - in survival, with and without the badge, and standing still;
+  - in survival, with and without the badge, standing still, in the line of fire, and across the fixed line;
   - that the handheld Lash looks and sounds as before.
 - [ ] **Step 4: Fix** what the pass finds, then the branch review, as in Task A6.
 - [ ] **Step 5: Hand back.** Mark 5b built in [sever-lash.md](sever-lash.md), add `docs/sweep-turret-checkpoint.md` with the damage numbers the owner settled on, run both gates on the final head, and offer the PR.
@@ -521,11 +557,11 @@ Not put to the owner yet. Settle these when Tasks B1 to B7 are revised:
 - Test: `src/test/java/com/frozendawn/defense/TurretModulesTest.java`
 
 **Interfaces:**
-- Produces: `record TurretModules(int beam, int sensors, int mount)` with `NONE`, `valid()`, `damage(): float`, `searCuts(): int`, `burnsPackedIce()`, `range(): double`, `holdTicks(): int`, `halfArc(): double`, `fireWatts(): int`.
+- Produces: `record TurretModules(int beam, int sensors, int mount)` with `NONE`, `valid()`, `damage(): float`, `searCuts(): int`, `searCap(): int`, `meltsPackedIce()`, `range(): double`, `holdTicks(): int`, `halfArc(): double`, `fireWatts(): int`.
 
 - [ ] **Step 1: Write the failing tests.**
   - `whatFits`: of the 27 combinations of tiers 0 to 2, valid are none, any one kind at I or II, and any two kinds with at most one at II. Three kinds never fit.
-  - `eachTierDoesWhatItSays`: damage 2, 2.5 and 3; sear cuts 1, 1 and 5; range 16, 20 and 20; hold 0, 0 and 200; half arc 45, 90 and 180.
+  - `eachTierDoesWhatItSays`: bolt damage 1.2, 1.5 and 1.8; sear cuts 1, 1 and 3, with Seared III only at tier II; range 16, 20 and 20; hold 0, 0 and 200; half arc 45, 90 and 180.
   - `powerRisesTenPerTier`: 40,000 W with none, 70,000 W with II and I.
 - [ ] **Step 2: Run** `./gradlew test --tests '*TurretModulesTest*'` and expect it to fail.
 - [ ] **Step 3: Implement.**
@@ -536,19 +572,19 @@ Not put to the owner yet. Settle these when Tasks B1 to B7 are revised:
 
 **Files:**
 - Create: `item/TurretModuleItem.java`, item models, lang
-- Modify: `block/SweepTurretBlock.java`, `block/SweepTurretBlockEntity.java`, `block/SweepTurretMenu.java`, `client/SweepTurretScreen.java`, `defense/TurretSweep.java`, `defense/Sear.java`, `defense/SeverLash.java`, `defense/BlockHeat.java`, `defense/LashWorldEffects.java`, the item and creative tab registries
+- Modify: `block/SweepTurretBlock.java`, `block/SweepTurretBlockEntity.java`, `block/SweepTurretMenu.java`, `client/SweepTurretScreen.java`, `defense/TurretBolts.java`, `defense/LashWorldEffects.java`, the item and creative tab registries
 - Test: `src/gameTest/java/com/frozendawn/defense/TurretModulesGameTest.java`
 
 **Interfaces:**
 - Consumes: Task C1.
-- Produces: three slots, one per kind, holding up to two; `SweepTurretBlockEntity.modules(): TurretModules`; `Sear.duration(int held, int cuts): int` and `SeverLash.sear(LivingEntity target, int cuts)`, to which the Lash and a plain turret pass 1; a trailing `int dwell` on `LashWorldEffects.land`, the ticks of held beam each hit counts for, which the Lash and a plain turret pass as 1 and Beam II as 5.
+- Produces: three slots, one per kind, holding up to two; `SweepTurretBlockEntity.modules(): TurretModules`; a trailing `boolean packed` on `LashWorldEffects.melt`, true only for Beam II. Task B3's `SeverLash.sear` already takes the cuts and the cap.
 
 - [ ] **Step 1: Write the failing GameTests.**
   - `theSlotsRefuseTooMuch`: by click and by shift-click, a third kind and a second tier II both stay in the player's inventory.
-  - `modulesDropWhenItBreaks`, each exactly once, and are kept by a save and load.
+  - `modulesDropWhenItBreaks`, each exactly once, from a wreck too, and are kept by a save and load.
   - `beamTwoSearsDeep`: Seared III after 30 firing ticks, and an unarmoured 40-health body still lasts at least 50.
-  - `beamTwoMeltsPackedIce`: it targets through packed ice and the ice in the sweep is gone within 60 firing ticks; without the module there is no target.
-  - `sensorsReachTwenty`: a zombie at 19 blocks is a target with Sensors I and not without.
+  - `beamTwoMeltsPackedIce`: it targets through packed ice and the first bolt melts what it strikes; without the module there is no target. Blue ice stops it.
+  - `sensorsReachTwenty`: a zombie at 19 blocks is a target with Sensors I and not without, on a tracker and on the fixed line.
   - `sensorsTwoHoldsAStillTarget` for 200 ticks after the last ping that saw it, and not for 220.
   - `aFullMountTurnsAllTheWay`: a zombie directly behind is a target with Mount II and not with Mount I.
   - `pullingAModuleMidFire`: range and arc follow at once, watts at the next allocation, and the module is in the player's inventory once.
