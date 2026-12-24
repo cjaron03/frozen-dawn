@@ -108,6 +108,8 @@ def classify(path: str) -> tuple[str, str, str]:
         return "room_oxygen_warnings", "tools/audio_sources/room_oxygen/SOURCES.md", "CC0-derived" if path.endswith("critical.ogg") else "Frozen Dawn original"
     if path.startswith("block/airlock/"):
         return "airlock_machinery_recorded", "tools/audio_sources/airlock/SOURCES.md", "CC0-derived"
+    if path.startswith("block/sweep_turret/"):
+        return "sweep_turret_mixed", "tools/audio_sources/sweep_turret/SOURCES.md", "Frozen Dawn original" if "/fire_" in path and not path.endswith("stop.ogg") else "CC0-derived"
     original_prefixes = (
         "ambient/",
         "blocks/",
