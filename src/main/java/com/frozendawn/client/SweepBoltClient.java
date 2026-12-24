@@ -54,13 +54,17 @@ import java.util.Set;
 @EventBusSubscriber(modid = FrozenDawn.MOD_ID, value = Dist.CLIENT)
 public final class SweepBoltClient {
     private static final float PX = 1 / 16F;
-    /** From the gun's pivot to its lens. */
-    private static final float LENS = 11 * PX;
+    /** From the gun's pivot to its lens, and what each Beam tier adds. */
+    private static final float LENS = 11 * PX, LONGER = 2 * PX;
     private static final float BAR = 20 * PX;
     /** Ticks without word from the server before a gun has lost its target. */
     private static final int QUIET = 5;
     private static final float RETURN = 6;
     private static final int LOOP_GRACE = 5;
+    /** How fast the barrel comes back from a shot, by Beam tier. Beam II has no recoil, only its coils' pulse. */
+    private static final float[] RECOVER = {0.5F, 0.28F, 1};
+    /** Degrees a tick the Sensors I aerial turns; how far the Sensors II panel swings, and the ticks it takes there and back. */
+    private static final float WHIRL = 13.5F, SWING = 55, SWING_TICKS = 32;
     private static final float[] SMOKE = {0, 0.05F, 0.14F, 0.22F};
 
     private static final Map<BlockPos, Gun> GUNS = new HashMap<>();
@@ -99,7 +103,7 @@ public final class SweepBoltClient {
         gun.fired(payload.direction());
         var far = payload.from().add(payload.direction().scale(payload.range()));
         var end = TurretSight.end(level, payload.turret(), payload.from(), far, gun.turret.modules().meltsPackedIce());
-        BOLTS.add(new Bolt(payload.from(), payload.direction(), payload.from().distanceTo(end), end != far, gun.turret.vacuum()));
+        BOLTS.add(new Bolt(payload.from(), payload.direction(), payload.from().distanceTo(end), end != far, gun.turret.vacuum(), gun.lens()));
         play(level, payload.from(), ModSounds.SWEEP_TURRET_FIRE.get(), 0.97F + level.random.nextFloat() * 0.06F);
     }
 
@@ -130,7 +134,8 @@ public final class SweepBoltClient {
         private final SweepTurretBlockEntity turret;
         private SweepAimPayload aim;
         private int quiet = QUIET + 1, flash;
-        private float yaw, yawOld, pitch, pitchOld, open, openOld, heat, heatOld, kick, kickOld;
+        private float yaw, yawOld, pitch, pitchOld, open, openOld, heat, heatOld, kick, kickOld, scan, scanOld;
+        private int age, searching;
         private boolean laser, firing;
         private Status status;
         /** How far the laser shows, or 0 for none. */
@@ -150,20 +155,47 @@ public final class SweepBoltClient {
         float open(float partial) { return Mth.lerp(partial, openOld, open); }
         float heat(float partial) { return Mth.lerp(partial, heatOld, heat); }
         float kick(float partial) { return Mth.lerp(partial, kickOld, kick); }
+        /** Degrees the search aerial or panel is turned from straight ahead. */
+        float scan(float partial) { return Mth.lerp(partial, scanOld, scan); }
         boolean flash() { return flash > 0; }
+
+        /** From the pivot to the lens, in blocks. */
+        private float lens() { return LENS + LONGER * turret.modules().beam(); }
+
+        /** Which Beam II coil glows: they light in turn toward the muzzle, faster in fire. -1 for none. */
+        int pulse(float partial) {
+            float seconds = (age + partial) / 20;
+            return switch (status) {
+                case FIRING -> (int) (seconds * 20) % 4;
+                case OFF, NO_POWER, WRECKED -> -1;
+                default -> (int) (seconds * 6) % 7;
+            };
+        }
+
+        /** Sensors look about only while the gun watches with nothing to follow; a gun on a fixed line has nothing to look for. */
+        private void search(boolean search) {
+            scanOld = scan;
+            searching = search ? searching + 1 : 0;
+            int tier = turret.modules().sensors();
+            if (tier == 1 && search) {
+                scan += WHIRL;
+                if (scan >= 360) { scan -= 360; scanOld -= 360; }
+            } else if (tier != 1) scan = tier == 2 && search ? SWING * Mth.sin(Mth.TWO_PI * searching / SWING_TICKS) : Math.abs(scan) < 0.5F ? 0 : scan * 0.6F;
+        }
 
         /** A bolt left: the gun is on its line at once, whatever it was doing. */
         private void fired(Vec3 direction) {
             yaw = yawOld = SweepAim.yaw(Vec3.ZERO, direction);
             pitch = pitchOld = -SweepAim.up(Vec3.ZERO, direction);
-            kick = kickOld = 1;
+            kick = kickOld = turret.modules().beam() == 2 ? 0 : 1;
             flash = 2;
         }
 
         private void tick(ClientLevel level) {
             yawOld = yaw; pitchOld = pitch; openOld = open; heatOld = heat; kickOld = kick;
             if (flash > 0) flash--;
-            kick = Math.max(0, kick - 0.5F);
+            kick = Math.max(0, kick - RECOVER[turret.modules().beam()]);
+            age++;
             var was = status;
             status = turret.getBlockState().getValue(SweepTurretBlock.STATUS);
             boolean wrecked = status == Status.WRECKED;
@@ -177,6 +209,8 @@ public final class SweepBoltClient {
                 yaw += Mth.clamp(Mth.degreesDifference(yaw, turret.facingYaw()), -RETURN, RETURN);
                 pitch += Mth.clamp(-pitch, -RETURN, RETURN);
             }
+
+            search(status == Status.WATCHING && !aimed && !turret.fixedAim() && open == 1);
 
             var pivot = turret.muzzle();
             boolean wasLit = laser || firing, wasFiring = firing;
@@ -251,10 +285,12 @@ public final class SweepBoltClient {
         private final double end;
         private final boolean wall, vacuum;
         private final Set<Integer> hit = new HashSet<>();
-        private double head = LENS, headOld = LENS;
+        private final double lens;
+        private double head, headOld;
 
-        private Bolt(Vec3 from, Vec3 direction, double end, boolean wall, boolean vacuum) {
-            this.from = from; this.direction = direction; this.end = end; this.wall = wall; this.vacuum = vacuum;
+        private Bolt(Vec3 from, Vec3 direction, double end, boolean wall, boolean vacuum, double lens) {
+            this.from = from; this.direction = direction; this.end = end; this.wall = wall; this.vacuum = vacuum; this.lens = lens;
+            head = headOld = lens;
         }
 
         private Vec3 at(double distance) { return from.add(direction.scale(distance)); }
@@ -303,17 +339,17 @@ public final class SweepBoltClient {
         var solid = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (var bolt : BOLTS) {
             double head = Math.min(bolt.end, Mth.lerp(partial, bolt.headOld, bolt.head));
-            double tail = Math.max(LENS, Mth.lerp(partial, bolt.headOld, bolt.head) - BAR);
+            double tail = Math.max(bolt.lens, Mth.lerp(partial, bolt.headOld, bolt.head) - BAR);
             if (tail < head) bar(solid, matrix, bolt.at(tail), bolt.at(head), bolt.direction);
         }
         draw(solid);
         RenderSystem.depthMask(false);
         var light = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (var gun : GUNS.values()) {
-            if (gun.line <= LENS) continue;
+            if (gun.line <= gun.lens()) continue;
             var direction = Vec3.directionFromRotation(gun.pitch(partial), gun.yaw(partial));
             var pivot = gun.turret.muzzle();
-            var a = pivot.add(direction.scale(LENS));
+            var a = pivot.add(direction.scale(gun.lens()));
             var b = pivot.add(direction.scale(gun.line));
             ribbon(light, matrix, camera, a, b, 0.55F * PX, 0xff2a22, 0.8F);
             var near = b.add(camera.subtract(b).normalize().scale(0.03));
@@ -327,7 +363,7 @@ public final class SweepBoltClient {
         for (var bolt : BOLTS) {
             if (bolt.vacuum) continue;
             double head = Math.min(bolt.end, Mth.lerp(partial, bolt.headOld, bolt.head));
-            double tail = Math.max(LENS, Mth.lerp(partial, bolt.headOld, bolt.head) - BAR);
+            double tail = Math.max(bolt.lens, Mth.lerp(partial, bolt.headOld, bolt.head) - BAR);
             if (tail < head) for (float out : new float[]{1, 2.5F, 4})
                 ribbon(halo, matrix, camera, bolt.at(tail - out * PX), bolt.at(head + out * PX), (1 + 0.8F * out) * PX, 0xff4030, 0.3F);
         }

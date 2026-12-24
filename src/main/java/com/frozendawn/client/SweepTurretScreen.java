@@ -3,14 +3,18 @@ package com.frozendawn.client;
 import com.frozendawn.block.SweepTurretBlock.Status;
 import com.frozendawn.block.SweepTurretMenu;
 import com.frozendawn.block.SweepTurretMenu.Reason;
-import com.frozendawn.defense.SweepAim;
+import com.frozendawn.block.TurretModuleSlots;
 import com.frozendawn.defense.TurretTargeting;
+import com.frozendawn.init.ModItems;
+import com.frozendawn.item.TurretModuleItem;
 import com.frozendawn.network.SweepTurretViewPayload;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.BooleanSupplier;
 import java.util.function.IntUnaryOperator;
 import java.util.function.Supplier;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -21,6 +25,8 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
 import org.lwjgl.glfw.GLFW;
 
 /** The turret's panel, drawn to {@code docs/art/sweep-turret/screen.py}: a dial from above, the switches, and the gun's state. */
@@ -37,6 +43,10 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
     private SweepTurretViewPayload view;
     private SweepTurretBoot boot;
     private int ticks;
+    /** The player's own slots, over the lower left: open while modules are being fitted. */
+    private boolean drawer;
+    private Switch left, right;
+    private ModulesLine line;
 
     public SweepTurretScreen(SweepTurretMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
@@ -59,8 +69,9 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
                     () -> menu.mode() == mode && !menu.fixedAim(), () -> YELLOW, menu::fixedAim);
         }
         add(216, 153, 74, 14, SweepTurretMenu.CUTOFF, () -> menu.cutoff() ? "on" : "off", () -> true, () -> menu.cutoff() ? GREEN : RED, () -> false);
-        add(10, 189, 20, 14, SweepTurretMenu.TURN_LEFT, () -> "turn_left", () -> false, () -> YELLOW, () -> false);
-        add(110, 189, 20, 14, SweepTurretMenu.TURN_RIGHT, () -> "turn_right", () -> false, () -> YELLOW, () -> false);
+        left = add(10, 189, 20, 14, SweepTurretMenu.TURN_LEFT, () -> "turn_left", () -> false, () -> YELLOW, () -> false);
+        right = add(110, 189, 20, 14, SweepTurretMenu.TURN_RIGHT, () -> "turn_right", () -> false, () -> YELLOW, () -> false);
+        line = addRenderableWidget(new ModulesLine());
         if (boot == null && menu.bootDue()) {
             boot = new SweepTurretBoot(font, !menu.fixedAim(), menu.armed());
             // Sent now rather than at the end: a menu that has closed can't send it.
@@ -68,8 +79,8 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
         }
     }
 
-    private void add(int x, int y, int w, int h, int id, Supplier<String> label, BooleanSupplier on, Supplier<Integer> rgb, BooleanSupplier dead) {
-        addRenderableWidget(new Switch(leftPos + x, topPos + y, w, h, id, label, on, rgb, dead));
+    private Switch add(int x, int y, int w, int h, int id, Supplier<String> label, BooleanSupplier on, Supplier<Integer> rgb, BooleanSupplier dead) {
+        return addRenderableWidget(new Switch(leftPos + x, topPos + y, w, h, id, label, on, rgb, dead));
     }
 
     private void send(int id) {
@@ -82,6 +93,20 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
     @Override protected void containerTick() {
         ticks++;
         if (boot != null) boot.tick();
+    }
+
+    /** The boot covers the slots, and the drawer covers the turn buttons. */
+    private void arrange() {
+        menu.show(!booting(), drawer && !booting());
+        left.visible = right.visible = !drawer;
+        line.setX(leftPos + (drawer ? 177 : 143));
+        line.setWidth(drawer ? 57 : 90);
+    }
+
+    /** Going for a module slot opens the drawer that feeds it. */
+    @Override protected void slotClicked(Slot slot, int id, int button, ClickType type) {
+        if (slot != null && slot.index < TurretModuleSlots.SIZE) drawer = true;
+        super.slotClicked(slot, id, button, type);
     }
 
     private boolean booting() { return boot != null && boot.running(); }
@@ -106,8 +131,36 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
     // ---------------------------------------------------------------- drawing
 
     @Override public void render(GuiGraphics g, int mouseX, int mouseY, float partial) {
+        arrange();
         super.render(g, mouseX, mouseY, partial);
         if (booting()) boot.render(g, leftPos, topPos, partial);
+        else renderTooltip(g, mouseX, mouseY);
+    }
+
+    /** An empty module slot says what goes in it. */
+    @Override protected void renderTooltip(GuiGraphics g, int mouseX, int mouseY) {
+        super.renderTooltip(g, mouseX, mouseY);
+        if (hoveredSlot == null || hoveredSlot.index >= TurretModuleSlots.SIZE || hoveredSlot.hasItem() || !menu.getCarried().isEmpty()) return;
+        g.renderComponentTooltip(font, List.of(module(hoveredSlot.index).getDescription(),
+                Component.translatable("tooltip.frozendawn.turret_module").withStyle(ChatFormatting.DARK_GRAY)), mouseX, mouseY);
+    }
+
+    private static TurretModuleItem module(int slot) {
+        return switch (TurretModuleItem.Kind.values()[slot]) {
+            case BEAM -> ModItems.TURRET_BEAM_MODULE.get();
+            case SENSORS -> ModItems.TURRET_SENSOR_MODULE.get();
+            case MOUNT -> ModItems.TURRET_MOUNT_MODULE.get();
+        };
+    }
+
+    /** What is fitted, by its short names. */
+    private List<String> fitted() {
+        var modules = menu.modules();
+        int[] tiers = {modules.beam(), modules.sensors(), modules.mount()};
+        var names = new ArrayList<String>();
+        for (var kind : TurretModuleItem.Kind.values()) if (tiers[kind.ordinal()] > 0)
+            names.add(say("module." + kind.name().toLowerCase(Locale.ROOT) + "." + tiers[kind.ordinal()]));
+        return names;
     }
 
     @Override protected void renderLabels(GuiGraphics g, int mouseX, int mouseY) { }
@@ -175,7 +228,23 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
         text(g, 145, 157, say("cutoff"), MUTED);
         row(g, 173, "power", say("power.of", menu.drawnWatts() / 1000, menu.neededWatts() / 1000), on ? INK : AMBER);
         row(g, 184, "cooling", say(menu.vacuum() ? "cooling.vacuum" : "cooling.air", menu.air()), INK);
+        for (int i = 0; i < TurretModuleSlots.SIZE; i++) {
+            int x = SweepTurretMenu.MODULES_X + i * SweepTurretMenu.MODULES_STEP, y = SweepTurretMenu.MODULES_Y;
+            plate(g, x - 1, y - 1, 18, 18, WELL, true);
+            if (booting() || menu.getSlot(i).hasItem() || menu.room(i) == 0) continue;
+            g.renderFakeItem(module(i).getDefaultInstance(), x, y);
+            // A veil over the icon, above the items' own depth, leaves a dim outline of what goes here.
+            g.fill(x, y, x + 16, y + 16, 200, 0xC0000000 | WELL);
+        }
+        if (drawer) drawer(g);
         g.pose().popPose();
+    }
+
+    private void drawer(GuiGraphics g) {
+        int x = SweepTurretMenu.DRAWER_X, y = SweepTurretMenu.DRAWER_Y;
+        plate(g, x - 4, y - 12, 170, 91, HULL, false);
+        text(g, x, y - 10, playerInventoryTitle.getString(), MUTED);
+        for (int i = TurretModuleSlots.SIZE; i < menu.slots.size(); i++) plate(g, menu.getSlot(i).x - 1, menu.getSlot(i).y - 1, 18, 18, WELL, true);
     }
 
     private void row(GuiGraphics g, int y, String label, String value, int rgb) {
@@ -186,6 +255,7 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
     /** From above, north up: the arc, everything the trackers follow, and the gun's own line. */
     private void dial(GuiGraphics g, int cx, int cy, int r, int heading, boolean on) {
         int grid = on ? GRID : GRID_OFF, edge = on ? YELLOW : DIM;
+        double halfArc = menu.modules().halfArc(), range = menu.modules().range();
         boolean fixed = menu.fixedAim(), firing = menu.status() == Status.FIRING;
         for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++) {
             double q = Math.hypot(x, y);
@@ -197,7 +267,7 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
         }
         if (on && !fixed) for (int y = -r; y <= r; y++) for (int x = -r; x <= r; x++)
             if ((x + y) % 2 == 0 && Math.hypot(x, y) < r - 1
-                    && Math.abs(Mth.wrapDegrees(Math.toDegrees(Math.atan2(x, -y)) - heading)) <= SweepAim.HALF_ARC) dot(g, cx + x, cy + y, ARC);
+                    && Math.abs(Mth.wrapDegrees(Math.toDegrees(Math.atan2(x, -y)) - heading)) <= halfArc) dot(g, cx + x, cy + y, ARC);
         for (int ring : new int[] {r / 3, 2 * r / 3}) for (int y = -ring; y <= ring; y++) for (int x = -ring; x <= ring; x++)
             if (Math.abs(Math.hypot(x, y) - ring) < .55) dot(g, cx + x, cy + y, grid);
         fill(g, cx - r + 1, cy, 2 * r - 1, 1, grid);
@@ -208,11 +278,11 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
             box(g, x - 4, y - 4, 9, 9, RED);
             fill(g, x - 6, y, 13, 1, RED);
             fill(g, x, y - 6, 1, 13, RED);
-        } else if (!fixed) for (int side : new int[] {-1, 1}) for (int q = 5; q < r; q++)
-            dot(g, cx + along(heading + side * SweepAim.HALF_ARC, q), cy - up(heading + side * SweepAim.HALF_ARC, q), edge);
+        } else if (!fixed && halfArc < 180) for (int side : new int[] {-1, 1}) for (int q = 5; q < r; q++)
+            dot(g, cx + along(heading + side * halfArc, q), cy - up(heading + side * halfArc, q), edge);
         if (on) for (int i = 0; i < view.dots().size(); i++) {
             var seen = view.dots().get(i);
-            double bearing = heading + seen.bearingDegrees(), out = Math.min(1, seen.distance() / SweepAim.RANGE) * r;
+            double bearing = heading + seen.bearingDegrees(), out = Math.min(1, seen.distance() / range) * r;
             int x = cx + along(bearing, out), y = cy - up(bearing, out);
             fill(g, x - 1, y - 1, 3, 3, i == view.target() ? INK : AMBER);
             if (i != view.target()) continue;
@@ -328,6 +398,28 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
             if (lit) box(g, getX(), getY(), width, height, colour);
             else if (active && isHoveredOrFocused()) box(g, getX(), getY(), width, height, MUTED);
             centre(g, getX() + width / 2, getY() + (height - 7) / 2, getMessage().getString(), !active ? DIM : lit ? colour : INK);
+        }
+
+        @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }
+    }
+
+    /** The line beside the module slots: what is fitted, and a click for the drawer. */
+    private final class ModulesLine extends AbstractButton {
+        private ModulesLine() { super(leftPos + 143, topPos + 195, 90, 19, Component.translatable(LANG + "modules")); }
+
+        @Override public void onPress() { drawer = !drawer; }
+
+        @Override protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
+            var names = fitted();
+            int x = getX() + 2, y = getY() + 1, wide = width - 2;
+            boolean near = isHoveredOrFocused();
+            String all = names.isEmpty() ? say("modules.none") : String.join(", ", names);
+            if (names.size() > 1 && font.width(all) > wide) {
+                for (int i = 0; i < 2; i++) text(g, x, y + i * 9, names.get(i), near ? YELLOW : INK);
+                return;
+            }
+            text(g, x, y, getMessage().getString(), near ? YELLOW : MUTED);
+            text(g, x, y + 9, all, names.isEmpty() ? DIM : INK);
         }
 
         @Override protected void updateWidgetNarration(NarrationElementOutput out) { defaultButtonNarrationText(out); }

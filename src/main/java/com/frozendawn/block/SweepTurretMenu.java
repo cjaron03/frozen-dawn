@@ -79,6 +79,8 @@ public final class SweepTurretMenu extends AbstractContainerMenu {
     }
 
     public TurretModules modules() { return modules.modules(); }
+    /** How many more modules a slot takes, going by what the others hold. */
+    public int room(int slot) { return modules.room(slot); }
 
     /** What the client needs to draw the first frame right. */
     static void open(FriendlyByteBuf buffer, SweepTurretBlockEntity turret) {

@@ -17,16 +17,38 @@ ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT / 'src/main/resources/assets/frozendawn'
 sys.path.insert(0, str(ROOT / 'docs/art/sweep-turret'))
 sys.dont_write_bytecode = True
-from bodies import hazard, lamp, metal, worn, P  # noqa: E402
+from bodies import hazard, lamp, metal, shade, worn, P  # noqa: E402
 
 FACE_NAMES = ('up', 'down', 'east', 'south', 'west', 'north')
-STAGES, HALF, ROW = 4, 128, 32
+STAGES, HALF, ROW = 4, 128, 64
 
 
 def spots(w, h, d):
     """Where each face of a box lies in its unwrapped rectangle: u, v, width, height."""
     return {'up': (d, 0, w, d), 'down': (d + w, 0, w, d),
             'east': (0, d, d, h), 'south': (d, d, w, h), 'west': (d + w, d, d, h), 'north': (2 * d + w, d, w, h)}
+
+
+def flat(colour):
+    return lambda face, w, h: [[colour] * w for _ in range(h)]
+
+
+def charge(face, w, h):
+    """A Beam II coil: a white rim for the renderer to tint in the lens colour, dark between the turns."""
+    if min(w, h) == 1:
+        return flat((255, 255, 255))(face, w, h)
+    return [[shade(P['lens'], .32 if (x + y) % 2 else .4) for x in range(w)] for y in range(h)]
+
+
+def panel(face, w, h):
+    """The Sensors II panel, its receivers unlit."""
+    return [[P['light'] if x in (0, w - 1) or y in (0, h - 1) else shade(P['lens'], .35) if x % 2 and y % 2 else P['black']
+             for x in range(w)] for y in range(h)]
+
+
+def gear(face, w, h):
+    """The Mount II ring gear, with a dark mark every quarter for the renderer to light."""
+    return [[P['black'] if (w, h) == (4, 2) and x in (1, 2) else P['pale'] if x % 2 else P['steel'] for x in range(w)] for _ in range(h)]
 
 
 # name: (u, v, width, height, depth, texture for a stage of damage)
@@ -43,8 +65,21 @@ PARTS = {
     'sensor': (102, 15, 2, 3, 4, lambda s: worn(metal('dark'), s)),
     'back': (114, 15, 4, 4, 1, lambda s: worn(metal('lead2'), s, 3)),
     'fin': (62, 22, 3, 1, 1, lambda s: metal('light')),
-    'eye': (74, 23, 2, 3, 1, lambda s: lambda face, w, h: [[P['black']] * w for _ in range(h)]),
-    'white': (84, 23, 1, 1, 1, lambda s: lambda face, w, h: [[(255, 255, 255)] * w for _ in range(h)]),
+    'eye': (74, 23, 2, 3, 1, lambda s: flat(P['black'])),
+    'white': (84, 23, 1, 1, 1, lambda s: flat((255, 255, 255))),
+    'barrel_1': (0, 32, 4, 4, 7, lambda s: worn(metal('mid'), s, 5)),
+    'barrel_2': (22, 32, 4, 4, 9, lambda s: worn(metal('mid'), s, 5)),
+    'deck': (48, 32, 10, 1, 10, lambda s: metal('copper2')),
+    'panel': (88, 32, 10, 5, 1, lambda s: panel),
+    'sensor_tall': (110, 32, 2, 6, 4, lambda s: metal('dark')),
+    'aerial': (122, 32, 1, 6, 1, lambda s: metal('light')),
+    'charge': (0, 46, 6, 6, 1, lambda s: worn(charge, s)),
+    'flare': (14, 46, 6, 6, 1, lambda s: metal('lead2')),
+    'gear_10': (28, 46, 10, 2, 4, lambda s: gear),
+    'gear_8': (56, 46, 8, 2, 1, lambda s: gear),
+    'gear_6': (74, 46, 6, 2, 1, lambda s: gear),
+    'gear_4': (88, 46, 4, 2, 1, lambda s: gear),
+    'post': (98, 46, 2, 2, 1, lambda s: metal('light')),
 }
 
 
