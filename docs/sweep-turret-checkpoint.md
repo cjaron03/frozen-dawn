@@ -2,8 +2,8 @@
 
 ## Slice 5b, built: 2026-12-23
 
-- **Worktree and branch:** `/Volumes/SSD/Work/frozen-dawn-sweep-turret`, branch `feat/sweep-turret`, cut from `feat/maeve-director` at 37ba6fd7 (the mockups and rulings, PR 198). Not merged.
-- **Plan:** [base-defense-plan.md](base-defense-plan.md), Part B. Rulings 21a to 21p win over 10 to 20. The slice table is in [sever-lash.md](sever-lash.md). Part C, the modules, is next and gets its own branch.
+- **Worktree and branch:** `/Volumes/SSD/Work/frozen-dawn-sweep-turret`, branch `feat/sweep-turret`, cut from `feat/maeve-director` at 37ba6fd7 (the mockups and rulings, PR 198). Merged into `feat/maeve-director` as PR 199 (8a65b8b1) on 2026-12-23. The owner chose to keep the worktree and its playtest worlds.
+- **Plan:** [base-defense-plan.md](base-defense-plan.md), Part B. Rulings 21a to 21p win over 10 to 20. The slice table is in [sever-lash.md](sever-lash.md). Part C, the modules, is slice 5c on its own branch, `feat/turret-modules`.
 
 Built, creative tab and `/give` only, with no recipe, loot or world generation:
 - **`block/SweepTurretBlock`, `SweepTurretBlockEntity`:** a floor or wall turret on the grid, served last of all loads. It aims with every paid Wall Tracker on its network within 16 blocks. Without one it holds a fixed line that anyone living trips.
@@ -40,7 +40,7 @@ An Opus review of 37ba6fd7 to ed58906e found nothing critical. Three findings we
 - **A block refused to a turret's placer held off another player's Lash** for a second. The refusal is now remembered for each actor.
 - **A bolt could come without its laser** when power returned to a turret already on a target. The half second now counts only paid ticks.
 
-The owner's pass came before these fixes. GameTests cover them; nobody has looked at them in game.
+The owner's pass came before these fixes. GameTests cover them; nobody had looked at them in game when the branch merged. The "Turret Modules Check" save has a lane for each.
 
 Deferred, all minor:
 - A wrecked turret that shares a coolant port with a live one keeps the cooling until it is broken.
@@ -49,4 +49,4 @@ Deferred, all minor:
 - A fixed line is not drawn until the renderer has run once.
 
 ### Status
-The gates on the branch's final commit are recorded in its pull request. The owner approves the merge.
+Merged as PR 199. The gates on the branch's final commit are recorded there.
