@@ -17,6 +17,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -67,6 +68,23 @@ public final class TurretModulesGameTest {
                 player.closeContainer();
             }
             h.assertTrue(!turret(h).moduleSlots().canPlaceItem(BEAM, new ItemStack(item(MOUNT))), "Each slot takes its own kind");
+        }).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "turret_modules_in_hand", timeoutTicks = 100)
+    public static void aModuleInHandOpensTheScreen(GameTestHelper h) {
+        ready(h, s -> s.thenExecute(() -> {
+            place(h);
+            var player = viewer(h);
+            for (int kind : new int[]{BEAM, SENSORS, MOUNT}) {
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item(kind)));
+                open(h, player);
+                h.assertTrue(player.getMainHandItem().is(item(kind)), "The module stays in hand until it is fitted");
+                player.closeContainer();
+            }
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Blocks.STONE));
+            use(h, player);
+            h.assertTrue(player.containerMenu == player.inventoryMenu, "Anything else in hand opens nothing");
         }).thenSucceed());
     }
 

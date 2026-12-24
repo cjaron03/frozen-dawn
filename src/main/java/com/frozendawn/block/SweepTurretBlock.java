@@ -4,6 +4,7 @@ import com.frozendawn.defense.BarrelWear;
 import com.frozendawn.init.ModBlockEntities;
 import com.frozendawn.init.ModDataComponents;
 import com.frozendawn.init.ModItems;
+import com.frozendawn.item.TurretModuleItem;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -139,8 +140,9 @@ public final class SweepTurretBlock extends Block implements EntityBlock {
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player.getMainHandItem().is(ModItems.CONDUIT_BINDER) || player.getOffhandItem().is(ModItems.CONDUIT_BINDER)
-                || !player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        var held = player.getMainHandItem();
+        if (player.getOffhandItem().is(ModItems.CONDUIT_BINDER) || !held.isEmpty() && !(held.getItem() instanceof TurretModuleItem))
+            return InteractionResult.PASS;
         if (!level.isClientSide() && !player.isSpectator() && level.getBlockEntity(pos) instanceof SweepTurretBlockEntity turret) {
             if (turret.wrecked()) player.displayClientMessage(Component.translatable("message.frozendawn.sweep_turret.wrecked"), true);
             else if (player.isShiftKeyDown()) {
