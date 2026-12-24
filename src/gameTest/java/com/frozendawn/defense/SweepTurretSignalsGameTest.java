@@ -48,7 +48,7 @@ public final class SweepTurretSignalsGameTest {
     public static void theLaserRestsThenTheGunFires(GameTestHelper h) {
         ready(h, s -> s.thenExecute(() -> {
             armed(h);
-            bank(h, 500_000);
+            bank(h, 2_000_000);
         }).thenExecuteAfter(PAID, () -> h.assertTrue(turret(h).aim().isEmpty(), "Nobody to aim at")
         ).thenWaitUntil(() -> onTick(h, 5)
         ).thenExecute(() -> still(h, EntityType.ZOMBIE, X, 4, Z + 8).setInvulnerable(true)
@@ -69,7 +69,7 @@ public final class SweepTurretSignalsGameTest {
     public static void theGunTurnsToItsTarget(GameTestHelper h) {
         ready(h, s -> s.thenExecute(() -> {
             armed(h);
-            bank(h, 500_000);
+            bank(h, 2_000_000);
             linkTracker(h);
         }).thenExecuteAfter(PAID, () -> walker(h, EntityType.ZOMBIE, X + 4, 4, Z + 8).setInvulnerable(true)
         ).thenWaitUntil(() -> h.assertTrue(turret(h).aim().isPresent(), "It sees the zombie")

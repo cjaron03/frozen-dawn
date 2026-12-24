@@ -50,7 +50,7 @@ public final class SweepTurretBoltsGameTest {
     private SweepTurretBoltsGameTest() {}
 
     /** Twelve seconds of fire. */
-    private static final int JOULES = 500_000;
+    private static final int JOULES = 2_000_000;
     private static final float BOLT = TurretBolts.DAMAGE;
     /** Still a mover to a tracker, but too slow to dodge a bolt in flight by turning round. */
     private static final double SLOW = 0.06;
@@ -288,19 +288,19 @@ public final class SweepTurretBoltsGameTest {
         }).thenSucceed());
     }
 
-    /** A bank with too little for 40 kW recovers while the turret holds its aim: the laser shows before the first bolt. */
+    /** A bank with too little for 80 kW recovers while the turret holds its aim: the laser shows before the first bolt. */
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "sweep_turret_laser_recovered", timeoutTicks = 400)
     public static void theLaserComesFirstWhenPowerReturns(GameTestHelper h) {
         var hits = hits(h);
         long[] filled = {0};
         ready(h, s -> s.thenExecute(() -> {
             armed(h);
-            bank(h, 30_000);
+            bank(h, 75_000);
             tough(still(h, EntityType.ZOMBIE, X, 4, Z + 7));
         }).thenExecuteAfter(PAID + 40, () -> h.assertTrue(status(h) == SweepTurretBlock.Status.NO_POWER && hits.isEmpty(), "Dark: " + status(h))
         ).thenWaitUntil(() -> onTick(h, 15)
         ).thenExecute(() -> {
-            storage(h).setItem(0, PowerCellItem.charged(JOULES));
+            storage(h).setItem(0, PowerCellItem.charged(PowerCellItem.CAPACITY_JOULES));
             filled[0] = h.getTick();
         }).thenWaitUntil(() -> h.assertTrue(!hits.isEmpty(), "Hit")
         ).thenExecute(() -> {
@@ -321,7 +321,7 @@ public final class SweepTurretBoltsGameTest {
         ).thenExecute(() -> body[0].discard()
         ).thenExecuteAfter(1, () -> h.assertTrue(!turret(h).isFiring() && status(h) == SweepTurretBlock.Status.WATCHING, "It stops at once")
         ).thenWaitUntil(() -> onTick(h, 2)
-        ).thenExecute(() -> h.assertTrue(turret(h).demandWatts() == 2_000, "and is back on 2 kW: " + turret(h).demandWatts())).thenSucceed());
+        ).thenExecute(() -> h.assertTrue(turret(h).demandWatts() == 25_000, "and is back on 25 kW: " + turret(h).demandWatts())).thenSucceed());
     }
 
     // ---------------------------------------------------------------- heat and wear

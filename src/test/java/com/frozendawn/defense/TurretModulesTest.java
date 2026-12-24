@@ -58,9 +58,9 @@ class TurretModulesTest {
 
     @Test
     void powerRisesTenPerTier() {
-        assertEquals(40_000, TurretModules.NONE.fireWatts());
-        assertEquals(50_000, new TurretModules(0, 1, 0).fireWatts());
-        assertEquals(70_000, new TurretModules(2, 1, 0).fireWatts());
-        assertEquals(70_000, new TurretModules(0, 1, 2).fireWatts());
+        assertEquals(80_000, TurretModules.NONE.fireWatts());
+        assertEquals(90_000, new TurretModules(0, 1, 0).fireWatts());
+        assertEquals(110_000, new TurretModules(2, 1, 0).fireWatts());
+        assertEquals(110_000, new TurretModules(0, 1, 2).fireWatts());
     }
 }

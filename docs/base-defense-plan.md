@@ -44,8 +44,8 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 | Wall Tracker | 1 kW (as now) |
 | Fence post | 0.5 kW, and 1 kW more for a second per shock (as now) |
 | Fence gate | 0.5 kW |
-| Turret, armed | 2 kW, steady |
-| Turret, firing | 40 kW, and 10 kW more per module tier, up to 70 kW |
+| Turret, armed | 25 kW, steady |
+| Turret, firing | 80 kW, and 10 kW more per module tier, up to 110 kW |
 
 ## Found while planning
 
@@ -55,7 +55,7 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 - **A client does not know what is near a distant Wall Tracker,** so the base feed needs the server too.
 - **Snow noise has no history.** Trails will therefore tell a real contact from noise after two pings. Ruling 1 keeps this on purpose.
 - **The Wall Tracker forgets who it saw.** It keeps the nearest distance and a count. The feed and the turret need more.
-- **The grid pays a load in full or not at all,** and serves equal loads in position order, so a 40 kW turret could take the power its own tracker runs on (Ruling 17).
+- **The grid pays a load in full or not at all,** and serves equal loads in position order, so an 80 kW turret could take the power its own tracker runs on (Ruling 17).
 - **The Lash's block damage needs a player,** and a turret has none standing there (Ruling 19).
 
 ## Global Constraints
@@ -122,8 +122,9 @@ Added by the owner in the visual pass, 2026-12-22:
     - **The badge stops the aiming, not the beam.** A carrier who walks through the sweep is cut.
     - The damage type is `frozendawn:sweep_turret`, with no attacker, in the Lash's three damage tags, with the Lash's halved shield blocking and its own death message.
 16. **The aiming laser.** (changed by 21c, 21f and 21i) A thin red line rests on the target for at least half a second before the beam starts, with a lock-on chirp. Changing target while firing needs no new wait.
-17. **Power.** A steady 2 kW while armed, 40 kW while firing, nothing when off or locked out.
-    - It asks for 40 kW at the next allocation after it finds a target, and the rate is fixed for each one-second window, as the fence does.
+17. **Power.** A steady 25 kW while armed, 80 kW while firing, nothing when off or locked out.
+    - Raised from 2 and 40 kW on 2026-12-23, when the owner ruled that a turret needs at least a fission reactor. A Geothermal Core gives 20 kW at most, so one alone cannot keep a turret armed. A CFU-7 with four rods and enough radiators gives about 120 kW.
+    - It asks for 80 kW at the next allocation after it finds a target, and the rate is fixed for each one-second window, as the fence does.
     - Refused, it holds its aim, dark and silent, and keeps asking. It does not flicker.
     - **Turrets are served last,** after every other load. Its shed-load kind on the Power Monitor is 13.
 18. **Heat.** (changed by 21d, 21e and 21h) 10 seconds of continuous fire overheats it, and it locks out for 6 seconds in air or 12 in vacuum. Between bursts it cools as fast as it heats in air, half that in vacuum.
@@ -193,8 +194,8 @@ Agent rulings that fill the gaps, for the owner to overrule:
 
 1. **A feed or turret whose Wall Tracker sits in an unloaded chunk.** It reads "NO SIGNAL" or goes without, and loads nothing. Pinned in Task A2, `theFeedLoadsNoChunk`, and Task B2, `anUnloadedTrackerIsIgnored`.
 2. **A gate losing power with someone standing in it.** It does not close on them, and opens by hand. Pinned in Task A4, `theGateNeverClosesOnABody` and `anUnpaidGateWorksByHand`.
-3. **A bank too small for 40 kW.** The turret stays dark, and the lights, tracker and heaters stay on. Pinned in Task B2, `aRefusedTurretStarvesNothing`.
-4. **A target that dies, logs out or changes dimension mid-fire.** The turret drops it that tick and does not crash or hold 40 kW past the window. Pinned in Task B3, `aLostTargetStopsTheFire`.
+3. **A bank too small for 80 kW.** The turret stays dark, and the lights, tracker and heaters stay on. Pinned in Task B2, `aRefusedTurretStarvesNothing`.
+4. **A target that dies, logs out or changes dimension mid-fire.** The turret drops it that tick and does not crash or hold 80 kW past the window. Pinned in Task B3, `aLostTargetStopsTheFire`.
 5. **Taking a module out while the turret fires.** Range, arc and rate all follow within the window, and no module is lost or doubled. Pinned in Task C2, `pullingAModuleMidFire`.
 
 ---
@@ -413,7 +414,7 @@ Agent rulings that fill the gaps, for the owner to overrule:
   - `theLineIsATripwireForAll`: a survival player with a badge on the line is a target; a spectator or a creative player is not.
   - `turningMovesTheArc`: a zombie at 60 degrees becomes a target after two turns toward it; a wall turret refuses a fourth turn one way.
   - `itAsksForFortyKilowatts`: with a target, demand is 40,000 W from the next allocation, and that second takes 40 kJ from the bank.
-  - `aRefusedTurretStarvesNothing`: on a 10 kW supply with no bank, it does not fire and keeps its target, `STATUS` changes once, and the tracker, a heater and a light stay powered.
+  - `aRefusedTurretStarvesNothing`: on a 40 kW supply with no bank, it does not fire and keeps its target, `STATUS` changes once, and the tracker, a heater and a light stay powered.
   - `anUnloadedTrackerIsIgnored`: finding trackers loads no chunk.
   - `scrapRepairsTheBarrel`: one `superconducting_coil_scrap` takes a barrel from 50% to 75% and is used up; at 100% it is not used, and a wreck refuses it.
   - `aWornTurretStaysWorn`: broken and placed again, it has the same wear; a wreck drops no turret.

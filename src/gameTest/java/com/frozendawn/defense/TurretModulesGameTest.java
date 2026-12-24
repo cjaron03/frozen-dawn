@@ -35,7 +35,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class TurretModulesGameTest {
     private TurretModulesGameTest() {}
 
-    private static final int JOULES = 500_000;
+    private static final int JOULES = 2_000_000;
     private static final double SLOW = 0.06;
     private static final int BEAM = 0, SENSORS = 1, MOUNT = 2;
     /** The first hotbar slot in the turret's menu, after its own three and the 27 above the hotbar. */
@@ -163,7 +163,7 @@ public final class TurretModulesGameTest {
         Mob[] body = {null};
         ready(h, s -> s.thenExecute(() -> {
             placeAt(h, at).setArmed(true);
-            WallTrackerGameTest.power(h, h.absolutePos(at), 100);
+            cores(h, at);
             if (tracked) {
                 WallTrackerGameTest.placeTracker(h, at.east(2));
                 link(h, at, at.east(2));
@@ -176,7 +176,7 @@ public final class TurretModulesGameTest {
         }).thenWaitUntil(() -> h.assertTrue(at(h, at).targets().contains(body[0]), "With Sensors it is a target")).thenSucceed());
     }
 
-    /** On the core's 20 kW it watches but never fires, so nothing moves the body. */
+    /** On its cores' 40 kW it watches but never fires, so nothing moves the body. */
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "turret_modules_hold", timeoutTicks = 500)
     public static void sensorsTwoHoldsAStillTarget(GameTestHelper h) {
         Mob[] body = {null};
@@ -262,14 +262,14 @@ public final class TurretModulesGameTest {
             h.assertTrue(turret(h).isFiring(), "Firing");
             onTick(h, 5);
         }).thenExecute(() -> {
-            h.assertTrue(turret(h).drawnWatts() == 70_000, "Three tiers at 10 kW: " + turret(h).drawnWatts());
+            h.assertTrue(turret(h).drawnWatts() == 110_000, "Three tiers at 10 kW: " + turret(h).drawnWatts());
             player[0].containerMenu.clicked(BEAM, 0, ClickType.QUICK_MOVE, player[0]);
         }).thenExecuteAfter(2, () -> {
-            h.assertTrue(turret(h).isFiring() && turret(h).drawnWatts() == 70_000, "This second is paid for: " + turret(h).drawnWatts());
-            h.assertTrue(turret(h).neededWatts() == 60_000, "It asks less of the next: " + turret(h).neededWatts());
+            h.assertTrue(turret(h).isFiring() && turret(h).drawnWatts() == 110_000, "This second is paid for: " + turret(h).drawnWatts());
+            h.assertTrue(turret(h).neededWatts() == 100_000, "It asks less of the next: " + turret(h).neededWatts());
         }).thenWaitUntil(() -> onTick(h, 3)
         ).thenExecute(() -> {
-            h.assertTrue(turret(h).isFiring() && turret(h).drawnWatts() == 60_000, "Still firing, on less: " + turret(h).drawnWatts());
+            h.assertTrue(turret(h).isFiring() && turret(h).drawnWatts() == 100_000, "Still firing, on less: " + turret(h).drawnWatts());
             player[0].containerMenu.clicked(MOUNT, 0, ClickType.QUICK_MOVE, player[0]);
         }).thenExecuteAfter(2, () -> {
             h.assertTrue(turret(h).targets().isEmpty() && !turret(h).isFiring(), "Out of its arc at once");

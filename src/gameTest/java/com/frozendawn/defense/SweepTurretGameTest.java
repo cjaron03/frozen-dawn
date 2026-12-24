@@ -80,7 +80,7 @@ public final class SweepTurretGameTest {
             h.assertTrue(!turret.armed(), "An empty hand alone does not arm it");
             player.setShiftKeyDown(true);
             use(h, player);
-            h.assertTrue(turret.armed() && turret.wantsPower() && turret.demandWatts() == 2_000, "Sneaking arms it: " + turret.demandWatts());
+            h.assertTrue(turret.armed() && turret.wantsPower() && turret.demandWatts() == 25_000, "Sneaking arms it: " + turret.demandWatts());
             use(h, player);
             h.assertTrue(!turret.armed() && turret.demandWatts() == 0, "and disarms it");
         }).thenSucceed());
@@ -167,7 +167,7 @@ public final class SweepTurretGameTest {
         Mob[] zombie = {null, null};
         ready(h, s -> s.thenExecute(() -> {
             armed(h);
-            power(h, h.absolutePos(AT), 100);
+            cores(h, AT);
             zombie[0] = still(h, EntityType.ZOMBIE, X, 4, Z + 11);
             // Ten degrees off the line, and nearer.
             zombie[1] = still(h, EntityType.ZOMBIE, X + 8 * Math.tan(Math.toRadians(10)), 4, Z + 8);
@@ -191,7 +191,7 @@ public final class SweepTurretGameTest {
         ServerPlayer[] player = {null};
         ready(h, s -> s.thenExecute(() -> {
             armed(h);
-            power(h, h.absolutePos(AT), 100);
+            cores(h, AT);
             player[0] = player(h, X, Z + 8);
             player[0].getInventory().setItem(5, new ItemStack(ModItems.ORSA_ID_BADGE.get()));
         }).thenExecuteAfter(PAID, () -> {
@@ -227,23 +227,23 @@ public final class SweepTurretGameTest {
     }
 
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "sweep_turret_power", timeoutTicks = 300)
-    public static void itAsksForFortyKilowatts(GameTestHelper h) {
+    public static void itAsksForEightyKilowatts(GameTestHelper h) {
         int[] joules = {0};
         ready(h, s -> s.thenExecute(() -> {
             armed(h);
-            bank(h, 500_000);
+            bank(h, 2_000_000);
         }).thenExecuteAfter(PAID, () -> {
-            h.assertTrue(status(h) == SweepTurretBlock.Status.WATCHING && turret(h).demandWatts() == 2_000, "Watching on 2 kW");
+            h.assertTrue(status(h) == SweepTurretBlock.Status.WATCHING && turret(h).demandWatts() == 25_000, "Watching on 25 kW");
         }).thenWaitUntil(() -> onTick(h, 5)
         ).thenExecute(() -> still(h, EntityType.ZOMBIE, X, 4, Z + 8).setInvulnerable(true)
         ).thenWaitUntil(() -> onTick(h, 19)
         ).thenExecute(() -> {
-            h.assertTrue(!turret(h).targets().isEmpty() && turret(h).demandWatts() == 40_000, "It asks for 40 kW");
+            h.assertTrue(!turret(h).targets().isEmpty() && turret(h).demandWatts() == 80_000, "It asks for 80 kW");
             h.assertTrue(!turret(h).isFiring(), "and waits for it");
         }).thenWaitUntil(() -> onTick(h, 0)
         ).thenExecute(() -> joules[0] = storage(h).storedJoules()
         ).thenExecuteAfter(20, () -> {
-            h.assertTrue(joules[0] - storage(h).storedJoules() == 40_000, "The second took 40 kJ: " + (joules[0] - storage(h).storedJoules()));
+            h.assertTrue(joules[0] - storage(h).storedJoules() == 80_000, "The second took 80 kJ: " + (joules[0] - storage(h).storedJoules()));
             h.assertTrue(turret(h).isFiring() && status(h) == SweepTurretBlock.Status.FIRING, "and it fires");
         }).thenSucceed());
     }
@@ -256,7 +256,6 @@ public final class SweepTurretGameTest {
         var heater = new BlockPos(8, 4, 4);
         ready(h, s -> s.thenExecute(() -> {
             tracked(h);
-            ((com.frozendawn.block.GeothermalCoreBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(AT.west(2)))).setPowerShare(50);
             h.setBlock(light, ModBlocks.PANEL_LIGHT.get());
             h.setBlock(heater, ModBlocks.RESISTIVE_HEATER.get());
             // Iced wire beside it, so the heater has work to do.
@@ -268,10 +267,10 @@ public final class SweepTurretGameTest {
         ).thenExecuteFor(140, () -> {
             var now = status(h);
             if (states.isEmpty() || states.getLast() != now) states.add(now);
-            h.assertTrue(!turret(h).isFiring(), "It never fires on 10 kW");
+            h.assertTrue(!turret(h).isFiring(), "It never fires on 40 kW");
         }).thenExecute(() -> {
             h.assertTrue(states.equals(List.of(SweepTurretBlock.Status.WATCHING, SweepTurretBlock.Status.NO_POWER)), "Its lamp changes once: " + states);
-            h.assertTrue(turret(h).targets().contains(zombie[0]) && turret(h).demandWatts() == 40_000, "It holds its aim and keeps asking");
+            h.assertTrue(turret(h).targets().contains(zombie[0]) && turret(h).demandWatts() == 80_000, "It holds its aim and keeps asking");
             for (var fed : List.of(TRACKER, light, heater))
                 h.assertTrue(PowerNetworks.powered(h.getLevel(), h.absolutePos(fed)), "Still fed: " + h.getBlockState(fed));
         }).thenSucceed());
@@ -281,13 +280,14 @@ public final class SweepTurretGameTest {
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "sweep_turret_last", timeoutTicks = 300)
     public static void itIsServedLast(GameTestHelper h) {
         ready(h, s -> s.thenExecute(() -> {
-            armed(h);
-            bank(h, 30_000);
-            linkTracker(h);
+            tracked(h);
+            var bank = AT.north(2);
+            h.setBlock(bank, ModBlocks.BATTERY_BANK.get());
+            link(h, bank, AT);
             walker(h, EntityType.ZOMBIE, 11, 4, Z + 8);
-        }).thenExecuteAfter(POWERED_PING + 2, () -> h.assertTrue(turret(h).demandWatts() == 40_000, "Asking")
+        }).thenExecuteAfter(POWERED_PING + 2, () -> h.assertTrue(turret(h).demandWatts() == 80_000, "Asking")
         ).thenWaitUntil(() -> onTick(h, 18)
-        ).thenExecute(() -> storage(h).setItem(0, PowerCellItem.charged(40_500))
+        ).thenExecute(() -> ((PowerStorageBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(AT.north(2)))).setItem(0, PowerCellItem.charged(40_500))
         ).thenExecuteAfter(6, () -> {
             h.assertTrue(tracker(h).powered(), "The tracker is paid for");
             h.assertTrue(!turret(h).isFiring() && status(h) == SweepTurretBlock.Status.NO_POWER, "The turret goes without");
@@ -353,7 +353,7 @@ public final class SweepTurretGameTest {
     public static void aSavedTurretKeepsItsSettings(GameTestHelper h) {
         ready(h, s -> s.thenExecute(() -> {
             armed(h);
-            power(h, h.absolutePos(AT), 100);
+            cores(h, AT);
             still(h, EntityType.ZOMBIE, X, 4, Z + 8);
         }).thenExecuteAfter(PAID, () -> {
             h.assertTrue(!turret(h).targets().isEmpty(), "It has a target");
@@ -398,7 +398,7 @@ public final class SweepTurretGameTest {
     /** An armed turret on a full core, with a tracker on its network. */
     static void tracked(GameTestHelper h) {
         armed(h);
-        power(h, h.absolutePos(AT), 100);
+        cores(h, AT);
         linkTracker(h);
     }
 
@@ -412,11 +412,25 @@ public final class SweepTurretGameTest {
         h.assertTrue(result == PowerLinkRules.Result.OK, "Linked: " + result);
     }
 
-    /** A bank two blocks west, the turret's only supply. */
-    static void bank(GameTestHelper h, int joules) {
-        h.setBlock(AT.west(2), ModBlocks.BATTERY_BANK.get());
-        storage(h).setItem(0, PowerCellItem.charged(joules));
-        link(h, AT.west(2), AT);
+    /** Two Geothermal Cores, 40 kW: enough to watch on, not to fire. */
+    static void cores(GameTestHelper h, BlockPos at) {
+        power(h, h.absolutePos(at), 100);
+        var second = at.west(4);
+        h.setBlock(second, ModBlocks.GEOTHERMAL_CORE.get());
+        ((com.frozendawn.block.GeothermalCoreBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(second))).setPowerShare(100);
+        link(h, second, at);
+    }
+
+    /** A bank two blocks west, the turret's only supply, its charge spread over as many cells as it takes. */
+    static void bank(GameTestHelper h, int joules) { bank(h, AT, joules); }
+
+    static void bank(GameTestHelper h, BlockPos turret, int joules) {
+        var at = turret.west(2);
+        h.setBlock(at, ModBlocks.BATTERY_BANK.get());
+        var storage = (PowerStorageBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(at));
+        for (int slot = 0; slot == 0 || slot * PowerCellItem.CAPACITY_JOULES < joules; slot++)
+            storage.setItem(slot, PowerCellItem.charged(Math.min(PowerCellItem.CAPACITY_JOULES, joules - slot * PowerCellItem.CAPACITY_JOULES)));
+        link(h, at, turret);
     }
 
     static PowerStorageBlockEntity storage(GameTestHelper h) {

@@ -64,10 +64,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Finds the turret's targets, pays for them, and keeps its settings. */
 public final class SweepTurretBlockEntity extends BlockEntity implements PoweredMachine, MenuProvider {
-    public static final int WATCH_WATTS = 2_000;
+    public static final int WATCH_WATTS = 25_000;
     /** Half a second of laser before the first bolt. */
     private static final int LASER_TICKS = 10;
-    /** Longer without its 2 kW than any wait for a first allocation, so the screen boots again once power is back. */
+    /** Longer without its 25 kW than any wait for a first allocation, so the screen boots again once power is back. */
     private static final int DARK_TICKS = 30;
     /** Armed turrets of one owner on one network that make a perimeter. */
     private static final int PERIMETER = 4;
@@ -313,7 +313,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
             }
             dark = 0;
         } else if (rate == WATCH_WATTS) dark++;
-        // A turret refused its firing power keeps its aim and keeps asking; one refused even its 2 kW sees nothing.
+        // A turret refused its firing power keeps its aim and keeps asking; one refused even its 25 kW sees nothing.
         if (wantsPower() && linked && (paid || asking != WATCH_WATTS)) {
             var found = new ArrayList<>(fixedAim ? onTheLine(l) : seen(trackers, l.getGameTime()));
             var muzzle = muzzle();

@@ -7,7 +7,7 @@ package com.frozendawn.defense;
 public record TurretModules(int beam, int sensors, int mount) {
     public static final TurretModules NONE = new TurretModules(0, 0, 0);
     public static final int MAX_TIER = 2;
-    private static final int BASE_WATTS = 40_000;
+    private static final int BASE_WATTS = 80_000;
     private static final int WATTS_PER_TIER = 10_000;
 
     public boolean valid() {

@@ -14,7 +14,7 @@ Built, creative tab and `/give` only, with no recipe, loot or world generation:
 ### Numbers the owner played
 - One bolt every 3 ticks at 1.2 damage, so 8 damage a second. A bolt flies 2 blocks a tick. At most two turrets hurt one body at a time.
 - Range 16 blocks, 45 degrees to either side. The laser rests 10 ticks before the first bolt.
-- 2 kW armed, 40 kW firing.
+- 2 kW armed, 40 kW firing. (Raised to 25 and 80 kW on `feat/turret-modules`.)
 - Fire before overheating: 8 s at 10 C, 20 s at -200 C and 8 s in vacuum. One radiator doubles it, two triple it. The lockout is 6 s in air and 12 s in vacuum.
 - With the cutoff off, 400 ticks of fire past the limit wreck the barrel for good. One coil scrap restores 25%.
 
