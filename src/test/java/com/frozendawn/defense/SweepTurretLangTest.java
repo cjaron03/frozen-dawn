@@ -20,13 +20,16 @@ class SweepTurretLangTest {
         for (var mode : TurretTargeting.values()) named(lang, SCREEN + "mode." + mode.name().toLowerCase(Locale.ROOT));
     }
 
-    /** The modules line builds its keys from the kind and the tier. */
-    @Test void everyModuleTierHasAShortName() throws IOException {
+    /** The modules line and page build their keys from the kind and the tier. */
+    @Test void everyModuleTierIsNamedAndExplained() throws IOException {
         var lang = lang();
         named(lang, SCREEN + "modules");
         named(lang, SCREEN + "modules.none");
-        for (var kind : TurretModuleItem.Kind.values()) for (int tier = 1; tier <= TurretModules.MAX_TIER; tier++) {
-            named(lang, SCREEN + "module." + kind.name().toLowerCase(Locale.ROOT) + "." + tier);
+        named(lang, SCREEN + "modules.all");
+        for (var kind : TurretModuleItem.Kind.values()) for (int tier = 0; tier <= TurretModules.MAX_TIER; tier++) {
+            String key = SCREEN + "module." + kind.name().toLowerCase(Locale.ROOT) + "." + tier;
+            named(lang, key);
+            if (tier > 0) named(lang, key + ".does");
         }
     }
 

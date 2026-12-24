@@ -45,7 +45,7 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 | Fence post | 0.5 kW, and 1 kW more for a second per shock (as now) |
 | Fence gate | 0.5 kW |
 | Turret, armed | 25 kW, steady |
-| Turret, firing | 80 kW, and 10 kW more per module tier, up to 110 kW |
+| Turret, firing | 80 kW, and 10 kW more per module tier, up to 140 kW |
 
 ## Found while planning
 
@@ -183,7 +183,7 @@ Agent rulings that fill the gaps, for the owner to overrule:
 | Sensors | 20-block range | Holds its lock for 10 seconds on a target that stops moving |
 | Mount | 180-degree arc | 360-degree arc |
 
-23. **Two kinds at most, and only one at tier II.** The slots refuse anything more. Each tier adds 10 kW while firing.
+23. **All three kinds fit, each up to tier II** (owner, 2026-12-23, lifting the first limit of two kinds with one at tier II). The slots refuse only a third module of a kind. Each tier adds 10 kW while firing. Modules are fitted on a page of their own in the turret's screen, drawn in `mockup-modules-page.png`.
 24. **Each tier changes the model,** so you can read a turret from the ground: the barrel for Beam, the eye for Sensors, the ring for Mount.
 
 ### Not in this plan
@@ -561,9 +561,9 @@ Agent rulings that fill the gaps, for the owner to overrule:
 - Produces: `record TurretModules(int beam, int sensors, int mount)` with `NONE`, `valid()`, `damage(): float`, `searCuts(): int`, `searCap(): int`, `meltsPackedIce()`, `range(): double`, `holdTicks(): int`, `halfArc(): double`, `fireWatts(): int`.
 
 - [ ] **Step 1: Write the failing tests.**
-  - `whatFits`: of the 27 combinations of tiers 0 to 2, valid are none, any one kind at I or II, and any two kinds with at most one at II. Three kinds never fit.
+  - `whatFits`: all 27 combinations of tiers 0 to 2 are valid. A tier III or a negative one is not.
   - `eachTierDoesWhatItSays`: bolt damage 1.2, 1.5 and 1.8; sear cuts 1, 1 and 3, with Seared III only at tier II; range 16, 20 and 20; hold 0, 0 and 200; half arc 45, 90 and 180.
-  - `powerRisesTenPerTier`: 40,000 W with none, 70,000 W with II and I.
+  - `powerRisesTenPerTier`: 80,000 W with none, 110,000 W with II and I, 140,000 W with everything.
 - [ ] **Step 2: Run** `./gradlew test --tests '*TurretModulesTest*'` and expect it to fail.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** it and expect it to pass.

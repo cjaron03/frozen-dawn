@@ -30,15 +30,15 @@ public final class SweepTurretMenu extends AbstractContainerMenu {
     private static final int STATUS = 0, ARMED = 1, AIM = 2, FACING = 3, HEAT = 4, LOCKOUT = 5, FIRE_SECONDS = 6, CUT = 7, BARREL = 8,
             AIR = 9, VACUUM = 10, BOOT = 11, WHY = 12, FIXED = 13, DRAWN = 14, NEEDED = 16, KILLS = 18, SIZE = 20;
 
-    /** Where the module slots and the inventory's drawer sit on the screen. */
-    public static final int MODULES_X = 236, MODULES_Y = 197, MODULES_STEP = 19, DRAWER_X = 9, DRAWER_Y = 135;
+    /** Where the slots sit on the screen's modules page. */
+    public static final int MODULES_X = 13, MODULES_Y = 56, MODULES_STEP = 21, INVENTORY_X = 69, INVENTORY_Y = 136;
 
     private final BlockPos pos;
     private final Player player;
     private final ContainerData data = new SimpleContainerData(SIZE);
     private final TurretModuleSlots modules;
-    /** Only the screen looks at these: slots it does not show are not there to click. */
-    private boolean inventoryShown, modulesShown;
+    /** Only the screen looks at this: slots it does not show are not there to click. */
+    private boolean slotsShown;
 
     public SweepTurretMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
         this(id, inventory, buffer.readBlockPos(), buffer.readVarIntArray(SIZE), new TurretModuleSlots());
@@ -56,31 +56,24 @@ public final class SweepTurretMenu extends AbstractContainerMenu {
         addDataSlots(data);
         this.modules = modules;
         for (int i = 0; i < TurretModuleSlots.SIZE; i++) addSlot(new ModuleSlot(i));
-        for (int i = 9; i < 36; i++) addSlot(new DrawerSlot(inventory, i, DRAWER_Y + (i / 9 - 1) * 18));
-        for (int i = 0; i < 9; i++) addSlot(new DrawerSlot(inventory, i, DRAWER_Y + 58));
+        for (int i = 9; i < 36; i++) addSlot(new PlayerSlot(inventory, i, INVENTORY_Y + (i / 9 - 1) * 18));
+        for (int i = 0; i < 9; i++) addSlot(new PlayerSlot(inventory, i, INVENTORY_Y + 58));
     }
 
     private final class ModuleSlot extends Slot {
-        private ModuleSlot(int index) { super(modules, index, MODULES_X + index * MODULES_STEP, MODULES_Y); }
+        private ModuleSlot(int index) { super(modules, index, MODULES_X, MODULES_Y + index * MODULES_STEP); }
         @Override public boolean mayPlace(ItemStack stack) { return modules.canPlaceItem(getContainerSlot(), stack); }
-        @Override public int getMaxStackSize(ItemStack stack) { return modules.room(getContainerSlot()); }
-        @Override public boolean isActive() { return modulesShown; }
+        @Override public boolean isActive() { return slotsShown; }
     }
 
-    private final class DrawerSlot extends Slot {
-        private DrawerSlot(Inventory inventory, int index, int y) { super(inventory, index, DRAWER_X + index % 9 * 18, y); }
-        @Override public boolean isActive() { return inventoryShown; }
+    private final class PlayerSlot extends Slot {
+        private PlayerSlot(Inventory inventory, int index, int y) { super(inventory, index, INVENTORY_X + index % 9 * 18, y); }
+        @Override public boolean isActive() { return slotsShown; }
     }
 
-    /** What the screen shows now. */
-    public void show(boolean modules, boolean inventory) {
-        modulesShown = modules;
-        inventoryShown = inventory;
-    }
+    public void showSlots(boolean shown) { slotsShown = shown; }
 
     public TurretModules modules() { return modules.modules(); }
-    /** How many more modules a slot takes, going by what the others hold. */
-    public int room(int slot) { return modules.room(slot); }
 
     /** What the client needs to draw the first frame right. */
     static void open(FriendlyByteBuf buffer, SweepTurretBlockEntity turret) {

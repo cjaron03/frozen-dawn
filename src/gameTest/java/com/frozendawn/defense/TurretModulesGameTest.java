@@ -57,16 +57,13 @@ public final class TurretModulesGameTest {
                 put(menu, player, BEAM, 3, shift);
                 fitted(h, player, 2, 0, 0, 1, "Two beams fit and the third stays" + how);
                 put(menu, player, MOUNT, 2, shift);
-                fitted(h, player, 2, 0, 1, 1, "One mount fits beside them, not a second tier II" + how);
-                put(menu, player, SENSORS, 1, shift);
-                fitted(h, player, 2, 0, 1, 1, "A third kind stays out" + how);
-                fit(turret(h), 1, 0, 2);
-                put(menu, player, BEAM, 1, shift);
-                fitted(h, player, 1, 0, 2, 1, "A second tier II stays out" + how);
+                fitted(h, player, 2, 0, 2, 0, "Two mounts fit beside them" + how);
+                put(menu, player, SENSORS, 3, shift);
+                fitted(h, player, 2, 2, 2, 1, "All three kinds fit at tier II" + how);
                 player.getInventory().clearContent();
                 menu.clicked(MOUNT, 0, shift ? ClickType.QUICK_MOVE : ClickType.PICKUP, player);
                 if (!shift) menu.clicked(HAND, 0, ClickType.PICKUP, player);
-                fitted(h, player, 1, 0, 0, 2, "Both mounts come back out" + how);
+                fitted(h, player, 2, 2, 0, 2, "Both mounts come back out" + how);
                 player.closeContainer();
             }
             h.assertTrue(!turret(h).moduleSlots().canPlaceItem(BEAM, new ItemStack(item(MOUNT))), "Each slot takes its own kind");

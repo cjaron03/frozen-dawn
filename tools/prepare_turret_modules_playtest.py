@@ -5,13 +5,13 @@ Creative, at midnight. A model row, a base, and ten lanes, each lane with its ow
 - **The row.** Eight turrets side by side, one per module tier with a plain and a fully fitted one, each with its name,
   seen from 10 blocks. The chest beside the gold block holds modules, a badge, a Binder, coil scrap and spare turrets.
 - **The base.** The fenced yard and house of the Defense Touches lab, run by its CFU-7, with four more radiators so the
-  reactor can give its full power. A fully fitted turret stands on a mast behind the fence, cooled, with a Wall Tracker on
-  the house. Husks and one or three Architects are on buttons. This is the station that shows what a turret costs.
+  reactor can give its full power, though a full fit draws more. A fully fitted turret stands on a mast behind the fence,
+  cooled, with a Wall Tracker on the house. Husks and one or three Architects are on buttons. This is the station that shows what a turret costs.
 - **The lanes** run on two Geothermal Cores and a bank that is refilled every ten seconds, so their power never decides a test.
 - **Plain,** to compare the rest with. Its power can be starved, cut and restored.
 - **Beam I, Beam II** (its husk is behind packed ice), **Sensors I** (the husk is 18 blocks off), **Sensors II** (cooled, so
   it can fire for the whole of its hold), **Mount I** (the husk paces across the wider arc), **Mount II** (it walks round the
-  turret), and **fully fitted**: Beam II and Mount I, 110 kW.
+  turret), and **fully fitted**: all three kinds at tier II, 140 kW.
 - **Cooled:** two radiators, to leave and reopen the world while it fires.
 - **Refused ice:** an Adventure player's Lash may not cut the ice, and the turret still may.
 Data merges start, stop and fit the turrets; their targets and hits are the mod's own.
@@ -40,7 +40,7 @@ GUARD = f'execute unless score #built {OBJ} matches 1 run return 0'
 KINDS = ('beam', 'sensor', 'mount')
 # How many of each module a lane's turret holds, in slot order.
 LANES = {'plain': (0, 0, 0), 'beam1': (1, 0, 0), 'beam2': (2, 0, 0), 'sensors1': (0, 1, 0), 'sensors2': (0, 2, 0),
-         'mount1': (0, 0, 1), 'mount2': (0, 0, 2), 'full': (2, 0, 1), 'cooled': (0, 0, 0), 'refused': (0, 0, 0)}
+         'mount1': (0, 0, 1), 'mount2': (0, 0, 2), 'full': (2, 2, 2), 'cooled': (0, 0, 0), 'refused': (0, 0, 0)}
 NAMES = {'plain': 'No modules', 'beam1': 'Beam I', 'beam2': 'Beam II', 'sensors1': 'Sensors I', 'sensors2': 'Sensors II',
          'mount1': 'Mount I', 'mount2': 'Mount II', 'full': 'Fully fitted', 'cooled': 'Radiators', 'refused': 'Refused ice'}
 ROW = [lane for lane in LANES if lane not in ('cooled', 'refused')]
@@ -264,7 +264,7 @@ def scripts():
                            tell('Survival. The turrets spare whoever carries the badge; their bolts do not. The Architects are after you.')),
         'creative': button('gamemode creative @s', 'effect clear @s minecraft:resistance', tell('Creative: the turrets leave you alone.')),
         'base': button('tp @s 0.5 65 2.5 0 0',
-                       tell('The base: a fully fitted turret on the mast, 25 kW armed and 110 kW firing, on a CFU-7 that gives about 120 kW at most. The Power Monitor is in the house. The gate opens to the badge.'),
+                       tell('The base: a fully fitted turret on the mast, 25 kW armed and 140 kW firing, on a CFU-7 that gives about 120 kW at most, so a long fight drains the bank. The Power Monitor is in the house. The gate opens to the badge.'),
                        *BASE_BUTTONS),
         'base_wave': button(f'kill @e[tag={BASE_MOB}]', BAIT, *WAVE, tell('Eight husks north of the yard, on their way in.')),
         'base_one': button(*base_architects(0), tell('One Architect north of the yard. It wants a player in Survival.')),
@@ -284,7 +284,7 @@ def scripts():
         'sensors2': ['Sensors II: a target that stops stays a target for 10 seconds. Send the husk, let the turret fire, then freeze it. The plain turret drops a frozen husk at once.'],
         'mount1': ['Mount I: covers 90 degrees to either side.'],
         'mount2': ['Mount II: covers the whole circle. The husk walks round it.'],
-        'full': ['Beam II and Mount I, 110 kW while firing, with two radiators and two banks. Does it still lose to a determined attack?'],
+        'full': ['Beam II, Sensors II and Mount II, 140 kW while firing, with two radiators and two banks. Does it still lose to a determined attack?'],
         'cooled': ['Two radiators. Send the husk, and once the radiators glow, Save and Quit while the turret is firing. Reopen the world: the husk is gone and the radiators must be cold.'],
         'refused': ['The ice is closed to a player in Adventure mode and open to the turret. The start button makes you one, with a Lash and a badge.',
                     'Hold the Lash on the ice straight in front of the turret, standing to one side. After 8 seconds the turret arms: it must still melt the ice in its line, though yours stays.'],

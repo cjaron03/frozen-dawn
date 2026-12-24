@@ -1,8 +1,7 @@
 package com.frozendawn.defense;
 
 /**
- * What a Sweep Turret is fitted with: a tier from 0 (none) to 2 for each kind of module. Two kinds fit at
- * most, and only one of them at tier II.
+ * What a Sweep Turret is fitted with: a tier from 0 (none) to 2 for each kind of module.
  */
 public record TurretModules(int beam, int sensors, int mount) {
     public static final TurretModules NONE = new TurretModules(0, 0, 0);
@@ -11,14 +10,10 @@ public record TurretModules(int beam, int sensors, int mount) {
     private static final int WATTS_PER_TIER = 10_000;
 
     public boolean valid() {
-        return inRange(beam) && inRange(sensors) && inRange(mount)
-                && count(1) <= 2 && count(MAX_TIER) <= 1;
+        return inRange(beam) && inRange(sensors) && inRange(mount);
     }
 
     private static boolean inRange(int tier) { return tier >= 0 && tier <= MAX_TIER; }
-
-    /** How many kinds are fitted at this tier or higher. */
-    private int count(int tier) { return (beam >= tier ? 1 : 0) + (sensors >= tier ? 1 : 0) + (mount >= tier ? 1 : 0); }
 
     /** Per bolt. */
     public float damage() { return TurretBolts.DAMAGE + .3F * beam; }
