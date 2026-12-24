@@ -16,7 +16,7 @@ Each slice is its own branch and PR off `feat/maeve-director`.
 | 4 | Arc Fence | Merged as PR 195 (be8261a4). See [arc-fence-checkpoint.md](arc-fence-checkpoint.md) |
 | 5a | Tracker and Arc Fence upgrades: trails, focus, base feed, gate, fault lights, alarm | Merged as PR 197 (b6128f60). See [base-defense-plan.md](base-defense-plan.md), Part A, and both checkpoints above |
 | 5b | Sweep Turret and its screen (needs 1, 3 and 5a) | Merged as PR 199 (8a65b8b1). See [base-defense-plan.md](base-defense-plan.md), Part B, and [sweep-turret-checkpoint.md](sweep-turret-checkpoint.md) |
-| 5c | Turret modules (needs 5b) | Planned. See [base-defense-plan.md](base-defense-plan.md), Part C |
+| 5c | Turret modules (needs 5b) | Built on `feat/turret-modules`. See [base-defense-plan.md](base-defense-plan.md), Part C, and [sweep-turret-checkpoint.md](sweep-turret-checkpoint.md) |
 | 6 | Maeve interplay for all four | Not started |
 
 The Notion Lash page also lists a Sentinel Floodlight in the defense set. Slice 3 builds it as the ORSA Floodlight's
