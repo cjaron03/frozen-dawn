@@ -5,6 +5,7 @@ import com.frozendawn.data.ApocalypseState;
 import com.frozendawn.defense.BarrelWear;
 import com.frozendawn.defense.SweepAim;
 import com.frozendawn.defense.TurretBolts;
+import com.frozendawn.defense.TurretCoolant;
 import com.frozendawn.defense.TurretHeat;
 import com.frozendawn.defense.TurretSight;
 import com.frozendawn.defense.TurretTargeting;
@@ -47,11 +48,11 @@ import net.minecraft.world.phys.Vec3;
 /** Finds the turret's targets, pays for them, and keeps its settings. */
 public final class SweepTurretBlockEntity extends BlockEntity implements PoweredMachine {
     public static final int WATCH_WATTS = 2_000, FIRE_WATTS = 40_000;
-    /** Degrees a turn moves the arc, and how many turns a wall leaves room for each way. */
     /** Half a second of laser before the first bolt. */
     private static final int LASER_TICKS = 10;
     /** Armed turrets of one owner on one network that make a perimeter. */
     private static final int PERIMETER = 4;
+    /** Degrees a turn moves the arc, and how many turns a wall leaves room for each way. */
     private static final int STEP = 15, WALL_STEPS = 45 / STEP, FULL_CIRCLE = 360 / STEP;
 
     private boolean armed, cutoff = true;
@@ -59,6 +60,8 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     private int turns, wear, kills;
     private TurretHeat heat = TurretHeat.COOL;
     private Optional<GameProfile> placer = Optional.empty();
+    /** Working radiators, looked up once a second, and those now glowing for this turret. */
+    private List<BlockPos> radiators = List.of(), hot = List.of();
 
     /** What it asks of the next one-second allocation, and what this second was allocated at. */
     private int asking = WATCH_WATTS, rate = WATCH_WATTS;
@@ -227,17 +230,27 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
             reload = Math.max(0, reload - 1);
             if (!heat.equals(TurretHeat.COOL)) heat = heat.rest(vacuum, cutoff);
         }
+        glow(l, firing ? radiators : List.of());
         track(l);
         if (armed && l.getGameTime() % 20 == 1) perimeter(l, network);
         if (heat != before) l.blockEntityChanged(worldPosition);
         show(l);
     }
 
+    /** Radiators glow while the turret they cool fires. */
+    private void glow(ServerLevel l, List<BlockPos> now) {
+        for (var pos : hot) if (!now.contains(pos) && l.isLoaded(pos)) ReactorRadiatorBlock.publish(l, pos, false);
+        for (var pos : now) if (l.isLoaded(pos)) ReactorRadiatorBlock.publish(l, pos, true);
+        if (!hot.equals(now)) setChanged();
+        hot = now;
+    }
+
     private void readAir(ServerLevel l) {
         var front = worldPosition.relative(getBlockState().getValue(SweepTurretBlock.FACING));
         var state = ApocalypseState.get(l.getServer());
         vacuum = !CombustionAtmosphere.canBurnAt(l, front);
-        fireTicks = TurretHeat.fireTicks(TemperatureManager.getTemperatureAt(l, front, state.getCurrentDay(), state.getTotalDays()), vacuum, 0);
+        radiators = TurretCoolant.radiators(l, worldPosition);
+        fireTicks = TurretHeat.fireTicks(TemperatureManager.getTemperatureAt(l, front, state.getCurrentDay(), state.getTotalDays()), vacuum, radiators.size());
     }
 
     /** One tick of fire: a bolt every third, the heat, and the barrel once it is past its limit. */
@@ -315,7 +328,10 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     }
 
     @Override public void setRemoved() {
-        if (level instanceof ServerLevel l) PowerNetworks.machineRemoved(l, worldPosition);
+        if (level instanceof ServerLevel l) {
+            glow(l, List.of());
+            PowerNetworks.machineRemoved(l, worldPosition);
+        }
         super.setRemoved();
     }
 

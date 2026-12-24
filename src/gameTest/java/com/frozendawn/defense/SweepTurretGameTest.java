@@ -125,7 +125,10 @@ public final class SweepTurretGameTest {
             tracked(h);
             architect[0] = walker(h, ModEntities.ARCHITECT.get(), 8, 4, Z + 7);
             zombie[0] = walker(h, EntityType.ZOMBIE, 13, 4, Z + 11);
-        }).thenExecuteAfter(POWERED_PING + 2, () -> {
+        }).thenIdle(POWERED_PING
+        // Early in the tracker's cycle, so the next ping does not drop the Architect for standing still.
+        ).thenWaitUntil(() -> h.assertTrue(h.getLevel().getGameTime() % TrackerScan.PING_TICKS == 5, "Just pinged")
+        ).thenExecute(() -> {
             h.assertTrue(architect[0].isStunnable() && turret(h).targets().contains(architect[0]), "A hostile one is a target");
             architect[0].setNoAi(true);
         }).thenExecuteAfter(2, () -> {

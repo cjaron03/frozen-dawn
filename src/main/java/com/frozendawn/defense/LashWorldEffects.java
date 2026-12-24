@@ -14,6 +14,7 @@ import net.minecraft.tags.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
@@ -38,7 +39,6 @@ public final class LashWorldEffects {
     static void land(ServerLevel level, ServerPlayer player, Map<BlockPos, Direction> hits, long now) {
         if (hits.isEmpty()) return;
         var heat = HEAT.computeIfAbsent(level, k -> new HashMap<>());
-        var refused = REFUSED.computeIfAbsent(level, k -> new HashMap<>());
         List<ArchitectEntity> masters = null;
         for (var hit : hits.entrySet()) {
             var pos = hit.getKey(); var face = hit.getValue(); var state = level.getBlockState(pos);
@@ -46,12 +46,10 @@ public final class LashWorldEffects {
             var flame = pos.relative(face);
             boolean fuel = dwell == UNAFFECTED && CombustionAtmosphere.canBurnAt(level, flame) && catches(level, pos, state, face, flame, player.getDirection());
             if (dwell == UNAFFECTED && !fuel) continue;
-            var until = refused.get(pos);
-            if (until != null && now < until && until - now <= REFUSAL_TICKS) continue;
+            if (refused(level, pos, now)) continue;
             if (state.is(Blocks.ICE) || state.is(Blocks.PACKED_ICE)) {
-                if (masters == null) masters = level.getEntitiesOfClass(ArchitectEntity.class, player.getBoundingBox().inflate(SeverLash.REACH + 32),
-                        ArchitectEntity::isHearthMasterArchitect);
-                if (masters.stream().anyMatch(m -> m.holdsLastWall(pos))) continue;
+                if (masters == null) masters = masters(level, player.getBoundingBox().inflate(SeverLash.REACH));
+                if (lastWall(masters, pos)) continue;
             }
             if (dwell > INSTANT) {
                 var was = heat.get(pos);
@@ -59,10 +57,8 @@ public final class LashWorldEffects {
                 if (!BlockHeat.gives(held, dwell)) { heat.put(pos.immutable(), new Heat(held, now)); continue; }
                 heat.remove(pos);
             }
-            if (fuel) { if (!ignite(level, player, pos, state, flame, face)) refused.put(pos.immutable(), now + REFUSAL_TICKS); continue; }
-            if (!level.mayInteract(player, pos) || CommonHooks.fireBlockBreak(level, player.gameMode.getGameModeForPlayer(), player, pos, state).isCanceled()) {
-                refused.put(pos.immutable(), now + REFUSAL_TICKS); continue;
-            }
+            if (fuel) { if (!ignite(level, player, pos, state, flame, face)) refuse(level, pos, now); continue; }
+            if (!mayBreak(level, player, pos, state, now)) continue;
             boolean air = CombustionAtmosphere.canBurnAt(level, flame);
             if (state.is(SCORCHES)) {
                 level.setBlock(pos, ModBlocks.SCORCHED_GROUND.get().defaultBlockState(), Block.UPDATE_ALL);
@@ -73,7 +69,43 @@ public final class LashWorldEffects {
             }
         }
         if (heat.size() > MAX_TRACKED) heat.values().removeIf(h -> BlockHeat.cold(h.heat(), h.last(), now));
+    }
+
+    /** What one of a sweep turret's bolts does to a block it crosses: snow and plain ice flash to steam, and nothing
+     * else changes. {@code actor} stands for whoever placed the turret.
+     * @return true when the block is gone. */
+    static boolean melt(ServerLevel level, ServerPlayer actor, BlockPos pos, long now) {
+        var state = level.getBlockState(pos);
+        if (dwell(state) != INSTANT || refused(level, pos, now)) return false;
+        if (state.is(Blocks.ICE) && lastWall(masters(level, new AABB(pos)), pos)) return false;
+        if (!mayBreak(level, actor, pos, state, now)) return false;
+        level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+        if (CombustionAtmosphere.canBurnAt(level, pos)) puff(level, pos, ParticleTypes.CLOUD);
+        return true;
+    }
+
+    private static List<ArchitectEntity> masters(ServerLevel level, AABB around) {
+        return level.getEntitiesOfClass(ArchitectEntity.class, around.inflate(32), ArchitectEntity::isHearthMasterArchitect);
+    }
+
+    private static boolean lastWall(List<ArchitectEntity> masters, BlockPos pos) { return masters.stream().anyMatch(m -> m.holdsLastWall(pos)); }
+
+    private static boolean refused(ServerLevel level, BlockPos pos, long now) {
+        var until = REFUSED.getOrDefault(level, Map.of()).get(pos);
+        return until != null && now < until && until - now <= REFUSAL_TICKS;
+    }
+
+    private static void refuse(ServerLevel level, BlockPos pos, long now) {
+        var refused = REFUSED.computeIfAbsent(level, k -> new HashMap<>());
+        refused.put(pos.immutable(), now + REFUSAL_TICKS);
         if (refused.size() > MAX_TRACKED) refused.values().removeIf(until -> now >= until || until - now > REFUSAL_TICKS);
+    }
+
+    /** Asks as a player's block break would, and remembers a no. */
+    private static boolean mayBreak(ServerLevel level, ServerPlayer actor, BlockPos pos, BlockState state, long now) {
+        if (level.mayInteract(actor, pos) && !CommonHooks.fireBlockBreak(level, actor.gameMode.getGameModeForPlayer(), actor, pos, state).isCanceled()) return true;
+        refuse(level, pos, now);
+        return false;
     }
 
     /** Ticks of held beam before the block gives way, {@code INSTANT}, or {@code UNAFFECTED}. */

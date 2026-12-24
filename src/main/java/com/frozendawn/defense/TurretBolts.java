@@ -12,8 +12,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 
 /** One sweep turret's bolts in flight. They are not entities, and a save forgets them. */
 public final class TurretBolts {
@@ -44,11 +46,24 @@ public final class TurretBolts {
         flying.removeIf(bolt -> {
             var to = bolt.at.add(bolt.direction.scale(Math.min(SweepAim.BOLT_SPEED, bolt.left)));
             var end = TurretSight.end(level, turret.getBlockPos(), bolt.at, to);
+            melt(level, turret, bolt.at, end);
             strike(level, turret, bolt, end);
             bolt.at = to;
             bolt.left -= SweepAim.BOLT_SPEED;
             return end != to || bolt.left <= 0;
         });
+    }
+
+    /** Snow and ice in the way go, in the name of whoever placed the turret. Where that is refused they stay, and the bolt still passes. */
+    private static void melt(ServerLevel level, SweepTurretBlockEntity turret, Vec3 from, Vec3 to) {
+        BlockGetter.traverseBlocks(from, to, level, (world, pos) -> {
+            if (!world.isLoaded(pos)) return null;
+            var state = world.getBlockState(pos);
+            if (TurretSight.passes(state) && state.getShape(world, pos).clip(from, to, pos) != null)
+                LashWorldEffects.melt(world, turret.placer().map(placer -> FakePlayerFactory.get(world, placer)).orElseGet(() -> FakePlayerFactory.getMinecraft(world)),
+                        pos.immutable(), world.getGameTime());
+            return null;
+        }, world -> null);
     }
 
     /** Everyone on this stretch, once each: a bolt goes on through. */

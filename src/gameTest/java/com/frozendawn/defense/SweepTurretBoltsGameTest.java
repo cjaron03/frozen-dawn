@@ -51,6 +51,8 @@ public final class SweepTurretBoltsGameTest {
     /** Twelve seconds of fire. */
     private static final int JOULES = 500_000;
     private static final float BOLT = TurretBolts.DAMAGE;
+    /** Still a mover to a tracker, but too slow to dodge a bolt in flight by turning round. */
+    private static final double SLOW = 0.06;
 
     // ---------------------------------------------------------------- damage
 
@@ -133,9 +135,9 @@ public final class SweepTurretBoltsGameTest {
             armed(h);
             bank(h, JOULES);
             linkTracker(h);
-            body[0] = tough(walker(h, EntityType.ZOMBIE, 9.5, 4, Z + 4));
-            body[1] = tough(walker(h, EntityType.ZOMBIE, 5, 4, Z + 7));
-            body[2] = tough(walker(h, EntityType.ZOMBIE, 14, 4, Z + 7));
+            body[0] = tough(walker(h, EntityType.ZOMBIE, 9.5, 4, Z + 4, SLOW));
+            body[1] = tough(walker(h, EntityType.ZOMBIE, 5, 4, Z + 7, SLOW));
+            body[2] = tough(walker(h, EntityType.ZOMBIE, 14, 4, Z + 7, SLOW));
         }).thenWaitUntil(() -> h.assertTrue(turret(h).targets().size() == 3 && turret(h).isFiring(), "Three in its sights")
         ).thenExecuteAfter(8, () -> {
             for (int i = 0; i < 3; i++) before[i] = count(hits, body[i]);
