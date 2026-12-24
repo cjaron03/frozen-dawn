@@ -72,7 +72,10 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
         addRenderableWidget(new Switch(leftPos + x, topPos + y, w, h, id, label, on, rgb, dead));
     }
 
-    private void send(int id) { minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id); }
+    private void send(int id) {
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, id);
+        if (id == SweepTurretMenu.SHOW_RANGE || id == SweepTurretMenu.TURN_LEFT || id == SweepTurretMenu.TURN_RIGHT) TurretRangeOverlay.show(menu.pos());
+    }
 
     // ---------------------------------------------------------------- the boot
 

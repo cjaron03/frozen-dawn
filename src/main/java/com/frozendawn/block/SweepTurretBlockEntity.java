@@ -16,6 +16,8 @@ import com.frozendawn.entity.ArchitectEntity;
 import com.frozendawn.init.ModBlockEntities;
 import com.frozendawn.init.ModDataComponents;
 import com.frozendawn.item.OrsaIdBadgeItem;
+import com.frozendawn.network.SweepAimPayload;
+import com.frozendawn.network.SweepBoltPayload;
 import com.frozendawn.network.SweepTurretViewPayload;
 import com.frozendawn.power.PowerNetworks;
 import com.frozendawn.power.PoweredMachine;
@@ -37,6 +39,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
@@ -47,11 +50,14 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Finds the turret's targets, pays for them, and keeps its settings. */
 public final class SweepTurretBlockEntity extends BlockEntity implements PoweredMachine, MenuProvider {
@@ -83,6 +89,9 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     /** Ticks the laser has rested on something, ticks until the next bolt, and bolts fired. */
     private int lased, reload, shots;
     private final TurretBolts bolts = new TurretBolts();
+    private Optional<SweepAimPayload> aim = Optional.empty();
+    /** What the clients were last told to draw. */
+    private Look shown;
     /** The air it cools in, read once a second: how long it could fire from cold, and whether there is any. */
     private int fireTicks;
     private float air;
@@ -196,6 +205,8 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     /** No paid tracker on its network: it watches one line, straight ahead. */
     public boolean fixedAim() { return fixedAim; }
     public boolean isFiring() { return firing; }
+    /** Where the gun points, as last sent to the clients around it. */
+    public Optional<SweepAimPayload> aim() { return aim; }
 
     /** The wall trackers among these blocks that are near enough to follow. Unloaded ones are left alone. */
     public static List<WallTrackerBlockEntity> trackers(ServerLevel level, BlockPos turret, Collection<BlockPos> nodes) {
@@ -292,6 +303,8 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
             if (!heat.equals(TurretHeat.COOL)) heat = heat.rest(vacuum, cutoff);
         }
         glow(l, firing ? radiators : List.of());
+        aim = aiming();
+        aim.ifPresent(payload -> PacketDistributor.sendToPlayersTrackingChunk(l, new ChunkPos(worldPosition), payload));
         track(l);
         if (armed && l.getGameTime() % 20 == 1) perimeter(l, network);
         if (heat != before) l.blockEntityChanged(worldPosition);
@@ -340,15 +353,41 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
 
     private void shoot(ServerLevel l) {
         var muzzle = muzzle();
-        var direction = Vec3.directionFromRotation(0, facingYaw());
-        if (!fixedAim) {
-            int id = mode.shot(candidates(), shots).orElseThrow().id();
-            var body = targets.stream().filter(target -> target.getId() == id).findFirst().orElseThrow();
-            var aim = aimAt(body).orElse(body.getBoundingBox().getCenter());
-            direction = SweepAim.lead(muzzle, aim, body.position().subtract(stood.getOrDefault(id, body.position()))).subtract(muzzle);
-        }
+        var direction = pointing(next(), true);
         shots++;
         bolts.shoot(muzzle, direction, SweepAim.RANGE, TurretBolts.DAMAGE);
+        PacketDistributor.sendToPlayersTrackingChunk(l, new ChunkPos(worldPosition),
+                new SweepBoltPayload(worldPosition, muzzle, direction, (float) SweepAim.RANGE));
+    }
+
+    /** Whoever the next bolt is for. */
+    private LivingEntity next() { return body(mode.shot(candidates(), shots).orElseThrow()); }
+
+    private LivingEntity body(TurretTargeting.Candidate candidate) {
+        return targets.stream().filter(target -> target.getId() == candidate.id()).findFirst().orElseThrow();
+    }
+
+    /** Which way the gun points to hit this body, ahead of a moving one when it leads. */
+    private Vec3 pointing(LivingEntity body, boolean lead) {
+        if (fixedAim) return Vec3.directionFromRotation(0, facingYaw());
+        var muzzle = muzzle();
+        var at = aimAt(body).orElse(body.getBoundingBox().getCenter());
+        if (lead) at = SweepAim.lead(muzzle, at, body.position().subtract(stood.getOrDefault(body.getId(), body.position())));
+        return at.subtract(muzzle).normalize();
+    }
+
+    /** Where the gun points now, for the clients that draw it. Nothing without a target. */
+    private Optional<SweepAimPayload> aiming() {
+        if (targets.isEmpty()) return Optional.empty();
+        var body = firing ? next() : body(mode.pick(candidates()).orElseThrow());
+        var muzzle = muzzle();
+        var direction = pointing(body, firing);
+        double length = body.getBoundingBox().clip(muzzle, muzzle.add(direction.scale(SweepAim.RANGE + 1)))
+                .orElse(body.getBoundingBox().getCenter()).distanceTo(muzzle);
+        int flags = (firing ? SweepAimPayload.FIRING : paid ? SweepAimPayload.LASER : 0)
+                | (heat.pastLimit() ? SweepAimPayload.PAST_LIMIT : 0);
+        return Optional.of(new SweepAimPayload(worldPosition, SweepAim.yaw(Vec3.ZERO, direction), -SweepAim.up(Vec3.ZERO, direction),
+                (float) length, (float) Math.min(1, heat.heat()), flags));
     }
 
     /** Remembers this tick's targets for the next. A player's own speed is not kept on the server, so everyone's is measured. */
@@ -384,7 +423,25 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
                 : firing ? Status.FIRING : paid ? Status.WATCHING : Status.NO_POWER;
         if (getBlockState().getValue(SweepTurretBlock.STATUS) != status)
             l.setBlock(worldPosition, getBlockState().setValue(SweepTurretBlock.STATUS, status), 3);
+        var look = new Look(turns, BarrelWear.stage(wear), fixedAim, vacuum, (int) (Math.min(1, heat.heat()) * 16));
+        if (!look.equals(shown)) l.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        shown = look;
     }
+
+    /** What the renderer needs beside the block state. */
+    private record Look(int turns, int burnt, boolean fixedAim, boolean vacuum, int heat) {}
+
+    @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+        var tag = super.getUpdateTag(registries);
+        tag.putInt("turns", turns);
+        tag.putInt("wear", wear);
+        tag.putDouble("heat", heat.heat());
+        tag.putBoolean("fixed_aim", fixedAim);
+        tag.putBoolean("vacuum", vacuum);
+        return tag;
+    }
+
+    @Override public ClientboundBlockEntityDataPacket getUpdatePacket() { return ClientboundBlockEntityDataPacket.create(this); }
 
     // ---------------------------------------------------------------- saving
 
@@ -427,6 +484,8 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         heat = new TurretHeat(Math.max(0, tag.getDouble("heat")), Math.max(0, tag.getInt("lockout")));
         wear = Math.clamp(tag.getInt("wear"), 0, BarrelWear.WRECKED);
         kills = tag.getInt("kills");
+        fixedAim = !tag.contains("fixed_aim") || tag.getBoolean("fixed_aim");
+        vacuum = tag.getBoolean("vacuum");
         boot = !tag.contains("boot") || tag.getBoolean("boot");
         placer = tag.hasUUID("placer") ? Optional.of(new GameProfile(tag.getUUID("placer"), tag.getString("placer_name"))) : Optional.empty();
     }

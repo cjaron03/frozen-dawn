@@ -2227,6 +2227,72 @@
       "frozendawn:block/arc_fence/zap"
     ]
   },
+  "block.sweep_turret.fire": {
+    "category": "block",
+    "subtitle": "subtitle.frozendawn.block.sweep_turret.fire",
+    "sounds": [
+      {
+        "name": "frozendawn:block/sweep_turret/fire_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "frozendawn:block/sweep_turret/fire_2",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "frozendawn:block/sweep_turret/fire_3",
+        "attenuation_distance": 32
+      }
+    ]
+  },
+  "block.sweep_turret.servo": {
+    "category": "block",
+    "subtitle": "subtitle.frozendawn.block.sweep_turret.servo",
+    "sounds": [
+      {
+        "name": "frozendawn:block/sweep_turret/servo",
+        "attenuation_distance": 12
+      }
+    ]
+  },
+  "block.sweep_turret.warning": {
+    "category": "block",
+    "subtitle": "subtitle.frozendawn.block.sweep_turret.warning",
+    "sounds": [
+      "frozendawn:block/sweep_turret/warning"
+    ]
+  },
+  "block.sweep_turret.lock": {
+    "category": "block",
+    "subtitle": "subtitle.frozendawn.block.sweep_turret.lock",
+    "sounds": [
+      "frozendawn:block/sweep_turret/lock"
+    ]
+  },
+  "block.sweep_turret.hit": {
+    "category": "block",
+    "subtitle": "subtitle.frozendawn.block.sweep_turret.hit",
+    "sounds": [
+      "frozendawn:block/sweep_turret/hit"
+    ]
+  },
+  "block.sweep_turret.fire_stop": {
+    "category": "block",
+    "subtitle": "subtitle.frozendawn.block.sweep_turret.fire_stop",
+    "sounds": [
+      "frozendawn:block/sweep_turret/fire_stop"
+    ]
+  },
+  "block.sweep_turret.overheat": {
+    "category": "block",
+    "subtitle": "subtitle.frozendawn.block.sweep_turret.overheat",
+    "sounds": [
+      {
+        "name": "frozendawn:block/sweep_turret/overheat",
+        "attenuation_distance": 24
+      }
+    ]
+  },
   "item.proximity_tracker.ping": {
     "category": "player",
     "subtitle": "subtitle.frozendawn.item.proximity_tracker.ping",
