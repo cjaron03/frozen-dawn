@@ -26,6 +26,7 @@ import com.frozendawn.world.CombustionAtmosphere;
 import com.frozendawn.world.TemperatureManager;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -292,7 +293,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
             var muzzle = muzzle();
             found.sort(Comparator.comparingDouble((Entity body) -> body.getBoundingBox().getCenter().distanceToSqr(muzzle)));
             targets = List.copyOf(found);
-            lased = targets.isEmpty() ? 0 : Math.min(LASER_TICKS, lased + 1);
+            lased = targets.isEmpty() || !paid ? 0 : Math.min(LASER_TICKS, lased + 1);
             asking = targets.isEmpty() ? WATCH_WATTS : FIRE_WATTS;
             firing = paid && rate == FIRE_WATTS && lased == LASER_TICKS;
         } else rest();
@@ -313,10 +314,15 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
 
     /** Radiators glow while the turret they cool fires. */
     private void glow(ServerLevel l, List<BlockPos> now) {
-        for (var pos : hot) if (!now.contains(pos) && l.isLoaded(pos)) ReactorRadiatorBlock.publish(l, pos, false);
+        var lit = new ArrayList<>(now);
+        for (var pos : hot) if (!now.contains(pos)) {
+            // One in an unloaded chunk waits until it can be put out.
+            if (l.isLoaded(pos)) ReactorRadiatorBlock.publish(l, pos, false);
+            else lit.add(pos);
+        }
         for (var pos : now) if (l.isLoaded(pos)) ReactorRadiatorBlock.publish(l, pos, true);
-        if (!hot.equals(now)) setChanged();
-        hot = now;
+        if (!hot.equals(lit)) setChanged();
+        hot = lit;
     }
 
     private void readAir(ServerLevel l) {
@@ -469,6 +475,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         tag.putInt("wear", wear);
         tag.putInt("kills", kills);
         tag.putBoolean("boot", boot);
+        tag.putLongArray("hot", hot.stream().mapToLong(BlockPos::asLong).toArray());
         placer.ifPresent(profile -> {
             tag.putUUID("placer", profile.getId());
             tag.putString("placer_name", profile.getName());
@@ -487,6 +494,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         fixedAim = !tag.contains("fixed_aim") || tag.getBoolean("fixed_aim");
         vacuum = tag.getBoolean("vacuum");
         boot = !tag.contains("boot") || tag.getBoolean("boot");
+        hot = Arrays.stream(tag.getLongArray("hot")).mapToObj(BlockPos::of).toList();
         placer = tag.hasUUID("placer") ? Optional.of(new GameProfile(tag.getUUID("placer"), tag.getString("placer_name"))) : Optional.empty();
     }
 

@@ -13,6 +13,7 @@ import com.frozendawn.init.ModBlocks;
 import com.frozendawn.init.ModDamageTypes;
 import com.frozendawn.init.ModEffects;
 import com.frozendawn.init.ModItems;
+import com.frozendawn.item.PowerCellItem;
 import com.frozendawn.world.CombustionAtmosphere;
 import com.frozendawn.world.TemperatureManager;
 import java.util.ArrayList;
@@ -284,6 +285,28 @@ public final class SweepTurretBoltsGameTest {
         }).thenExecute(() -> {
             long waited = hits.getFirst().tick - found[0];
             h.assertTrue(waited >= 10 && waited <= 20, "The laser rests on it for half a second: " + waited);
+        }).thenSucceed());
+    }
+
+    /** A bank with too little for 40 kW recovers while the turret holds its aim: the laser shows before the first bolt. */
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "sweep_turret_laser_recovered", timeoutTicks = 400)
+    public static void theLaserComesFirstWhenPowerReturns(GameTestHelper h) {
+        var hits = hits(h);
+        long[] filled = {0};
+        ready(h, s -> s.thenExecute(() -> {
+            armed(h);
+            bank(h, 30_000);
+            tough(still(h, EntityType.ZOMBIE, X, 4, Z + 7));
+        }).thenExecuteAfter(PAID + 40, () -> h.assertTrue(status(h) == SweepTurretBlock.Status.NO_POWER && hits.isEmpty(), "Dark: " + status(h))
+        ).thenWaitUntil(() -> onTick(h, 15)
+        ).thenExecute(() -> {
+            storage(h).setItem(0, PowerCellItem.charged(JOULES));
+            filled[0] = h.getTick();
+        }).thenWaitUntil(() -> h.assertTrue(!hits.isEmpty(), "Hit")
+        ).thenExecute(() -> {
+            // Five ticks to the next allocation, then the half second.
+            long waited = hits.getFirst().tick - filled[0];
+            h.assertTrue(waited >= 15, "The laser rests on it for half a second: " + waited);
         }).thenSucceed());
     }
 

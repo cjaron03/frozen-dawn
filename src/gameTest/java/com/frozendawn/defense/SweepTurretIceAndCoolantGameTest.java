@@ -37,8 +37,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.common.util.FakePlayerFactory;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -129,6 +131,20 @@ public final class SweepTurretIceAndCoolantGameTest {
         }).thenSucceed());
     }
 
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "sweep_turret_refusal", timeoutTicks = 100)
+    public static void aRefusedTurretDoesNotStopAnotherActor(GameTestHelper h) {
+        var stranger = new GameProfile(UUID.randomUUID(), "turret_stranger");
+        listen(h, event -> { if (event.getPlayer().getUUID().equals(stranger.getId())) event.setCanceled(true); });
+        h.setBlock(STRUCK, Blocks.ICE);
+        var level = h.getLevel();
+        var pos = h.absolutePos(STRUCK);
+        long now = level.getGameTime();
+        h.assertTrue(!LashWorldEffects.melt(level, FakePlayerFactory.get(level, stranger), pos, now), "Refused to the stranger");
+        h.assertTrue(LashWorldEffects.melt(level, FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "turret_owner")), pos, now),
+                "The owner still may, in the same second");
+        h.succeed();
+    }
+
     // ---------------------------------------------------------------- coolant
 
     /** Three turrets alike but for their radiators, with none, one and two. */
@@ -201,6 +217,30 @@ public final class SweepTurretIceAndCoolantGameTest {
             breakIt(h);
             glows.accept(false);
         }).thenSucceed());
+    }
+
+    /** The glow is saved with the radiator, so a world closed mid-fire must put it out when it opens again. */
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "sweep_turret_glow_reload", skyAccess = true, timeoutTicks = 400)
+    public static void aReloadMidFirePutsItsRadiatorsOut(GameTestHelper h) {
+        var plain = new BlockPos(5, 4, 5);
+        Mob[] body = {null};
+        ready(h, s -> s.thenExecute(() -> {
+            armed(h);
+            bank(h, JOULES);
+            h.setBlock(AT.north(), ModBlocks.COOLANT_PORT.get());
+            radiator(h, AT.north(), plain, ModBlocks.REACTOR_RADIATOR.get());
+            body[0] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 5));
+        }).thenWaitUntil(() -> h.assertTrue(turret(h).isFiring() && h.getBlockState(plain).getValue(ReactorRadiatorBlock.HOT), "It fires, cooled")
+        ).thenExecute(() -> {
+            var level = h.getLevel();
+            var at = h.absolutePos(AT);
+            var saved = turret(h).saveWithFullMetadata(level.registryAccess());
+            body[0].discard();
+            level.removeBlockEntity(at);
+            h.setBlock(plain, h.getBlockState(plain).setValue(ReactorRadiatorBlock.HOT, true));
+            level.setBlockEntity(BlockEntity.loadStatic(at, level.getBlockState(at), saved, level.registryAccess()));
+        }).thenExecuteAfter(5, () -> h.assertTrue(!h.getBlockState(plain).getValue(ReactorRadiatorBlock.HOT), "Put out after the reload")
+        ).thenSucceed());
     }
 
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "sweep_turret_one_port", skyAccess = true, timeoutTicks = 100)

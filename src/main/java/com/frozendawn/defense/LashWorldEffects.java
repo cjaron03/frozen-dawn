@@ -31,8 +31,10 @@ public final class LashWorldEffects {
     private static final int INSTANT = 0, UNAFFECTED = -1, MAX_TRACKED = 4096, REFUSAL_TICKS = 20;
     private record Heat(int heat, long last) {}
     private static final Map<ServerLevel, Map<BlockPos, Heat>> HEAT = new WeakHashMap<>();
-    /** When each refused block may be asked again. */
-    private static final Map<ServerLevel, Map<BlockPos, Long>> REFUSED = new WeakHashMap<>();
+    /** Who was refused which block: what is closed to a turret's placer may be open to a player with a Lash. */
+    private record Refusal(UUID actor, BlockPos pos) {}
+    /** When each may ask again. */
+    private static final Map<ServerLevel, Map<Refusal, Long>> REFUSED = new WeakHashMap<>();
     private LashWorldEffects() {}
 
     /** {@code hits}: each block a ray landed on this tick, with the face it struck. */
@@ -46,7 +48,7 @@ public final class LashWorldEffects {
             var flame = pos.relative(face);
             boolean fuel = dwell == UNAFFECTED && CombustionAtmosphere.canBurnAt(level, flame) && catches(level, pos, state, face, flame, player.getDirection());
             if (dwell == UNAFFECTED && !fuel) continue;
-            if (refused(level, pos, now)) continue;
+            if (refused(level, player, pos, now)) continue;
             if (state.is(Blocks.ICE) || state.is(Blocks.PACKED_ICE)) {
                 if (masters == null) masters = masters(level, player.getBoundingBox().inflate(SeverLash.REACH));
                 if (lastWall(masters, pos)) continue;
@@ -57,7 +59,7 @@ public final class LashWorldEffects {
                 if (!BlockHeat.gives(held, dwell)) { heat.put(pos.immutable(), new Heat(held, now)); continue; }
                 heat.remove(pos);
             }
-            if (fuel) { if (!ignite(level, player, pos, state, flame, face)) refuse(level, pos, now); continue; }
+            if (fuel) { if (!ignite(level, player, pos, state, flame, face)) refuse(level, player, pos, now); continue; }
             if (!mayBreak(level, player, pos, state, now)) continue;
             boolean air = CombustionAtmosphere.canBurnAt(level, flame);
             if (state.is(SCORCHES)) {
@@ -76,7 +78,7 @@ public final class LashWorldEffects {
      * @return true when the block is gone. */
     static boolean melt(ServerLevel level, ServerPlayer actor, BlockPos pos, long now) {
         var state = level.getBlockState(pos);
-        if (dwell(state) != INSTANT || refused(level, pos, now)) return false;
+        if (dwell(state) != INSTANT || refused(level, actor, pos, now)) return false;
         if (state.is(Blocks.ICE) && lastWall(masters(level, new AABB(pos)), pos)) return false;
         if (!mayBreak(level, actor, pos, state, now)) return false;
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
@@ -90,21 +92,21 @@ public final class LashWorldEffects {
 
     private static boolean lastWall(List<ArchitectEntity> masters, BlockPos pos) { return masters.stream().anyMatch(m -> m.holdsLastWall(pos)); }
 
-    private static boolean refused(ServerLevel level, BlockPos pos, long now) {
-        var until = REFUSED.getOrDefault(level, Map.of()).get(pos);
+    private static boolean refused(ServerLevel level, ServerPlayer actor, BlockPos pos, long now) {
+        var until = REFUSED.getOrDefault(level, Map.of()).get(new Refusal(actor.getUUID(), pos));
         return until != null && now < until && until - now <= REFUSAL_TICKS;
     }
 
-    private static void refuse(ServerLevel level, BlockPos pos, long now) {
+    private static void refuse(ServerLevel level, ServerPlayer actor, BlockPos pos, long now) {
         var refused = REFUSED.computeIfAbsent(level, k -> new HashMap<>());
-        refused.put(pos.immutable(), now + REFUSAL_TICKS);
+        refused.put(new Refusal(actor.getUUID(), pos.immutable()), now + REFUSAL_TICKS);
         if (refused.size() > MAX_TRACKED) refused.values().removeIf(until -> now >= until || until - now > REFUSAL_TICKS);
     }
 
     /** Asks as a player's block break would, and remembers a no. */
     private static boolean mayBreak(ServerLevel level, ServerPlayer actor, BlockPos pos, BlockState state, long now) {
         if (level.mayInteract(actor, pos) && !CommonHooks.fireBlockBreak(level, actor.gameMode.getGameModeForPlayer(), actor, pos, state).isCanceled()) return true;
-        refuse(level, pos, now);
+        refuse(level, actor, pos, now);
         return false;
     }
 
