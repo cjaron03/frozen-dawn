@@ -80,10 +80,14 @@ final class TrackerFixtures {
      * sequence of its own, which is safe to start from inside another sequence's step; tick-time tasks are not.
      */
     static <T extends Mob> T walker(GameTestHelper h, EntityType<T> type, double x, double y, double z) {
+        return walker(h, type, x, y, z, 0.2);
+    }
+
+    static <T extends Mob> T walker(GameTestHelper h, EntityType<T> type, double x, double y, double z, double speed) {
         T mob = still(h, type, x, y, z);
         long start = h.getTick();
         h.startSequence().thenExecuteFor(100_000,
-                () -> mob.setDeltaMovement(((h.getTick() - start) / 10) % 2 == 0 ? 0.2 : -0.2, 0, 0));
+                () -> mob.setDeltaMovement(((h.getTick() - start) / 10) % 2 == 0 ? speed : -speed, 0, 0));
         return mob;
     }
 

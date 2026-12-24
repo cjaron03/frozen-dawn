@@ -21,7 +21,13 @@ public final class Sear {
     private Sear() {}
 
     /** The burn time after one more cut on a target with {@code held} ticks left. */
-    public static int duration(int held) { return held <= 0 ? BASE_TICKS : Math.min(MAX_TICKS, held + ADD_PER_HIT); }
+    public static int duration(int held) { return duration(held, 1, MAX_TICKS); }
+
+    /** The burn time after this many more cuts, built no longer than {@code cap}. A longer burn already held stays as it is. */
+    static int duration(int held, int cuts, int cap) {
+        int built = held <= 0 ? BASE_TICKS + (cuts - 1) * ADD_PER_HIT : held + cuts * ADD_PER_HIT;
+        return Math.max(held, Math.min(cap, built));
+    }
 
     /** The level for that burn time, never below the level the target already holds ({@code -1} for none). */
     public static int amplifier(int duration, int held) {

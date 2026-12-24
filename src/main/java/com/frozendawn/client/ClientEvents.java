@@ -412,6 +412,7 @@ public class ClientEvents {
         event.registerEntityRenderer(ModEntities.ROCKET_LAUNCH.get(), RocketLaunchRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ORSA_FLAG.get(), OrsaFlagRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.ALARM_BEACON.get(), AlarmBeaconRenderer::new);
+        event.registerBlockEntityRenderer(ModBlockEntities.SWEEP_TURRET.get(), SweepTurretRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.PHASE_BAROMETER.get(), PhaseBarometerRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.UPLINK_DISH.get(), com.frozendawn.client.renderer.UplinkDishRenderer::new);
         event.registerBlockEntityRenderer(ModBlockEntities.OXYGEN_RESERVOIR.get(),com.frozendawn.client.renderer.OxygenReservoirRenderer::new);
@@ -458,6 +459,7 @@ public class ClientEvents {
         event.register(ModMenuTypes.ICARUS_CONTROLLER.get(), IcarusControllerScreen::new);
         event.register(ModMenuTypes.PIXIE.get(), PixieScreen::new);
         event.register(ModMenuTypes.POWER_MONITOR.get(), PowerMonitorScreen::new);
+        event.register(ModMenuTypes.SWEEP_TURRET.get(), SweepTurretScreen::new);
         event.register(ModMenuTypes.UPLINK_CONSOLE.get(), UplinkConsoleScreen::new);
         event.register(ModMenuTypes.PLUMB_LINE.get(), PlumbLineScreen::new);
         event.register(ModMenuTypes.INDUCTION_FURNACE.get(), InductionFurnaceScreen::new);

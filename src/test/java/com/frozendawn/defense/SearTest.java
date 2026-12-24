@@ -35,4 +35,21 @@ class SearTest {
     void aFadingSearKeepsItsLevelWhenCutAgain() {
         assertEquals(2, Sear.amplifier(Sear.duration(41), 2));
     }
+
+    @Test
+    void aCappedBurnStopsShortOfTheNextLevel() {
+        int cap = Sear.SEARED_II_AT - 1, held = 0, amplifier = -1;
+        for (int t = 0; t < 200; t++) {
+            held = Sear.duration(held, 1, cap);
+            amplifier = Sear.amplifier(held, amplifier);
+            assertTrue(held <= cap, "Never past its cap: " + held);
+        }
+        assertEquals(cap, held);
+        assertEquals(0, amplifier, "Seared I, however long it lasts");
+    }
+
+    @Test
+    void aCapNeverShortensABurn() {
+        assertEquals(90, Sear.duration(90, 1, Sear.SEARED_II_AT - 1));
+    }
 }

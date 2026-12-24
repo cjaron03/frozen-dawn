@@ -910,6 +910,13 @@ public class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> PROXIMITY_TRACKER_RETURN = register("item.proximity_tracker.return");
     public static final DeferredHolder<SoundEvent, SoundEvent> ARC_FENCE_HUM = register("block.arc_fence.hum");
     public static final DeferredHolder<SoundEvent, SoundEvent> ARC_FENCE_ZAP = register("block.arc_fence.zap");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWEEP_TURRET_FIRE = register("block.sweep_turret.fire");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWEEP_TURRET_SERVO = register("block.sweep_turret.servo");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWEEP_TURRET_WARNING = register("block.sweep_turret.warning");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWEEP_TURRET_LOCK = register("block.sweep_turret.lock");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWEEP_TURRET_HIT = register("block.sweep_turret.hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWEEP_TURRET_FIRE_STOP = register("block.sweep_turret.fire_stop");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWEEP_TURRET_OVERHEAT = register("block.sweep_turret.overheat");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEVER_LASH_HUM = register("item.sever_lash.hum");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEVER_LASH_CRACK = register("item.sever_lash.crack");
     public static final DeferredHolder<SoundEvent, SoundEvent> SEVER_LASH_SIZZLE = register("item.sever_lash.sizzle");

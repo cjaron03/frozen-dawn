@@ -29,6 +29,7 @@ public final class PowerLinkRules {
                 || state.getBlock() instanceof com.frozendawn.block.UplinkConsoleBlock
                 || state.getBlock() instanceof com.frozendawn.block.PlumbLineBlock
                 || state.getBlock() instanceof com.frozendawn.block.WallTrackerBlock
+                || state.getBlock() instanceof com.frozendawn.block.SweepTurretBlock
                 || state.getBlock() instanceof com.frozendawn.block.ArcFencePostBlock
                 || state.getBlock() instanceof com.frozendawn.block.ArcFenceGateBlock
                         && state.getValue(com.frozendawn.block.ArcFenceGateBlock.HALF) == net.minecraft.world.level.block.state.properties.DoubleBlockHalf.LOWER

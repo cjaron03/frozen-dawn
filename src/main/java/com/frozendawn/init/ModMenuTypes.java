@@ -78,4 +78,7 @@ public class ModMenuTypes {
     public static final DeferredHolder<MenuType<?>, MenuType<ThermalHeaterMenu>> THERMAL_HEATER =
             MENU_TYPES.register("thermal_heater",
                     () -> IMenuTypeExtension.create(ThermalHeaterMenu::new));
+
+    public static final DeferredHolder<MenuType<?>, MenuType<com.frozendawn.block.SweepTurretMenu>> SWEEP_TURRET =
+            MENU_TYPES.register("sweep_turret", () -> IMenuTypeExtension.create(com.frozendawn.block.SweepTurretMenu::new));
 }
