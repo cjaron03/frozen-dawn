@@ -51,4 +51,8 @@ public class ModDamageTypes {
     public static final ResourceKey<DamageType> ICARUS_DETONATION =
             ResourceKey.create(Registries.DAMAGE_TYPE,
                     ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "icarus_detonation"));
+
+    public static final ResourceKey<DamageType> SWEEP_TURRET =
+            ResourceKey.create(Registries.DAMAGE_TYPE,
+                    ResourceLocation.fromNamespaceAndPath(FrozenDawn.MOD_ID, "sweep_turret"));
 }

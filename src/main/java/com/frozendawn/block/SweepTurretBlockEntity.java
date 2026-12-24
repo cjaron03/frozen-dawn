@@ -1,8 +1,10 @@
 package com.frozendawn.block;
 
 import com.frozendawn.block.SweepTurretBlock.Status;
+import com.frozendawn.data.ApocalypseState;
 import com.frozendawn.defense.BarrelWear;
 import com.frozendawn.defense.SweepAim;
+import com.frozendawn.defense.TurretBolts;
 import com.frozendawn.defense.TurretHeat;
 import com.frozendawn.defense.TurretSight;
 import com.frozendawn.defense.TurretTargeting;
@@ -12,12 +14,17 @@ import com.frozendawn.init.ModDataComponents;
 import com.frozendawn.item.OrsaIdBadgeItem;
 import com.frozendawn.power.PowerNetworks;
 import com.frozendawn.power.PoweredMachine;
+import com.frozendawn.radiation.ReactorAdvancements;
+import com.frozendawn.world.CombustionAtmosphere;
+import com.frozendawn.world.TemperatureManager;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
@@ -25,6 +32,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -40,6 +48,10 @@ import net.minecraft.world.phys.Vec3;
 public final class SweepTurretBlockEntity extends BlockEntity implements PoweredMachine {
     public static final int WATCH_WATTS = 2_000, FIRE_WATTS = 40_000;
     /** Degrees a turn moves the arc, and how many turns a wall leaves room for each way. */
+    /** Half a second of laser before the first bolt. */
+    private static final int LASER_TICKS = 10;
+    /** Armed turrets of one owner on one network that make a perimeter. */
+    private static final int PERIMETER = 4;
     private static final int STEP = 15, WALL_STEPS = 45 / STEP, FULL_CIRCLE = 360 / STEP;
 
     private boolean armed, cutoff = true;
@@ -52,6 +64,15 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     private int asking = WATCH_WATTS, rate = WATCH_WATTS;
     private boolean paying, paid, fixedAim = true, firing;
     private List<LivingEntity> targets = List.of();
+    /** When each target came into its sights, and where each stood a tick ago, by entity id. */
+    private Map<Integer, Long> firstSeen = Map.of();
+    private Map<Integer, Vec3> stood = Map.of();
+    /** Ticks the laser has rested on something, ticks until the next bolt, and bolts fired. */
+    private int lased, reload, shots;
+    private final TurretBolts bolts = new TurretBolts();
+    /** The air it cools in, read once a second: how long it could fire from cold, and whether there is any. */
+    private int fireTicks;
+    private boolean vacuum;
 
     public SweepTurretBlockEntity(BlockPos pos, BlockState state) { super(ModBlockEntities.SWEEP_TURRET.get(), pos, state); }
 
@@ -60,7 +81,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     public boolean armed() { return armed; }
 
     public void setArmed(boolean on) {
-        if (on == armed) return;
+        if (on == armed || on && wrecked()) return;
         armed = on;
         if (!on) rest();
         changed();
@@ -74,6 +95,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     public int wear() { return wear; }
     public boolean wrecked() { return wear >= BarrelWear.WRECKED; }
     public int kills() { return kills; }
+    public void countKill() { kills++; setChanged(); }
     public Optional<GameProfile> placer() { return placer; }
     public void placedBy(GameProfile profile) { placer = Optional.of(new GameProfile(profile.getId(), profile.getName())); changed(); }
 
@@ -173,7 +195,12 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
 
     public void serverTick() {
         if (!(level instanceof ServerLevel l)) return;
-        if (l.getGameTime() % 20 == 1) rate = asking;
+        if (l.getGameTime() % 20 == 1) {
+            rate = asking;
+            fireTicks = 0;
+        }
+        if (fireTicks == 0) readAir(l);
+        bolts.tick(l, this);
         paying = true;
         try {
             paid = PowerNetworks.consumeMachineTick(l, worldPosition);
@@ -190,16 +217,87 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
             var muzzle = muzzle();
             found.sort(Comparator.comparingDouble((Entity body) -> body.getBoundingBox().getCenter().distanceToSqr(muzzle)));
             targets = List.copyOf(found);
+            lased = targets.isEmpty() ? 0 : Math.min(LASER_TICKS, lased + 1);
             asking = targets.isEmpty() ? WATCH_WATTS : FIRE_WATTS;
-            firing = paid && rate == FIRE_WATTS && !targets.isEmpty();
+            firing = paid && rate == FIRE_WATTS && lased == LASER_TICKS;
         } else rest();
+        var before = heat;
+        if (firing) fire(l);
+        else {
+            reload = Math.max(0, reload - 1);
+            if (!heat.equals(TurretHeat.COOL)) heat = heat.rest(vacuum, cutoff);
+        }
+        track(l);
+        if (armed && l.getGameTime() % 20 == 1) perimeter(l, network);
+        if (heat != before) l.blockEntityChanged(worldPosition);
         show(l);
+    }
+
+    private void readAir(ServerLevel l) {
+        var front = worldPosition.relative(getBlockState().getValue(SweepTurretBlock.FACING));
+        var state = ApocalypseState.get(l.getServer());
+        vacuum = !CombustionAtmosphere.canBurnAt(l, front);
+        fireTicks = TurretHeat.fireTicks(TemperatureManager.getTemperatureAt(l, front, state.getCurrentDay(), state.getTotalDays()), vacuum, 0);
+    }
+
+    /** One tick of fire: a bolt every third, the heat, and the barrel once it is past its limit. */
+    private void fire(ServerLevel l) {
+        if (reload == 0) {
+            shoot(l);
+            reload = TurretBolts.EVERY;
+        }
+        reload--;
+        if (heat.pastLimit()) wear = BarrelWear.burn(wear);
+        heat = heat.fire(fireTicks, cutoff);
+        if (wrecked()) {
+            armed = false;
+            setChanged();
+        }
+        if (!wantsPower()) rest();
+    }
+
+    private void shoot(ServerLevel l) {
+        var muzzle = muzzle();
+        var direction = Vec3.directionFromRotation(0, facingYaw());
+        if (!fixedAim) {
+            var candidates = targets.stream().map(body -> new TurretTargeting.Candidate(body.getId(),
+                    Math.sqrt(body.getBoundingBox().getCenter().distanceToSqr(muzzle)), firstSeen.getOrDefault(body.getId(), l.getGameTime()),
+                    body.getMaxHealth(), body instanceof ArchitectEntity architect && architect.isStunned())).toList();
+            int id = mode.shot(candidates, shots).orElseThrow().id();
+            var body = targets.stream().filter(target -> target.getId() == id).findFirst().orElseThrow();
+            var aim = aimAt(body).orElse(body.getBoundingBox().getCenter());
+            direction = SweepAim.lead(muzzle, aim, body.position().subtract(stood.getOrDefault(id, body.position()))).subtract(muzzle);
+        }
+        shots++;
+        bolts.shoot(muzzle, direction, SweepAim.RANGE, TurretBolts.DAMAGE);
+    }
+
+    /** Remembers this tick's targets for the next. A player's own speed is not kept on the server, so everyone's is measured. */
+    private void track(ServerLevel l) {
+        var seen = new HashMap<Integer, Long>();
+        var at = new HashMap<Integer, Vec3>();
+        for (var body : targets) {
+            seen.put(body.getId(), firstSeen.getOrDefault(body.getId(), l.getGameTime()));
+            at.put(body.getId(), body.position());
+        }
+        firstSeen = seen;
+        stood = at;
+    }
+
+    private void perimeter(ServerLevel l, Set<BlockPos> network) {
+        if (network.size() < PERIMETER || placer.isEmpty()) return;
+        var owner = placer.get().getId();
+        if (!(l.getPlayerByUUID(owner) instanceof ServerPlayer player)) return;
+        long count = network.stream().filter(node -> l.isLoaded(node) && l.getBlockEntity(node) instanceof SweepTurretBlockEntity other
+                && other.armed && other.placer.filter(profile -> profile.getId().equals(owner)).isPresent()).count();
+        if (count >= PERIMETER) ReactorAdvancements.grant(player, "perimeter");
     }
 
     private void rest() {
         targets = List.of();
         asking = WATCH_WATTS;
         firing = false;
+        lased = 0;
     }
 
     private void show(ServerLevel l) {

@@ -1,0 +1,23 @@
+{
+  "parent": "frozendawn:first_shard",
+  "display": {
+    "icon": {
+      "id": "frozendawn:sweep_turret"
+    },
+    "title": {
+      "translate": "advancement.frozendawn.friendly_fire_isnt.title"
+    },
+    "description": {
+      "translate": "advancement.frozendawn.friendly_fire_isnt.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "impossible": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

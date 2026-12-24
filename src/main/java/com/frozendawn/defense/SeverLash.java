@@ -71,7 +71,7 @@ public final class SeverLash {
 
         var source = level.damageSources().source(ModDamageTypes.SEVER_LASH, player);
         for (var e : cut) if (e.hurt(source, DAMAGE_PER_TICK)) {
-            sear(e);
+            sear(e, 1, Sear.MAX_TICKS);
             if (e instanceof Enemy) hostiles.add(e.getUUID());
         }
         if (hostiles.size() >= HELLWHIP_HOSTILES) ReactorAdvancements.grant(player, "hellwhip");
@@ -93,10 +93,11 @@ public final class SeverLash {
         return true;
     }
 
-    private static void sear(LivingEntity target) {
+    /** Deepens the target's burn by this many cuts, no further than {@code capTicks} of it. */
+    static void sear(LivingEntity target, int cuts, int capTicks) {
         if (!target.isAlive()) return;
         var held = target.getEffect(ModEffects.SEARED);
-        int duration = Sear.duration(held == null ? 0 : held.getDuration());
+        int duration = Sear.duration(held == null ? 0 : held.getDuration(), cuts, capTicks);
         target.addEffect(new MobEffectInstance(ModEffects.SEARED, duration, Sear.amplifier(duration, held == null ? -1 : held.getAmplifier())));
     }
 
