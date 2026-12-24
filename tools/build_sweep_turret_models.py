@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Textures and models for defense-set slice 5: the ORSA ST-9 Sweep Turret.
+"""Textures and models for defense-set slice 5: the ORSA ST-9 Sweep Turret and its modules.
 
 Geometry and pixels come from the approved body C in docs/art/sweep-turret/bodies.py. The locker is a block model; the
 lids, lamps, ram and gun move, so client/SweepTurretRenderer.java draws them from one atlas laid out by PARTS below.
@@ -109,6 +109,27 @@ class Sheet:
         return {'from': [16 - hi[0], lo[1], 16 - hi[2]], 'to': [16 - lo[0], hi[1], 16 - lo[2]], 'faces': faces}
 
 
+def module_icons():
+    """The modules as items, drawn as in the approved screen (docs/art/sweep-turret/screen.py)."""
+    steel, amber, copper, cyan = (0x3c, 0x42, 0x4a), (0xf0, 0x9a, 0x3c), (0x9a, 0x5c, 0x34), (0x6a, 0xd0, 0xe0)
+    yellow, grey = (0xe3, 0xc0, 0x3e), (0x7a, 0x80, 0x88)
+    beam = [((2, 5, 13, 10), steel), ((2, 7, 13, 8), amber)] + [((x, 3, x + 1, 12), copper) for x in (4, 8, 12)]
+    sensor = [((4, 3, 11, 12), steel), ((6, 5, 9, 8), cyan)]
+    for name, boxes in (('beam', beam), ('sensor', sensor)):
+        image = Image.new('RGBA', (16, 16))
+        for (x0, y0, x1, y1), rgb in boxes:
+            image.paste(rgb + (255,), (x0, y0, x1 + 1, y1 + 1))
+        yield name, image
+    mount = Image.new('RGBA', (16, 16))
+    for y in range(16):
+        for x in range(16):
+            out = ((x - 7) ** 2 + (y - 7) ** 2) ** .5
+            for r, rgb in ((6, yellow), (3, grey)):
+                if abs(out - r) < .5:
+                    mount.putpixel((x, y), rgb + (255,))
+    yield 'mount', mount
+
+
 def write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2) + '\n')
@@ -129,6 +150,10 @@ def main():
         out = ASSETS / f'textures/{path}.png'
         out.parent.mkdir(parents=True, exist_ok=True)
         image.save(out)
+    for kind, image in module_icons():
+        name = f'turret_{kind}_module'
+        image.save(ASSETS / f'textures/item/{name}.png')
+        write(ASSETS / f'models/item/{name}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'frozendawn:item/{name}'}})
 
 
 if __name__ == '__main__':

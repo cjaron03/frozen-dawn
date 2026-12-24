@@ -96,7 +96,7 @@ public final class SweepTurretIceAndCoolantGameTest {
                 var bolts = new TurretBolts();
                 for (int tick = 0; tick < 60; tick++) {
                     // Low enough to strike a campfire.
-                    if (tick % TurretBolts.EVERY == 0) bolts.shoot(gun.muzzle(), new Vec3(0, -0.15, 1), SweepAim.RANGE, TurretBolts.DAMAGE);
+                    if (tick % TurretBolts.EVERY == 0) bolts.shoot(gun.muzzle(), new Vec3(0, -0.15, 1), TurretModules.NONE);
                     bolts.tick(h.getLevel(), gun);
                 }
             }
@@ -139,8 +139,8 @@ public final class SweepTurretIceAndCoolantGameTest {
         var level = h.getLevel();
         var pos = h.absolutePos(STRUCK);
         long now = level.getGameTime();
-        h.assertTrue(!LashWorldEffects.melt(level, FakePlayerFactory.get(level, stranger), pos, now), "Refused to the stranger");
-        h.assertTrue(LashWorldEffects.melt(level, FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "turret_owner")), pos, now),
+        h.assertTrue(!LashWorldEffects.melt(level, FakePlayerFactory.get(level, stranger), pos, now, false), "Refused to the stranger");
+        h.assertTrue(LashWorldEffects.melt(level, FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "turret_owner")), pos, now, false),
                 "The owner still may, in the same second");
         h.succeed();
     }

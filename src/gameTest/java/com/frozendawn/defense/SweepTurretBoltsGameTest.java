@@ -164,7 +164,7 @@ public final class SweepTurretBoltsGameTest {
             body[2] = tough(still(h, EntityType.ZOMBIE, X + 1.5, 4, Z + 6));
             body[3] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 14));
             h.setBlock(new BlockPos(10, 4, 13), Blocks.STONE);
-            bolts.shoot(turret(h).muzzle(), new Vec3(0, 0, 1), SweepAim.RANGE, BOLT);
+            bolts.shoot(turret(h).muzzle(), new Vec3(0, 0, 1), TurretModules.NONE);
         }).thenExecuteFor(12, () -> bolts.tick(h.getLevel(), turret(h))
         ).thenExecute(() -> {
             h.assertTrue(count(hits, body[0]) == 1 && count(hits, body[1]) == 1, "Both in line are hurt, once each: " + hits.size());
@@ -246,12 +246,12 @@ public final class SweepTurretBoltsGameTest {
             for (int i = 0; i < 6; i++) player[0].doTick();
             player[0].setPos(h.absoluteVec(new Vec3(X, 4, Z + 5))); // those ticks let it fall
             h.assertTrue(player[0].isBlocking(), "The shield is up");
-            bolts.shoot(turret(h).muzzle(), new Vec3(0, 0, 1), SweepAim.RANGE, BOLT);
+            bolts.shoot(turret(h).muzzle(), new Vec3(0, 0, 1), TurretModules.NONE);
             for (int i = 0; i < 4; i++) bolts.tick(h.getLevel(), turret(h));
             h.assertTrue(hits.size() == 1 && Math.abs(hits.getFirst().damage - 0.6F) < 0.001, "Half gets through from the front: " + hits);
             player[0].setYRot(0);
             player[0].setYHeadRot(0);
-            bolts.shoot(turret(h).muzzle(), new Vec3(0, 0, 1), SweepAim.RANGE, BOLT);
+            bolts.shoot(turret(h).muzzle(), new Vec3(0, 0, 1), TurretModules.NONE);
             for (int i = 0; i < 4; i++) bolts.tick(h.getLevel(), turret(h));
             h.assertTrue(hits.size() == 2 && Math.abs(hits.get(1).damage - 1.2F) < 0.001, "and all of it from behind: " + hits);
         }).thenSucceed());
@@ -505,7 +505,7 @@ public final class SweepTurretBoltsGameTest {
     /** A turret whose bolts the test fires itself, every third tick at one body. */
     record Gun(SweepTurretBlockEntity turret, TurretBolts bolts, Vec3 direction) {
         void fire(GameTestHelper h, int tick) {
-            if (tick % TurretBolts.EVERY == 0) bolts.shoot(turret.muzzle(), direction, SweepAim.RANGE, BOLT);
+            if (tick % TurretBolts.EVERY == 0) bolts.shoot(turret.muzzle(), direction, turret.modules());
             bolts.tick(h.getLevel(), turret);
         }
     }

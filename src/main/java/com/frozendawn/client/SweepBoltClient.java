@@ -98,7 +98,7 @@ public final class SweepBoltClient {
         if (gun == null) return;
         gun.fired(payload.direction());
         var far = payload.from().add(payload.direction().scale(payload.range()));
-        var end = TurretSight.end(level, payload.turret(), payload.from(), far);
+        var end = TurretSight.end(level, payload.turret(), payload.from(), far, gun.turret.modules().meltsPackedIce());
         BOLTS.add(new Bolt(payload.from(), payload.direction(), payload.from().distanceTo(end), end != far, gun.turret.vacuum()));
         play(level, payload.from(), ModSounds.SWEEP_TURRET_FIRE.get(), 0.97F + level.random.nextFloat() * 0.06F);
     }
@@ -189,8 +189,8 @@ public final class SweepBoltClient {
             line = 0;
             if (laser) line = aim.length();
             else if (!aimed && turret.fixedAim() && status == Status.WATCHING && open == 1) {
-                var far = pivot.add(Vec3.directionFromRotation(pitch, yaw).scale(SweepAim.RANGE));
-                line = pivot.distanceTo(TurretSight.end(level, turret.getBlockPos(), pivot, far));
+                var far = pivot.add(Vec3.directionFromRotation(pitch, yaw).scale(turret.modules().range()));
+                line = pivot.distanceTo(TurretSight.end(level, turret.getBlockPos(), pivot, far, turret.modules().meltsPackedIce()));
             }
 
             float turned = Math.abs(Mth.degreesDifference(yawOld, yaw)) + Math.abs(pitch - pitchOld);

@@ -2,6 +2,7 @@ package com.frozendawn.block;
 
 import com.frozendawn.block.SweepTurretBlock.Status;
 import com.frozendawn.defense.BarrelWear;
+import com.frozendawn.defense.TurretModules;
 import com.frozendawn.defense.TurretTargeting;
 import com.frozendawn.init.ModMenuTypes;
 import net.minecraft.core.BlockPos;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.SimpleContainerData;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -28,25 +30,55 @@ public final class SweepTurretMenu extends AbstractContainerMenu {
     private static final int STATUS = 0, ARMED = 1, AIM = 2, FACING = 3, HEAT = 4, LOCKOUT = 5, FIRE_SECONDS = 6, CUT = 7, BARREL = 8,
             AIR = 9, VACUUM = 10, BOOT = 11, WHY = 12, FIXED = 13, DRAWN = 14, NEEDED = 16, KILLS = 18, SIZE = 20;
 
+    /** Where the module slots and the inventory's drawer sit on the screen. */
+    public static final int MODULES_X = 236, MODULES_Y = 197, MODULES_STEP = 19, DRAWER_X = 9, DRAWER_Y = 135;
+
     private final BlockPos pos;
     private final Player player;
     private final ContainerData data = new SimpleContainerData(SIZE);
+    private final TurretModuleSlots modules;
+    /** Only the screen looks at these: slots it does not show are not there to click. */
+    private boolean inventoryShown, modulesShown;
 
     public SweepTurretMenu(int id, Inventory inventory, FriendlyByteBuf buffer) {
-        this(id, inventory, buffer.readBlockPos(), buffer.readVarIntArray(SIZE));
+        this(id, inventory, buffer.readBlockPos(), buffer.readVarIntArray(SIZE), new TurretModuleSlots());
     }
 
     SweepTurretMenu(int id, Inventory inventory, SweepTurretBlockEntity turret) {
-        this(id, inventory, turret.getBlockPos(), read(turret));
+        this(id, inventory, turret.getBlockPos(), read(turret), turret.moduleSlots());
     }
 
-    private SweepTurretMenu(int id, Inventory inventory, BlockPos pos, int[] values) {
+    private SweepTurretMenu(int id, Inventory inventory, BlockPos pos, int[] values, TurretModuleSlots modules) {
         super(ModMenuTypes.SWEEP_TURRET.get(), id);
         this.pos = pos;
         player = inventory.player;
         set(values);
         addDataSlots(data);
+        this.modules = modules;
+        for (int i = 0; i < TurretModuleSlots.SIZE; i++) addSlot(new ModuleSlot(i));
+        for (int i = 9; i < 36; i++) addSlot(new DrawerSlot(inventory, i, DRAWER_Y + (i / 9 - 1) * 18));
+        for (int i = 0; i < 9; i++) addSlot(new DrawerSlot(inventory, i, DRAWER_Y + 58));
     }
+
+    private final class ModuleSlot extends Slot {
+        private ModuleSlot(int index) { super(modules, index, MODULES_X + index * MODULES_STEP, MODULES_Y); }
+        @Override public boolean mayPlace(ItemStack stack) { return modules.canPlaceItem(getContainerSlot(), stack); }
+        @Override public int getMaxStackSize(ItemStack stack) { return modules.room(getContainerSlot()); }
+        @Override public boolean isActive() { return modulesShown; }
+    }
+
+    private final class DrawerSlot extends Slot {
+        private DrawerSlot(Inventory inventory, int index, int y) { super(inventory, index, DRAWER_X + index % 9 * 18, y); }
+        @Override public boolean isActive() { return inventoryShown; }
+    }
+
+    /** What the screen shows now. */
+    public void show(boolean modules, boolean inventory) {
+        modulesShown = modules;
+        inventoryShown = inventory;
+    }
+
+    public TurretModules modules() { return modules.modules(); }
 
     /** What the client needs to draw the first frame right. */
     static void open(FriendlyByteBuf buffer, SweepTurretBlockEntity turret) {
@@ -144,5 +176,15 @@ public final class SweepTurretMenu extends AbstractContainerMenu {
         return turret != null && !turret.wrecked() && !player.isSpectator() && player.distanceToSqr(pos.getCenter()) <= 64;
     }
 
-    @Override public ItemStack quickMoveStack(Player player, int index) { return ItemStack.EMPTY; }
+    @Override public ItemStack quickMoveStack(Player player, int index) {
+        var slot = slots.get(index);
+        if (!slot.hasItem()) return ItemStack.EMPTY;
+        var stack = slot.getItem();
+        var before = stack.copy();
+        int own = TurretModuleSlots.SIZE;
+        if (!(index < own ? moveItemStackTo(stack, own, slots.size(), true) : moveItemStackTo(stack, 0, own, false))) return ItemStack.EMPTY;
+        if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
+        else slot.setChanged();
+        return before;
+    }
 }

@@ -300,7 +300,7 @@ public final class SweepTurretGameTest {
         // A chunk corner far out of any test's reach: nothing has loaded it.
         var far = new BlockPos(28_000_000 - (h.absolutePos(BlockPos.ZERO).getX() & 0xFFF0), 80, 28_000_000);
         h.assertTrue(!level.hasChunk(far.getX() >> 4, far.getZ() >> 4), "The far chunk starts unloaded");
-        h.assertTrue(SweepTurretBlockEntity.trackers(level, far, List.of(far, far.east(3), far.west(3))).isEmpty(), "No tracker there");
+        h.assertTrue(SweepTurretBlockEntity.trackers(level, far, List.of(far, far.east(3), far.west(3)), SweepAim.RANGE).isEmpty(), "No tracker there");
         for (int dx = -1; dx <= 1; dx++)
             h.assertTrue(!level.hasChunk((far.getX() >> 4) + dx, far.getZ() >> 4), "and looking loaded no chunk");
         h.succeed();

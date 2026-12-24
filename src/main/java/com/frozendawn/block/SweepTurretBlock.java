@@ -11,6 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -113,6 +114,13 @@ public final class SweepTurretBlock extends Block implements EntityBlock {
 
     @Override protected BlockState mirror(BlockState state, Mirror mirror) {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
+    }
+
+    /** Its modules drop however it goes, a wreck's too. */
+    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof SweepTurretBlockEntity turret)
+            Containers.dropContents(level, pos, turret.moduleSlots());
+        super.onRemove(state, level, pos, next, moving);
     }
 
     /** Coil scrap mends a worn barrel. */

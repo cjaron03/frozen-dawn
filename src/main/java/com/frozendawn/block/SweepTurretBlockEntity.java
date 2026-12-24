@@ -10,6 +10,7 @@ import com.frozendawn.defense.TrackerScan;
 import com.frozendawn.defense.TurretBolts;
 import com.frozendawn.defense.TurretCoolant;
 import com.frozendawn.defense.TurretHeat;
+import com.frozendawn.defense.TurretModules;
 import com.frozendawn.defense.TurretSight;
 import com.frozendawn.defense.TurretTargeting;
 import com.frozendawn.entity.ArchitectEntity;
@@ -56,13 +57,14 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Finds the turret's targets, pays for them, and keeps its settings. */
 public final class SweepTurretBlockEntity extends BlockEntity implements PoweredMachine, MenuProvider {
-    public static final int WATCH_WATTS = 2_000, FIRE_WATTS = 40_000;
+    public static final int WATCH_WATTS = 2_000;
     /** Half a second of laser before the first bolt. */
     private static final int LASER_TICKS = 10;
     /** Longer without its 2 kW than any wait for a first allocation, so the screen boots again once power is back. */
@@ -87,6 +89,8 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     /** When each target came into its sights, and where each stood a tick ago, by entity id. */
     private Map<Integer, Long> firstSeen = Map.of();
     private Map<Integer, Vec3> stood = Map.of();
+    /** When a ping last saw each target move, by entity id. */
+    private Map<Integer, Long> moved = Map.of();
     /** Ticks the laser has rested on something, ticks until the next bolt, and bolts fired. */
     private int lased, reload, shots;
     private final TurretBolts bolts = new TurretBolts();
@@ -101,7 +105,12 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     private boolean boot = true;
     private int dark;
 
-    public SweepTurretBlockEntity(BlockPos pos, BlockState state) { super(ModBlockEntities.SWEEP_TURRET.get(), pos, state); }
+    private final TurretModuleSlots slots = new TurretModuleSlots();
+
+    public SweepTurretBlockEntity(BlockPos pos, BlockState state) {
+        super(ModBlockEntities.SWEEP_TURRET.get(), pos, state);
+        slots.addListener(changed -> changed());
+    }
 
     // ---------------------------------------------------------------- settings
 
@@ -122,6 +131,8 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     public int wear() { return wear; }
     public boolean wrecked() { return wear >= BarrelWear.WRECKED; }
     public int kills() { return kills; }
+    public TurretModuleSlots moduleSlots() { return slots; }
+    public TurretModules modules() { return slots.modules(); }
     public void countKill() { kills++; setChanged(); }
     public Optional<GameProfile> placer() { return placer; }
     public void placedBy(GameProfile profile) { placer = Optional.of(new GameProfile(profile.getId(), profile.getName())); changed(); }
@@ -178,11 +189,12 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     /** Everything its trackers follow within range, where it stands now, and which of them the gun is on. */
     public SweepTurretViewPayload view() {
         var followed = new LinkedHashSet<Entity>();
-        if (level instanceof ServerLevel l) for (var tracker : trackers(l, worldPosition, PowerNetworks.component(l, worldPosition)))
+        if (level instanceof ServerLevel l) for (var tracker : trackers(l, worldPosition, PowerNetworks.component(l, worldPosition), modules().range()))
             if (tracker.powered()) followed.addAll(tracker.seen());
+        if (!fixedAim) followed.addAll(targets);
         var from = muzzle();
         var shown = new ArrayList<>(followed);
-        shown.removeIf(body -> body.position().distanceTo(from) > SweepAim.RANGE);
+        shown.removeIf(body -> body.position().distanceTo(from) > modules().range());
         shown.sort(Comparator.comparingDouble(body -> body.position().distanceToSqr(from)));
         var ahead = Vec3.directionFromRotation(0, facingYaw());
         var dots = shown.stream().map(body -> new TrackerDot(body.position().distanceTo(from), TrackerScan.bearing(from, ahead, body.position()),
@@ -210,10 +222,10 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     public Optional<SweepAimPayload> aim() { return aim; }
 
     /** The wall trackers among these blocks that are near enough to follow. Unloaded ones are left alone. */
-    public static List<WallTrackerBlockEntity> trackers(ServerLevel level, BlockPos turret, Collection<BlockPos> nodes) {
+    public static List<WallTrackerBlockEntity> trackers(ServerLevel level, BlockPos turret, Collection<BlockPos> nodes, double range) {
         var out = new ArrayList<WallTrackerBlockEntity>();
         for (var node : nodes)
-            if (node.distSqr(turret) <= SweepAim.RANGE * SweepAim.RANGE && level.isLoaded(node)
+            if (node.distSqr(turret) <= range * range && level.isLoaded(node)
                     && level.getBlockEntity(node) instanceof WallTrackerBlockEntity tracker) out.add(tracker);
         return out;
     }
@@ -221,23 +233,37 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     /** Where to aim to reach this body: its middle, or its head when only that shows. */
     public Optional<Vec3> aimAt(LivingEntity body) {
         var muzzle = muzzle();
+        var modules = modules();
         for (var point : List.of(body.getBoundingBox().getCenter(), body.getEyePosition()))
-            if (SweepAim.inArc(muzzle, facingYaw(), point, SweepAim.RANGE, SweepAim.HALF_ARC)
-                    && TurretSight.clear(level, worldPosition, muzzle, point)) return Optional.of(point);
+            if (SweepAim.inArc(muzzle, facingYaw(), point, modules.range(), modules.halfArc())
+                    && TurretSight.clear(level, worldPosition, muzzle, point, modules.meltsPackedIce())) return Optional.of(point);
         return Optional.empty();
     }
 
-    private List<LivingEntity> seen(List<WallTrackerBlockEntity> trackers) {
+    /** Whoever its trackers see and it can aim at. Sensors II also keep a target that has stopped moving, for a while. */
+    private List<LivingEntity> seen(List<WallTrackerBlockEntity> trackers, long now) {
         var out = new LinkedHashSet<LivingEntity>();
+        var last = new HashMap<Integer, Long>();
         for (var tracker : trackers) for (var entity : tracker.seen())
-            if (entity instanceof LivingEntity body && trips(body) && !spared(body) && aimAt(body).isPresent()) out.add(body);
+            if (entity instanceof LivingEntity body && mayAim(body)) {
+                out.add(body);
+                last.merge(body.getId(), tracker.pingedAt(), Math::max);
+            }
+        for (var body : targets) {
+            var since = moved.get(body.getId());
+            if (since != null && now - since < modules().holdTicks() && mayAim(body) && out.add(body)) last.put(body.getId(), since);
+        }
+        moved = last;
         return List.copyOf(out);
     }
+
+    private boolean mayAim(LivingEntity body) { return trips(body) && !spared(body) && aimAt(body).isPresent(); }
 
     /** Everyone standing on the line straight ahead. */
     private List<LivingEntity> onTheLine(ServerLevel l) {
         var from = muzzle();
-        var end = TurretSight.end(l, worldPosition, from, from.add(Vec3.directionFromRotation(0, facingYaw()).scale(SweepAim.RANGE)));
+        var end = TurretSight.end(l, worldPosition, from, from.add(Vec3.directionFromRotation(0, facingYaw()).scale(modules().range())),
+                modules().meltsPackedIce());
         return l.getEntitiesOfClass(LivingEntity.class, new AABB(from, end).inflate(0.1), body -> trips(body)
                 && (body.getBoundingBox().contains(from) || body.getBoundingBox().clip(from, end).isPresent()));
     }
@@ -275,7 +301,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
             paying = false;
         }
         Set<BlockPos> network = PowerNetworks.component(l, worldPosition);
-        var trackers = trackers(l, worldPosition, network);
+        var trackers = trackers(l, worldPosition, network, modules().range());
         trackers.removeIf(tracker -> !tracker.powered());
         fixedAim = trackers.isEmpty();
         linked = network.size() > 1;
@@ -287,15 +313,15 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
             }
             dark = 0;
         } else if (rate == WATCH_WATTS) dark++;
-        // A turret refused its 40 kW keeps its aim and keeps asking; one refused even its 2 kW sees nothing.
-        if (wantsPower() && linked && (paid || asking == FIRE_WATTS)) {
-            var found = new ArrayList<>(fixedAim ? onTheLine(l) : seen(trackers));
+        // A turret refused its firing power keeps its aim and keeps asking; one refused even its 2 kW sees nothing.
+        if (wantsPower() && linked && (paid || asking != WATCH_WATTS)) {
+            var found = new ArrayList<>(fixedAim ? onTheLine(l) : seen(trackers, l.getGameTime()));
             var muzzle = muzzle();
             found.sort(Comparator.comparingDouble((Entity body) -> body.getBoundingBox().getCenter().distanceToSqr(muzzle)));
             targets = List.copyOf(found);
             lased = targets.isEmpty() || !paid ? 0 : Math.min(LASER_TICKS, lased + 1);
-            asking = targets.isEmpty() ? WATCH_WATTS : FIRE_WATTS;
-            firing = paid && rate == FIRE_WATTS && lased == LASER_TICKS;
+            asking = targets.isEmpty() ? WATCH_WATTS : modules().fireWatts();
+            firing = paid && rate != WATCH_WATTS && lased == LASER_TICKS;
         } else rest();
         var before = heat;
         if (firing) fire(l);
@@ -361,9 +387,9 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         var muzzle = muzzle();
         var direction = pointing(next(), true);
         shots++;
-        bolts.shoot(muzzle, direction, SweepAim.RANGE, TurretBolts.DAMAGE);
+        bolts.shoot(muzzle, direction, modules());
         PacketDistributor.sendToPlayersTrackingChunk(l, new ChunkPos(worldPosition),
-                new SweepBoltPayload(worldPosition, muzzle, direction, (float) SweepAim.RANGE));
+                new SweepBoltPayload(worldPosition, muzzle, direction, (float) modules().range()));
     }
 
     /** Whoever the next bolt is for. */
@@ -388,7 +414,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         var body = firing ? next() : body(mode.pick(candidates()).orElseThrow());
         var muzzle = muzzle();
         var direction = pointing(body, firing);
-        double length = body.getBoundingBox().clip(muzzle, muzzle.add(direction.scale(SweepAim.RANGE + 1)))
+        double length = body.getBoundingBox().clip(muzzle, muzzle.add(direction.scale(modules().range() + 1)))
                 .orElse(body.getBoundingBox().getCenter()).distanceTo(muzzle);
         int flags = (firing ? SweepAimPayload.FIRING : paid ? SweepAimPayload.LASER : 0)
                 | (heat.pastLimit() ? SweepAimPayload.PAST_LIMIT : 0);
@@ -429,13 +455,13 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
                 : firing ? Status.FIRING : paid ? Status.WATCHING : Status.NO_POWER;
         if (getBlockState().getValue(SweepTurretBlock.STATUS) != status)
             l.setBlock(worldPosition, getBlockState().setValue(SweepTurretBlock.STATUS, status), 3);
-        var look = new Look(turns, BarrelWear.stage(wear), fixedAim, vacuum, (int) (Math.min(1, heat.heat()) * 16));
+        var look = new Look(turns, BarrelWear.stage(wear), fixedAim, vacuum, (int) (Math.min(1, heat.heat()) * 16), modules());
         if (!look.equals(shown)) l.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
         shown = look;
     }
 
     /** What the renderer needs beside the block state. */
-    private record Look(int turns, int burnt, boolean fixedAim, boolean vacuum, int heat) {}
+    private record Look(int turns, int burnt, boolean fixedAim, boolean vacuum, int heat, TurretModules modules) {}
 
     @Override public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         var tag = super.getUpdateTag(registries);
@@ -444,6 +470,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         tag.putDouble("heat", heat.heat());
         tag.putBoolean("fixed_aim", fixedAim);
         tag.putBoolean("vacuum", vacuum);
+        saveModules(tag, registries);
         return tag;
     }
 
@@ -464,6 +491,10 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         super.setRemoved();
     }
 
+    private void saveModules(CompoundTag tag, HolderLookup.Provider registries) {
+        tag.put("modules", ContainerHelper.saveAllItems(new CompoundTag(), slots.getItems(), registries));
+    }
+
     @Override protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
         tag.putBoolean("armed", armed);
@@ -475,6 +506,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         tag.putInt("wear", wear);
         tag.putInt("kills", kills);
         tag.putBoolean("boot", boot);
+        saveModules(tag, registries);
         tag.putLongArray("hot", hot.stream().mapToLong(BlockPos::asLong).toArray());
         placer.ifPresent(profile -> {
             tag.putUUID("placer", profile.getId());
@@ -494,6 +526,8 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         fixedAim = !tag.contains("fixed_aim") || tag.getBoolean("fixed_aim");
         vacuum = tag.getBoolean("vacuum");
         boot = !tag.contains("boot") || tag.getBoolean("boot");
+        slots.getItems().clear();
+        ContainerHelper.loadAllItems(tag.getCompound("modules"), slots.getItems(), registries);
         hot = Arrays.stream(tag.getLongArray("hot")).mapToObj(BlockPos::of).toList();
         placer = tag.hasUUID("placer") ? Optional.of(new GameProfile(tag.getUUID("placer"), tag.getString("placer_name"))) : Optional.empty();
     }

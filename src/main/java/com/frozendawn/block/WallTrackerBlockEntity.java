@@ -53,6 +53,9 @@ public final class WallTrackerBlockEntity extends BlockEntity implements Powered
     /** The last paid ping as the base feed draws it, bearings from north: live dots, then trails, each nearest first. */
     public List<TrackerDot> dots() { return dots; }
 
+    /** The game time of the last paid ping, or {@code Long.MIN_VALUE} before one. */
+    public long pingedAt() { return pingedAt; }
+
     /** Whether it is paid for and still pinging: a loaded tracker in a chunk that does not tick has nothing new to say. */
     public boolean reporting() { return powered && level != null && level.getGameTime() - pingedAt <= TrackerScan.PING_TICKS; }
 
