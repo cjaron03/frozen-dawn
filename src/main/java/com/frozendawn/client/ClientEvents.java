@@ -458,6 +458,7 @@ public class ClientEvents {
         event.register(ModMenuTypes.ICARUS_CONTROLLER.get(), IcarusControllerScreen::new);
         event.register(ModMenuTypes.PIXIE.get(), PixieScreen::new);
         event.register(ModMenuTypes.POWER_MONITOR.get(), PowerMonitorScreen::new);
+        event.register(ModMenuTypes.SWEEP_TURRET.get(), SweepTurretScreen::new);
         event.register(ModMenuTypes.UPLINK_CONSOLE.get(), UplinkConsoleScreen::new);
         event.register(ModMenuTypes.PLUMB_LINE.get(), PlumbLineScreen::new);
         event.register(ModMenuTypes.INDUCTION_FURNACE.get(), InductionFurnaceScreen::new);

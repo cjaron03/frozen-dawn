@@ -139,7 +139,7 @@ public final class SweepTurretBlock extends Block implements EntityBlock {
                 turret.setArmed(!turret.armed());
                 player.displayClientMessage(Component.translatable("message.frozendawn.sweep_turret."
                         + (turret.armed() ? "armed" : "disarmed")), true);
-            }
+            } else player.openMenu(turret, buffer -> SweepTurretMenu.open(buffer, turret));
         }
         return InteractionResult.sidedSuccess(level.isClientSide());
     }

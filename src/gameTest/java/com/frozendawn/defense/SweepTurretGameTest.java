@@ -21,6 +21,8 @@ import com.frozendawn.item.PowerCellItem;
 import com.frozendawn.power.PowerLinkRules;
 import com.frozendawn.power.PowerNetworks;
 import com.mojang.authlib.GameProfile;
+import io.netty.channel.Channel;
+import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -30,7 +32,14 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.PacketSendListener;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
@@ -61,7 +70,7 @@ public final class SweepTurretGameTest {
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "sweep_turret_placing", timeoutTicks = 200)
     public static void aPlacedTurretIsOff(GameTestHelper h) {
         ready(h, s -> s.thenExecute(() -> {
-            var player = player(h, X, 1);
+            var player = viewer(h);
             var turret = placeByHand(h, player, new ItemStack(ModItems.SWEEP_TURRET.get()));
             h.assertTrue(turret.facingYaw() == 0, "It faces away from whoever placed it: " + turret.facingYaw());
             h.assertTrue(turret.placer().map(GameProfile::getId).filter(player.getUUID()::equals).isPresent(), "It knows its placer");
@@ -432,6 +441,22 @@ public final class SweepTurretGameTest {
     /** A wall across the arc, four blocks ahead. */
     static void wall(GameTestHelper h, Block block) {
         for (int x = 5; x <= 15; x++) for (int y = 3; y <= 7; y++) h.setBlock(new BlockPos(x, y, 6), block);
+    }
+
+    /** A player beside the turret whose connection can carry a menu: NeoForge asks its channel what the client understands. */
+    static ServerPlayer viewer(GameTestHelper h) {
+        var player = player(h, X, 1);
+        var channel = new EmbeddedChannel();
+        var connection = new Connection(PacketFlow.SERVERBOUND) {
+            @Override public Channel channel() { return channel; }
+        };
+        player.connection = new ServerGamePacketListenerImpl(player.server, connection, player,
+                CommonListenerCookie.createInitial(player.getGameProfile(), false)) {
+            @Override public void send(Packet<?> packet) {}
+            @Override public void send(Packet<?> packet, PacketSendListener listener) {}
+            @Override public void send(CustomPacketPayload payload) {}
+        };
+        return player;
     }
 
     static void use(GameTestHelper h, ServerPlayer player) {
