@@ -178,6 +178,9 @@ public class ModBlocks {
     public static final DeferredBlock<com.frozendawn.block.ArcFenceGateBlock> ARC_FENCE_GATE = BLOCKS.register("arc_fence_gate",
             () -> new com.frozendawn.block.ArcFenceGateBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
                     .strength(3f, 6f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.BLOCK)));
+    public static final DeferredBlock<com.frozendawn.block.SweepTurretBlock> SWEEP_TURRET = BLOCKS.register("sweep_turret",
+            () -> new com.frozendawn.block.SweepTurretBlock(BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_GRAY)
+                    .strength(3f).requiresCorrectToolForDrops().sound(SoundType.METAL).noOcclusion().pushReaction(PushReaction.DESTROY)));
 
     public static final DeferredBlock<com.frozendawn.block.UplinkConsoleBlock> UPLINK_CONSOLE = BLOCKS.register("uplink_console",
             () -> new com.frozendawn.block.UplinkConsoleBlock(BlockBehaviour.Properties.of().strength(4f).requiresCorrectToolForDrops().sound(SoundType.METAL).pushReaction(PushReaction.BLOCK)

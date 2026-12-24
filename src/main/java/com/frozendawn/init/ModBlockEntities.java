@@ -121,6 +121,8 @@ public class ModBlockEntities {
             BLOCK_ENTITIES.register("arc_fence_post", () -> BlockEntityType.Builder.of(com.frozendawn.block.ArcFencePostBlockEntity::new,ModBlocks.ARC_FENCE_POST.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.frozendawn.block.ArcFenceGateBlockEntity>> ARC_FENCE_GATE =
             BLOCK_ENTITIES.register("arc_fence_gate", () -> BlockEntityType.Builder.of(com.frozendawn.block.ArcFenceGateBlockEntity::new,ModBlocks.ARC_FENCE_GATE.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.frozendawn.block.SweepTurretBlockEntity>> SWEEP_TURRET =
+            BLOCK_ENTITIES.register("sweep_turret", () -> BlockEntityType.Builder.of(com.frozendawn.block.SweepTurretBlockEntity::new,ModBlocks.SWEEP_TURRET.get()).build(null));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.frozendawn.shepherd.ShepherdDockBlockEntity>> CS1_DOCK =
             BLOCK_ENTITIES.register("cs1_dock", () -> BlockEntityType.Builder.of(com.frozendawn.shepherd.ShepherdDockBlockEntity::new, ModBlocks.CS1_DOCK.get(), ModBlocks.VAULT_CS1_DOCK.get()).build(null));
