@@ -361,6 +361,10 @@ def shardReports = { Closure<File> directory -> (0..<gameTestShards).collectMany
 // shard gets a capped heap and its share of the cores. Its gc.log is copied back with the rest of its run directory.
 def gameTestShardHeap = providers.gradleProperty('fdShardHeap').getOrElse('3g')
 def gameTestShardGcThreads = Math.max(1, Runtime.runtime.availableProcessors().intdiv(gameTestShards))
+// A server that starts no batch and finishes no test for this long is stuck, in a test or while shutting down, and it
+// holds the machine's gate lock. Its threads and heap are saved beside its report, it is stopped, and the gate fails.
+// The longest quiet spell in 22 passing runs was 174 s (2026-12-27).
+def gameTestStallSeconds = providers.gradleProperty('fdStallSeconds').map { it as int }.getOrElse(600)
 // One gate's servers at a time on this machine, whichever checkout runs it: two gates side by side each ran about half
 // as fast. A second gate waits here and says whose gate it waits for. The lock lives in the shared Gradle home, and the
 // operating system drops it if its holder dies. Never read the file from the holding JVM: closing any other handle on
@@ -429,14 +433,44 @@ def registerShardedRun = { String name, String runName, Closure<File> shardDirec
                     builder.environment().putAll(server.environmentProperty.get())
                     processes << builder.start()
                 }
+                def progressed = new java.util.concurrent.atomic.AtomicLongArray(processes.size())
+                processes.indices.each { progressed.set(it, System.nanoTime()) }
                 def pumps = processes.withIndex().collect { process, shard ->
-                    Thread.start { process.inputStream.eachLine { log.lifecycle("[shard ${shard}] ${it}") } }
+                    Thread.start {
+                        def bar = null
+                        process.inputStream.eachLine { line ->
+                            log.lifecycle("[shard ${shard}] ${line}")
+                            // The server prints its progress bar whether or not it moved.
+                            def at = line.indexOf('GameTestServer]: [')
+                            def now = at < 0 ? bar : line.substring(at)
+                            if (now != bar || line.contains('Running test batch')) progressed.set(shard, System.nanoTime())
+                            bar = now
+                        }
+                    }
+                }
+                def stalled = [] as Set
+                while (processes.any { it.alive }) {
+                    Thread.sleep(1_000)
+                    processes.eachWithIndex { process, shard ->
+                        if (!process.alive || shard in stalled || System.nanoTime() - progressed.get(shard) < gameTestStallSeconds * 1_000_000_000L) return
+                        stalled << shard
+                        log.error("Shard ${shard} made no progress for ${gameTestStallSeconds} s; stopping it")
+                        def jcmd = server.javaLauncher.get().metadata.installationPath.file('bin/jcmd').asFile.absolutePath
+                        [['Thread.print', 'stall-threads.txt'], ['GC.heap_dump', 'stall-heap.txt', new File(shardDirectory(shard), 'stall.hprof').absolutePath]].each { ask ->
+                            def dump = new ProcessBuilder([jcmd, process.pid().toString(), ask[0]] + ask.drop(2))
+                                    .redirectErrorStream(true).redirectOutput(new File(shardDirectory(shard), ask[1])).start()
+                            if (!dump.waitFor(120, java.util.concurrent.TimeUnit.SECONDS)) dump.destroyForcibly()
+                        }
+                        process.destroyForcibly()
+                    }
                 }
                 def exits = processes.collect { it.waitFor() }
                 pumps*.join()
                 def failed = exits.withIndex().findAll { exit, shard -> exit != 0 }
                 if (!failed.isEmpty())
-                    throw new GradleException('GameTest servers exited with failures: ' + failed.collect { exit, shard -> "shard ${shard} exit ${exit}" }.join(', '))
+                    throw new GradleException('GameTest servers exited with failures: ' + failed.collect { exit, shard ->
+                        shard in stalled ? "shard ${shard} stalled, see ${new File(shardDirectory(shard), 'stall-threads.txt')}" : "shard ${shard} exit ${exit}"
+                    }.join(', '))
                 passed = true
             } finally {
                 try {
