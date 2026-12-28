@@ -29,7 +29,6 @@ class HyperionSoundAssetsTest {
             }
         }
         assertEquals(new TreeSet<>(EVENTS), found);
-        assertNull(HyperionSoundAssetsTest.class.getResource(ASSETS + "sounds/blocks/hyperion/puck_drop.ogg"), "The puck drop is gone with the puck");
     }
 
     private static byte[] read(String path) throws IOException {

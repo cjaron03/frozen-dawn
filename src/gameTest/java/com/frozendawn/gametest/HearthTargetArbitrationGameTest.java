@@ -86,8 +86,8 @@ public class HearthTargetArbitrationGameTest {
      */
     private static final int CONTROL_TICKS = 130;
 
-    /** Ten swaps' worth of arbitration, far more than one assessment needs. */
-    private static final int ARBITRATION_TICKS = 300;
+    /** Five swaps' worth of arbitration, more than twice what one assessment needs. */
+    private static final int ARBITRATION_TICKS = 150;
 
     /**
      * A resident Architect must still finish an assessment when two players keep swapping which

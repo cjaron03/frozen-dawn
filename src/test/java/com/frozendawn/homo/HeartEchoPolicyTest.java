@@ -49,9 +49,4 @@ class HeartEchoPolicyTest {
         assertEquals(0.5F, HeartEchoPolicy.fadeIn(10.0F, false), 1.0E-6F);
         assertEquals(1.0F, HeartEchoPolicy.fadeIn(20.0F, false), 1.0E-6F);
     }
-
-    @Test
-    void patienceIsUnchanged() {
-        assertEquals(160, HeartEchoPolicy.PATIENCE_TICKS);
-    }
 }

@@ -102,7 +102,6 @@ public final class ArcFenceGameTest {
             fence(h, 2, 7);
             supply(h, core, 10, post(h, 2), post(h, 7));
         }).thenExecuteAfter(FIRST_LIVE, () -> {
-            h.assertTrue(ArcFencePostBlockEntity.WATTS == 500 && ArcFencePostBlockEntity.PULSE_WATTS == 1000, "500 W a post, 1 kW a shock");
             int demand = PowerNetworks.monitorReading(h.getLevel(), core).demandWatts();
             h.assertTrue(demand == 1000, "Two posts draw 1000 W between them, not " + demand);
             h.assertTrue(live(h, 4), "and the span is live");

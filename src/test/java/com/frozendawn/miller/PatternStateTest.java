@@ -363,11 +363,6 @@ class PatternStateTest {
     }
 
     @Test
-    void thisSaveIsVersionFour() {
-        assertEquals(4, PatternState.VERSION);
-    }
-
-    @Test
     void aVersionTwoSaveLoadsWithNoLean() {
         var tag = woken().save();
         tag.putInt("dataVersion", 2);

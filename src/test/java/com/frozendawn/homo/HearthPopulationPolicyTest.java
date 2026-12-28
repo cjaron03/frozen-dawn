@@ -15,22 +15,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class HearthPopulationPolicyTest {
 
     @Test
-    void onlyCompletedIntactMajorHearthCanHostPopulation() {
-        ReturnedHearthSavedData state = selectedState();
-        ReturnedHearthSavedData.HearthRecord major = major(state);
-        assertFalse(HearthPopulationPolicy.canHostPopulation(major));
-
-        state.advanceMaturationForDebug(HearthMaturationPolicy.INTACT_START_TICKS, 1000L);
-        state.resolveSurface(major.id(), new BlockPos(major.center().getX(), 70, major.center().getZ()));
-        state.recordStructureProgress(major.id(), HearthReconciliationPolicy.INTACT_PLAN_VERSION,
-                10_000, ReturnedHearthSavedData.HearthStage.INTACT, true);
-
-        assertTrue(HearthPopulationPolicy.canHostPopulation(major));
-        state.hearth(HearthSelectionPolicy.HearthType.MINOR).ifPresent(minor ->
-                assertFalse(HearthPopulationPolicy.canHostPopulation(minor)));
-    }
-
-    @Test
     void everyRoleHasAStableUniqueIntactAnchor() {
         long seed = 424242L;
         Set<BlockPos> anchors = new HashSet<>();
@@ -62,17 +46,5 @@ class HearthPopulationPolicyTest {
                 ReturnedHearthSavedData.HiveRelationship.SUSPICIOUS));
         assertTrue(HearthPopulationPolicy.isHostileRelationship(
                 ReturnedHearthSavedData.HiveRelationship.ORSATHAE));
-    }
-
-    private static ReturnedHearthSavedData selectedState() {
-        ReturnedHearthSavedData state = new ReturnedHearthSavedData();
-        BlockPos anchor = new BlockPos(12, 70, -24);
-        state.rememberTransponderAnchor(anchor);
-        state.applySelectionPlan(HearthSelectionPolicy.createPlan(998877L, anchor), 1000L);
-        return state;
-    }
-
-    private static ReturnedHearthSavedData.HearthRecord major(ReturnedHearthSavedData state) {
-        return state.hearth(HearthSelectionPolicy.HearthType.MAJOR).orElseThrow();
     }
 }

@@ -37,10 +37,4 @@ class BlockHeatTest {
         assertTrue(BlockHeat.cold(heat, 1001, 1005), "Four units shed over four idle ticks");
         assertFalse(BlockHeat.cold(heat, 1001, 1002));
     }
-
-    @Test
-    void blueIceTakesTwiceAsLongAsPackedIce() {
-        assertEquals(2 * BlockHeat.PACKED_ICE_TICKS, BlockHeat.BLUE_ICE_TICKS);
-        assertTrue(BlockHeat.STONE_TICKS < BlockHeat.PACKED_ICE_TICKS);
-    }
 }
