@@ -4,6 +4,7 @@ import com.frozendawn.defense.BarrelWear;
 import com.frozendawn.init.ModBlockEntities;
 import com.frozendawn.init.ModDataComponents;
 import com.frozendawn.init.ModItems;
+import com.frozendawn.item.TurretModuleItem;
 import java.util.List;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
@@ -11,6 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -115,6 +117,13 @@ public final class SweepTurretBlock extends Block implements EntityBlock {
         return state.rotate(mirror.getRotation(state.getValue(FACING)));
     }
 
+    /** Its modules drop however it goes, a wreck's too. */
+    @Override protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moving) {
+        if (!state.is(next.getBlock()) && level.getBlockEntity(pos) instanceof SweepTurretBlockEntity turret)
+            Containers.dropContents(level, pos, turret.moduleSlots());
+        super.onRemove(state, level, pos, next, moving);
+    }
+
     /** Coil scrap mends a worn barrel. */
     @Override protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
             InteractionHand hand, BlockHitResult hit) {
@@ -131,8 +140,9 @@ public final class SweepTurretBlock extends Block implements EntityBlock {
     }
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (player.getMainHandItem().is(ModItems.CONDUIT_BINDER) || player.getOffhandItem().is(ModItems.CONDUIT_BINDER)
-                || !player.getMainHandItem().isEmpty()) return InteractionResult.PASS;
+        var held = player.getMainHandItem();
+        if (player.getOffhandItem().is(ModItems.CONDUIT_BINDER) || !held.isEmpty() && !(held.getItem() instanceof TurretModuleItem))
+            return InteractionResult.PASS;
         if (!level.isClientSide() && !player.isSpectator() && level.getBlockEntity(pos) instanceof SweepTurretBlockEntity turret) {
             if (turret.wrecked()) player.displayClientMessage(Component.translatable("message.frozendawn.sweep_turret.wrecked"), true);
             else if (player.isShiftKeyDown()) {
