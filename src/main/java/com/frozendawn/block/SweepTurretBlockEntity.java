@@ -36,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentMap;
@@ -49,6 +50,7 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -69,6 +71,8 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     private static final int LASER_TICKS = 10;
     /** Longer without its 25 kW than any wait for a first allocation, so the screen boots again once power is back. */
     private static final int DARK_TICKS = 30;
+    /** Ticks between an idle soul's looks about for whoever is nearest. */
+    private static final int LOOK_EVERY = 5;
     /** Armed turrets of one owner on one network that make a perimeter. */
     private static final int PERIMETER = 4;
     /** Degrees a turn moves the arc, and how many turns a wall leaves room for each way. */
@@ -95,6 +99,8 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     private int lased, reload, shots;
     private final TurretBolts bolts = new TurretBolts();
     private Optional<SweepAimPayload> aim = Optional.empty();
+    /** Whom an idle soul is looking at. */
+    private Optional<LivingEntity> watched = Optional.empty();
     /** What the clients were last told to draw. */
     private Look shown;
     /** The air it cools in, read once a second: how long it could fire from cold, and whether there is any. */
@@ -133,6 +139,8 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     public int kills() { return kills; }
     public TurretModuleSlots moduleSlots() { return slots; }
     public TurretModules modules() { return slots.modules(); }
+    /** An Architect Soul in it, with the Sensors II it needs: it finds monsters by itself. */
+    public boolean awake() { return modules().awake(); }
     public void countKill() { kills++; setChanged(); }
     public Optional<GameProfile> placer() { return placer; }
     public void placedBy(GameProfile profile) { placer = Optional.of(new GameProfile(profile.getId(), profile.getName())); changed(); }
@@ -215,7 +223,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
 
     /** What it has in its sights, nearest first. */
     public List<LivingEntity> targets() { return targets; }
-    /** No paid tracker on its network: it watches one line, straight ahead. */
+    /** No paid tracker on its network and no soul awake in it: it watches one line, straight ahead. */
     public boolean fixedAim() { return fixedAim; }
     public boolean isFiring() { return firing; }
     /** Where the gun points, as last sent to the clients around it. */
@@ -231,8 +239,9 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     }
 
     /** Where to aim to reach this body: its middle, or its head when only that shows. */
-    public Optional<Vec3> aimAt(LivingEntity body) {
-        var muzzle = muzzle();
+    public Optional<Vec3> aimAt(LivingEntity body) { return aimFrom(muzzle(), body); }
+
+    private Optional<Vec3> aimFrom(Vec3 muzzle, LivingEntity body) {
         var modules = modules();
         for (var point : List.of(body.getBoundingBox().getCenter(), body.getEyePosition()))
             if (SweepAim.inArc(muzzle, facingYaw(), point, modules.range(), modules.halfArc())
@@ -258,6 +267,25 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     }
 
     private boolean mayAim(LivingEntity body) { return trips(body) && !spared(body) && aimAt(body).isPresent(); }
+
+    /** The monsters an awake soul sees for itself, whether they move or not. */
+    private List<LivingEntity> hunted(ServerLevel l) {
+        return around(l, body -> hunts(body) && aimAt(body).isPresent());
+    }
+
+    private boolean hunts(LivingEntity body) { return trips(body) && body instanceof Enemy && !spared(body); }
+
+    private List<LivingEntity> around(ServerLevel l, Predicate<LivingEntity> which) {
+        return l.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(muzzle(), 0, 0, 0).inflate(modules().range()), which);
+    }
+
+    /** Whoever stands nearest an idle soul, friend or not. */
+    private Optional<LivingEntity> nearest(ServerLevel l) {
+        var muzzle = muzzle();
+        return around(l, body -> body.isAlive() && !(body instanceof ArmorStand) && !body.isSpectator()).stream()
+                .sorted(Comparator.comparingDouble(body -> body.getBoundingBox().getCenter().distanceToSqr(muzzle)))
+                .filter(body -> aimAt(body).isPresent()).findFirst();
+    }
 
     /** Everyone standing on the line straight ahead. */
     private List<LivingEntity> onTheLine(ServerLevel l) {
@@ -303,7 +331,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         Set<BlockPos> network = PowerNetworks.component(l, worldPosition);
         var trackers = trackers(l, worldPosition, network, modules().range());
         trackers.removeIf(tracker -> !tracker.powered());
-        fixedAim = trackers.isEmpty();
+        fixedAim = !awake() && trackers.isEmpty();
         linked = network.size() > 1;
         if (!wantsPower()) dark = dark > DARK_TICKS ? dark : 0;
         else if (paid) {
@@ -315,7 +343,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         } else if (rate == WATCH_WATTS) dark++;
         // A turret refused its firing power keeps its aim and keeps asking; one refused even its 25 kW sees nothing.
         if (wantsPower() && linked && (paid || asking != WATCH_WATTS)) {
-            var found = new ArrayList<>(fixedAim ? onTheLine(l) : seen(trackers, l.getGameTime()));
+            var found = new ArrayList<>(awake() ? hunted(l) : fixedAim ? onTheLine(l) : seen(trackers, l.getGameTime()));
             var muzzle = muzzle();
             found.sort(Comparator.comparingDouble((Entity body) -> body.getBoundingBox().getCenter().distanceToSqr(muzzle)));
             targets = List.copyOf(found);
@@ -330,7 +358,9 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
             if (!heat.equals(TurretHeat.COOL)) heat = heat.rest(vacuum, cutoff);
         }
         glow(l, firing ? radiators : List.of());
-        aim = aiming();
+        if (!awake() || !wantsPower() || !linked || !paid || !targets.isEmpty()) watched = Optional.empty();
+        else if (l.getGameTime() % LOOK_EVERY == 0) watched = nearest(l);
+        aim = targets.isEmpty() ? watched.map(this::looking) : aiming();
         aim.ifPresent(payload -> PacketDistributor.sendToPlayersTrackingChunk(l, new ChunkPos(worldPosition), payload));
         track(l);
         if (armed && l.getGameTime() % 20 == 1) perimeter(l, network);
@@ -408,9 +438,8 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         return at.subtract(muzzle).normalize();
     }
 
-    /** Where the gun points now, for the clients that draw it. Nothing without a target. */
+    /** Where the gun points now at its targets, for the clients that draw it. */
     private Optional<SweepAimPayload> aiming() {
-        if (targets.isEmpty()) return Optional.empty();
         var body = firing ? next() : body(mode.pick(candidates()).orElseThrow());
         var muzzle = muzzle();
         var direction = pointing(body, firing);
@@ -418,8 +447,15 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
                 .orElse(body.getBoundingBox().getCenter()).distanceTo(muzzle);
         int flags = (firing ? SweepAimPayload.FIRING : paid ? SweepAimPayload.LASER : 0)
                 | (heat.pastLimit() ? SweepAimPayload.PAST_LIMIT : 0);
-        return Optional.of(new SweepAimPayload(worldPosition, SweepAim.yaw(Vec3.ZERO, direction), -SweepAim.up(Vec3.ZERO, direction),
-                (float) length, (float) Math.min(1, heat.heat()), flags));
+        return Optional.of(pointer(direction, length, flags));
+    }
+
+    /** Turned to a body with the laser off. */
+    private SweepAimPayload looking(LivingEntity body) { return pointer(pointing(body, false), 0, 0); }
+
+    private SweepAimPayload pointer(Vec3 direction, double length, int flags) {
+        return new SweepAimPayload(worldPosition, SweepAim.yaw(Vec3.ZERO, direction), -SweepAim.up(Vec3.ZERO, direction),
+                (float) length, (float) Math.min(1, heat.heat()), flags);
     }
 
     /** Remembers this tick's targets for the next. A player's own speed is not kept on the server, so everyone's is measured. */

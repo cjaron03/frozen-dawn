@@ -1,5 +1,6 @@
 package com.frozendawn.defense;
 
+import static com.frozendawn.defense.SweepTurretBoltsGameTest.tough;
 import static com.frozendawn.defense.SweepTurretGameTest.*;
 import static com.frozendawn.defense.TrackerFixtures.*;
 import static com.frozendawn.defense.TurretModulesGameTest.HAND;
@@ -12,15 +13,23 @@ import com.frozendawn.FrozenDawn;
 import com.frozendawn.block.SweepTurretBlockEntity;
 import com.frozendawn.block.TurretModuleSlots;
 import com.frozendawn.gametest.GameTestTemplates;
+import com.frozendawn.init.ModEntities;
 import com.frozendawn.init.ModItems;
+import com.frozendawn.network.SweepAimPayload;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -92,7 +101,74 @@ public final class SoulTurretGameTest {
         }).thenSucceed());
     }
 
+    // ---------------------------------------------------------------- sight
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "soul_turret_sight", timeoutTicks = 300)
+    public static void aStillBodyIsSeenWithoutATracker(GameTestHelper h) {
+        Mob[] body = {null};
+        ready(h, s -> s.thenExecute(() -> {
+            awake(h);
+            body[0] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 8));
+        }).thenWaitUntil(() -> h.assertTrue(turret(h).isFiring() && turret(h).targets().contains(body[0]), "It fires at a body that never moved")
+        ).thenExecute(() -> h.assertTrue(!turret(h).fixedAim() && turret(h).drawnWatts() == 130_000,
+                "by its own sight, on 130 kW: " + turret(h).drawnWatts())).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "soul_turret_sight_spares", timeoutTicks = 300)
+    public static void itSparesWhateverIsNoMonster(GameTestHelper h) {
+        ready(h, s -> s.thenExecute(() -> {
+            awake(h);
+            still(h, EntityType.COW, X, 4, Z + 4);
+            still(h, EntityType.VILLAGER, X - 2, 4, Z + 6);
+            still(h, EntityType.WOLF, X + 2, 4, Z + 6).setTame(true, false);
+            still(h, ModEntities.ARCHITECT.get(), X - 3, 4, Z + 9).setNoAi(true);
+            player(h, X + 3, Z + 9);
+        }).thenIdle(PAID).thenExecuteFor(40, () -> h.assertTrue(!turret(h).fixedAim() && turret(h).targets().isEmpty()
+                && turret(h).drawnWatts() == 25_000, "Nobody to shoot: " + turret(h).targets() + ", " + turret(h).drawnWatts())).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "soul_turret_sight_asleep", timeoutTicks = 300)
+    public static void aSleepingSoulChangesNothing(GameTestHelper h) {
+        ready(h, s -> s.thenExecute(() -> {
+            awake(h);
+            turret(h).moduleSlots().setItem(1, new ItemStack(item(1)));
+            still(h, EntityType.ZOMBIE, X + 3, 4, Z + 8);
+        }).thenIdle(PAID).thenExecuteFor(40, () -> h.assertTrue(turret(h).fixedAim() && turret(h).targets().isEmpty()
+                && turret(h).aim().isEmpty(), "Ordinary without Sensors II")).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "soul_turret_sight_idle", timeoutTicks = 300)
+    public static void itLooksAtWhoeverIsNearest(GameTestHelper h) {
+        ServerPlayer[] player = {null};
+        Mob[] cow = {null};
+        ready(h, s -> s.thenExecute(() -> {
+            awake(h);
+            player[0] = player(h, X + 2, Z + 4);
+            cow[0] = still(h, EntityType.COW, X - 2, 4, Z + 8);
+        }).thenIdle(PAID + 5).thenExecute(() -> {
+            looksAt(h, player[0]);
+            player[0].setGameMode(GameType.CREATIVE);
+        }).thenExecuteAfter(6, () -> {
+            looksAt(h, player[0]);
+            player[0].setGameMode(GameType.SPECTATOR);
+        }).thenExecuteAfter(6, () -> looksAt(h, cow[0])).thenSucceed());
+    }
+
+    private static void looksAt(GameTestHelper h, LivingEntity body) {
+        h.assertTrue(turret(h).aim().isPresent(), "It looks at somebody");
+        var look = turret(h).aim().get();
+        float yaw = SweepAim.yaw(turret(h).muzzle(), body.position());
+        h.assertTrue(!look.has(SweepAimPayload.LASER) && !look.has(SweepAimPayload.FIRING), "Laser off");
+        h.assertTrue(Math.abs(Mth.degreesDifference(look.yaw(), yaw)) < 2, "Turned to them: " + look.yaw() + " for " + yaw);
+    }
+
     // ---------------------------------------------------------------- fixtures
+
+    /** An armed turret with an awake soul, on a full bank and no tracker. */
+    private static void awake(GameTestHelper h) {
+        soul(armed(h));
+        bank(h, 2_000_000);
+    }
 
     static ItemStack souls(int count) { return new ItemStack(ModItems.ARCHITECT_SOUL.get(), count); }
 
