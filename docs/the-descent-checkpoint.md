@@ -144,7 +144,7 @@ Built:
 - No text, sound or saved state is added. No lang file names her.
 
 Verification:
-- Unit tests: `HeartEchoPolicyTest` (`onlyTheLastNodeIsTheFounders`, `herFadeTakesForty`, `patienceIsUnchanged`), `FounderEchoChoiceTest` (`eachSpawnChoosesAfresh`), `FounderEchoModelTest` (`herHeightMatchesAnEcho`, `sheHasNoLegs`).
+- Unit tests: `HeartEchoPolicyTest` (`onlyTheLastNodeIsTheFounders`, `herFadeTakesForty`), `FounderEchoChoiceTest` (`eachSpawnChoosesAfresh`), `FounderEchoModelTest` (`herHeightMatchesAnEcho`, `sheHasNoLegs`).
 - GameTests: `FounderEchoGameTest` (`aWatcherIsNeverTheFounder`) and `HelionDescentClearanceGameTest` (`aPromisedHallKeepsClearOfTheDescent`, `theFirstHallKeepsItsVaultClearOfTheDescent`, `theUplinkPromisesNoHallNearTheDescent`, `aDescentKeepsClearOfTheTerminusVault`), each red first.
 
 Owner's visual pass, "Founder Echo Check" (`python3 tools/prepare_the_descent_playtest.py --source <closed level.dat> --save echo`), git-ignored in this worktree's `run-lab/saves`. The save starts with nodes 1 to 4 broken, the 1816 portrait behind the spawn, and chat buttons for the pit, load 60, node 5, resets and a node 3 Echo. It now starts in Creative: in Survival the Hearth's residents and the scavenger waves from the broken nodes kept killing the owner, and Cognitive Load and the Echo still work in Creative. The owner's unprompted account: "OH shit the echos look like her!" (one after another, not at once). Then, on the checklist (outline against the portrait, the slow fade, gaze, strike, a plain node 3 Echo, no text): "everything checks out".
