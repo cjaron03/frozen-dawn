@@ -646,7 +646,7 @@ public final class RoomThermalManager {
     public record Snapshot(long id,int cells,boolean sealed,boolean suspended,boolean airPresent,double airTemperature,
             double structureTemperature,double feltTemperature,double airCapacity,double structureCapacity,double conductance,
             double heaterPower,double passivePower,long profileBuilds,double totalEnergy,double ledgerNet,int coolingVents,double coolingConductance) {}
-    private static Snapshot snapshot(ServerLevel level,Runtime rt,Binding binding,Map<BlockPos,Integer> owners) {
+    private static Snapshot snapshot(ServerLevel level,Runtime rt,Binding binding,Map<BlockPos,Integer> owners,double totalEnergy) {
         var room=binding.room;double capacity=capacity(rt,room,owners);
         double structure=RoomHeatMath.temperature(capacity,structureEnergy(rt,room,owners));
         double air=RoomHeatMath.temperature(room.airCapacity(),room.airEnergy);
@@ -656,12 +656,13 @@ public final class RoomThermalManager {
         return new Snapshot(room.id,room.cells.size(),room.sealed,binding.suspended,room.airPresent,air,structure,felt,
                 room.airCapacity(),capacity,binding.profile.faces.stream().mapToDouble(face->faceK(level,face)).sum(),
                 power(level,binding,rt.rooms.values().stream().filter(other->!other.suspended&&loaded(level,other)).toList()),
-                binding.passivePower,rt.profileBuilds,rt.state.totalEnergy(),rt.state.ledger.net(),outlets.size(),outlets.stream().mapToDouble(Cooling::conductance).sum());
+                binding.passivePower,rt.profileBuilds,totalEnergy,rt.state.ledger.net(),outlets.size(),outlets.stream().mapToDouble(Cooling::conductance).sum());
     }
     /** Non-querying diagnostics; never initialize a saved room, simulate time, or extend pressure activity. */
     public static List<Snapshot> snapshots(ServerLevel level) {
         var rt=LEVELS.get(level);if(rt==null)return List.of();var owners=rt.owners;
-        return rt.rooms.values().stream().filter(binding->binding.profile!=null).map(binding->snapshot(level,rt,binding,owners)).toList();
+        double totalEnergy=rt.state.totalEnergy(); // The whole level's, over every saved material: sum it once, not per room.
+        return rt.rooms.values().stream().filter(binding->binding.profile!=null).map(binding->snapshot(level,rt,binding,owners,totalEnergy)).toList();
     }
     public static OptionalDouble temperatureAt(ServerLevel level,BlockPos pos) {
         if(level.dimension()!=Level.OVERWORLD)return OptionalDouble.empty();
