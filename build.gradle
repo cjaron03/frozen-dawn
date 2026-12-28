@@ -456,17 +456,21 @@ def registerShardedRun = { String name, String runName, Closure<File> shardDirec
                         stalled << shard
                         log.error("Shard ${shard} made no progress for ${gameTestStallSeconds} s; stopping it")
                         def jcmd = server.javaLauncher.get().metadata.installationPath.file('bin/jcmd').asFile.absolutePath
-                        [['Thread.print', 'stall-threads.txt'], ['GC.heap_dump', 'stall-heap.txt', new File(shardDirectory(shard), 'stall.hprof').absolutePath]].each { ask ->
-                            def dump = new ProcessBuilder([jcmd, process.pid().toString(), ask[0]] + ask.drop(2))
-                                    .redirectErrorStream(true).redirectOutput(new File(shardDirectory(shard), ask[1])).start()
-                            if (!dump.waitFor(120, java.util.concurrent.TimeUnit.SECONDS)) dump.destroyForcibly()
+                        [['Thread.print', 'stall-threads.txt', '-l'], ['GC.heap_dump', 'stall-heap.txt', new File(shardDirectory(shard), 'stall.hprof').absolutePath]].each { ask ->
+                            try {
+                                def dump = new ProcessBuilder([jcmd, process.pid().toString(), ask[0]] + ask.drop(2))
+                                        .redirectErrorStream(true).redirectOutput(new File(shardDirectory(shard), ask[1])).start()
+                                if (!dump.waitFor(120, java.util.concurrent.TimeUnit.SECONDS)) dump.destroyForcibly()
+                            } catch (IOException e) {
+                                log.warn("Could not save ${ask[1]} for shard ${shard}: ${e.message}")
+                            }
                         }
                         process.destroyForcibly()
                     }
                 }
                 def exits = processes.collect { it.waitFor() }
                 pumps*.join()
-                def failed = exits.withIndex().findAll { exit, shard -> exit != 0 }
+                def failed = exits.withIndex().findAll { exit, shard -> exit != 0 || shard in stalled }
                 if (!failed.isEmpty())
                     throw new GradleException('GameTest servers exited with failures: ' + failed.collect { exit, shard ->
                         shard in stalled ? "shard ${shard} stalled, see ${new File(shardDirectory(shard), 'stall-threads.txt')}" : "shard ${shard} exit ${exit}"
