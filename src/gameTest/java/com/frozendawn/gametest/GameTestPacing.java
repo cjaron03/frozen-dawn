@@ -23,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.BiPredicate;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -39,7 +40,6 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import org.objectweb.asm.Type;
 
 /**
  * How fast, and how much of, a game test run goes. Both are opt-in through system properties, so a plain
@@ -113,25 +113,28 @@ public final class GameTestPacing {
                 .map(String::trim).filter(s -> !s.isEmpty()).toList();
         int before = tests.size();
         Map<String, Set<String>> classes = testsByClass();
-        tests.removeIf(test -> fragments.stream().noneMatch(fragment ->
-                test.testName().toLowerCase(Locale.ROOT).contains(fragment)
-                        || classes.getOrDefault(fragment, Set.of()).contains(test.testName().toLowerCase(Locale.ROOT))));
+        BiPredicate<String, TestFunction> selects = (fragment, test) -> {
+            String name = test.testName().toLowerCase(Locale.ROOT);
+            return name.contains(fragment) || classes.getOrDefault(fragment, Set.of()).contains(name);
+        };
+        // Said before anything runs: beside an entry that does match, a mistyped one would read as a pass.
+        var unmatched = fragments.stream().filter(fragment -> tests.stream().noneMatch(test -> selects.test(fragment, test))).toList();
+        if (!unmatched.isEmpty()) throw new IllegalStateException("No game test name contains, and no test class is named, " + unmatched);
+        tests.removeIf(test -> fragments.stream().noneMatch(fragment -> selects.test(fragment, test)));
         FrozenDawn.LOGGER.info("Game tests selected by {}: {} of {}", fragments, tests.size(), before);
         // An empty selection would let the server finish with nothing run and call it a pass.
-        if (tests.isEmpty()) throw new IllegalStateException("No game test name contains, and no test class is named, any of " + fragments);
+        if (tests.isEmpty()) throw new IllegalStateException("No game tests are selected by " + fragments);
     }
 
     /** Lower-case test names by the lower-case simple name of their class, as the mod's {@code @GameTest} methods declare them. */
     private static Map<String, Set<String>> testsByClass() {
-        Type gameTest = Type.getType(GameTest.class);
         return ModList.get().getAllScanData().stream().flatMap(scan -> scan.getAnnotations().stream())
-                .filter(found -> gameTest.equals(found.annotationType()))
-                .collect(Collectors.groupingBy(found -> simpleName(found.clazz()),
+                .filter(found -> GameTest.class.getName().equals(found.annotationType().getClassName()))
+                .collect(Collectors.groupingBy(found -> simpleName(found.clazz().getClassName()),
                         Collectors.mapping(found -> found.memberName().replaceFirst("\\(.*", "").toLowerCase(Locale.ROOT), Collectors.toSet())));
     }
 
-    private static String simpleName(Type type) {
-        String name = type.getClassName();
+    private static String simpleName(String name) {
         return name.substring(Math.max(name.lastIndexOf('.'), name.lastIndexOf('$')) + 1).toLowerCase(Locale.ROOT);
     }
 
