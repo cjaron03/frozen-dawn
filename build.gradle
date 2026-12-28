@@ -578,6 +578,24 @@ tasks.register('architectMonkey', Exec) {
             '--build-info', layout.buildDirectory.file('resources/main/architect-build.properties').get().asFile.absolutePath
 }
 
+// The stress servers already run every ordinary GameTest beside the stress cases, so one run can answer for both gates:
+// this checks the architectVerify list against the stress run's own reports and evidence.
+tasks.register('architectMonkeyRegressions', Exec) {
+    group = 'verification'
+    description = "Requires every named Architect GameTest in the stress run's reports."
+    dependsOn tasks.named('runArchitectMonkeyShards')
+    commandLine 'python3', '-B', 'tools/verify_architect_gate.py',
+            *shardReports(monkeyShardDirectory),
+            '--required', file('config/architect-required-tests.txt').absolutePath,
+            '--artifacts', monkeyReports.get().asFile.absolutePath,
+            '--build-info', layout.buildDirectory.file('resources/main/architect-build.properties').get().asFile.absolutePath
+}
+tasks.register('architectGates') {
+    group = 'verification'
+    description = 'Both gates from one set of servers: the build, the required Architect tests and the stress matrix.'
+    dependsOn tasks.named('build'), tasks.named('architectMonkeyRegressions'), tasks.named('architectMonkey')
+}
+
 tasks.register('architectMonkeySummary', Exec) {
     group = 'verification'
     description = 'Preserves the gameplay XML and a per-case stress matrix, including failed runs.'
