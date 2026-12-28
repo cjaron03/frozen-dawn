@@ -15,6 +15,7 @@ import com.frozendawn.defense.TurretModules;
 import com.frozendawn.defense.TurretSight;
 import com.frozendawn.defense.TurretTargeting;
 import com.frozendawn.entity.ArchitectEntity;
+import com.frozendawn.entity.HollowEntity;
 import com.frozendawn.init.ModBlockEntities;
 import com.frozendawn.init.ModDataComponents;
 import com.frozendawn.item.OrsaIdBadgeItem;
@@ -236,12 +237,14 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         return getBlockState().getValue(SweepTurretBlock.FACE) == AttachFace.FLOOR ? Direction.UP : getBlockState().getValue(SweepTurretBlock.FACING);
     }
 
-    /** Free blocks in a row in front of the box, as far as the gun goes. */
+    /** Free blocks in a row in front of the box, as far as the gun goes. Whatever its bolts melt does not hold it in. */
     private int reach(ServerLevel l) {
         int free = 0;
         while (free < SoulHover.REACH) {
             var pos = worldPosition.relative(outward(), free + 1);
-            if (!l.isLoaded(pos) || !l.getBlockState(pos).getCollisionShape(l, pos).isEmpty()) break;
+            if (!l.isLoaded(pos)) break;
+            var state = l.getBlockState(pos);
+            if (!TurretSight.passes(state, modules().meltsPackedIce()) && !state.getCollisionShape(l, pos).isEmpty()) break;
             free++;
         }
         return free;
@@ -319,16 +322,17 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
 
     private boolean inView(LivingEntity body) { return (known.getOrDefault(body, 0) >> hover.spot() & 1) != 0; }
 
-    private boolean hunts(LivingEntity body) { return trips(body) && body instanceof Enemy && !spared(body); }
+    /** Hollows are monsters in all but type. */
+    private boolean hunts(LivingEntity body) { return trips(body) && (body instanceof Enemy || body instanceof HollowEntity) && !spared(body); }
 
     private List<LivingEntity> around(ServerLevel l, Predicate<LivingEntity> which) {
         return l.getEntitiesOfClass(LivingEntity.class, AABB.ofSize(muzzle(), 0, 0, 0).inflate(modules().range()), which);
     }
 
-    /** Whoever stands nearest an idle soul, friend or not. */
+    /** Whoever stands nearest an idle soul. It leaves badge carriers alone. */
     private Optional<LivingEntity> nearest(ServerLevel l) {
         var muzzle = muzzle();
-        return around(l, body -> body.isAlive() && !(body instanceof ArmorStand) && !body.isSpectator()).stream()
+        return around(l, body -> body.isAlive() && !(body instanceof ArmorStand) && !body.isSpectator() && !badged(body)).stream()
                 .sorted(Comparator.comparingDouble(body -> body.getBoundingBox().getCenter().distanceToSqr(muzzle)))
                 .filter(body -> aimAt(body).isPresent()).findFirst();
     }
@@ -349,9 +353,10 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
 
     /** Whom it will not aim at when a tracker tells it who is there. */
     private static boolean spared(LivingEntity body) {
-        return body instanceof Player player && OrsaIdBadgeItem.carriedBy(player)
-                || body instanceof ArchitectEntity architect && !architect.isStunnable();
+        return badged(body) || body instanceof ArchitectEntity architect && !architect.isStunnable();
     }
+
+    private static boolean badged(LivingEntity body) { return body instanceof Player player && OrsaIdBadgeItem.carriedBy(player); }
 
     // ---------------------------------------------------------------- power
 

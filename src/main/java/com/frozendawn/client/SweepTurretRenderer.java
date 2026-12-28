@@ -9,12 +9,14 @@ import com.frozendawn.defense.TurretModules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.properties.AttachFace;
@@ -95,6 +97,8 @@ public final class SweepTurretRenderer implements BlockEntityRenderer<SweepTurre
         if (open > 0.02F) {
             if (wall) poses.translate(8 + facing.getStepX() * (top + hover - 8), 8, 8 + facing.getStepZ() * (top + hover - 8));
             else poses.translate(8, top + hover, 8);
+            // Out of its box the gun is lit by where it hovers.
+            if (hover > 0) light = LevelRenderer.getLightColor(turret.getLevel(), BlockPos.containing(turret.muzzle(hover / 16)));
             poses.mulPose(Axis.YP.rotationDegrees(-gun.yaw(partial)));
             poses.mulPose(Axis.XP.rotationDegrees(gun.pitch(partial) + (wall ? 90 * (1 - lift) : 0) + (stage == 3 ? 32 : 0)));
             head(new Painter(poses.last(), out, light, stage), gun, status, turret.modules(), lift, partial);

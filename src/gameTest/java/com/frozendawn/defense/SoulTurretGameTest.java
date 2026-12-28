@@ -124,6 +124,15 @@ public final class SoulTurretGameTest {
                 "by its own sight, on 130 kW: " + turret(h).drawnWatts())).thenSucceed());
     }
 
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "soul_turret_sight_hollow", timeoutTicks = 300)
+    public static void aHollowIsAMonster(GameTestHelper h) {
+        Mob[] body = {null};
+        ready(h, s -> s.thenExecute(() -> {
+            awake(h);
+            body[0] = still(h, ModEntities.HOLLOW.get(), X, 4, Z + 8);
+        }).thenWaitUntil(() -> h.assertTrue(turret(h).isFiring() && turret(h).targets().contains(body[0]), "It fires at a Hollow")).thenSucceed());
+    }
+
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "soul_turret_sight_spares", timeoutTicks = 300)
     public static void itSparesWhateverIsNoMonster(GameTestHelper h) {
         ready(h, s -> s.thenExecute(() -> {
@@ -162,6 +171,19 @@ public final class SoulTurretGameTest {
             looksAt(h, player[0]);
             player[0].setGameMode(GameType.SPECTATOR);
         }).thenExecuteAfter(6, () -> looksAt(h, cow[0])).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "soul_turret_sight_badge", timeoutTicks = 300)
+    public static void itDoesNotWatchABadge(GameTestHelper h) {
+        ServerPlayer[] player = {null};
+        Mob[] cow = {null};
+        ready(h, s -> s.thenExecute(() -> {
+            awake(h);
+            player[0] = player(h, X + 2, Z + 4);
+            player[0].getInventory().setItem(20, new ItemStack(ModItems.ORSA_ID_BADGE.get()));
+        }).thenIdle(PAID + 5).thenExecuteFor(10, () -> h.assertTrue(turret(h).aim().isEmpty(), "Its owner walks about unwatched")
+        ).thenExecute(() -> cow[0] = still(h, EntityType.COW, X - 2, 4, Z + 8)
+        ).thenExecuteAfter(6, () -> looksAt(h, cow[0])).thenSucceed());
     }
 
     private static void looksAt(GameTestHelper h, LivingEntity body) {
@@ -213,6 +235,15 @@ public final class SoulTurretGameTest {
             behindABarrier(h);
             h.setBlock(AT.above(2), Blocks.STONE);
         }).thenExecuteAfter(100, () -> staysHome(h)).thenSucceed());
+    }
+
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "soul_turret_hover_snow", timeoutTicks = 300)
+    public static void snowAndThinIceDoNotStopIt(GameTestHelper h) {
+        ready(h, s -> s.thenExecute(() -> {
+            behindABarrier(h);
+            h.setBlock(AT.above(), Blocks.SNOW_BLOCK);
+            h.setBlock(AT.above(2), Blocks.ICE);
+        }).thenWaitUntil(() -> h.assertTrue(turret(h).isFiring() && turret(h).hover() == 2, "It rises through both: " + turret(h).hover())).thenSucceed());
     }
 
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "soul_turret_hover_sealed", timeoutTicks = 200)
