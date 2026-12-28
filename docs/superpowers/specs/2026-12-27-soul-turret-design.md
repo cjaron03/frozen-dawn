@@ -1,6 +1,6 @@
 # Soul Turret design
 
-Status: waiting for the owner's approval. Nothing is built. Picture: [mockup-soul-turret.png](../../art/soul-turret/mockup-soul-turret.png).
+Status: approved by the owner on 2026-12-27. Nothing is built. Picture: [mockup-soul-turret.png](../../art/soul-turret/mockup-soul-turret.png).
 
 An Architect Soul fitted to a Sweep Turret wakes it up. It finds enemies by itself, and its gun lifts out of the box and hovers to see past cover.
 
