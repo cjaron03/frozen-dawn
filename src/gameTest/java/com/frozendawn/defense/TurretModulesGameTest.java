@@ -116,7 +116,7 @@ public final class TurretModulesGameTest {
     // ---------------------------------------------------------------- Beam
 
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "turret_modules_sear", timeoutTicks = 200)
-    public static void beamTwoSearsDeep(GameTestHelper h) {
+    public static void beamTwoSearsOneDeeper(GameTestHelper h) {
         Mob[] body = {null};
         Gun[] gun = {null};
         int[] tick = {0};
@@ -124,10 +124,10 @@ public final class TurretModulesGameTest {
             body[0] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 2));
             gun[0] = gun(h, AT, body[0]);
             fit(gun[0].turret(), 2, 0, 0);
-        }).thenExecuteFor(30, () -> gun[0].fire(h, tick[0]++)
+        }).thenExecuteFor(60, () -> gun[0].fire(h, tick[0]++)
         ).thenExecute(() -> {
             var seared = body[0].getEffect(ModEffects.SEARED);
-            h.assertTrue(seared != null && seared.getAmplifier() == 2, "Seared III in a second and a half: " + seared);
+            h.assertTrue(seared != null && seared.getAmplifier() == 1, "Seared II after three seconds, and no deeper: " + seared);
         }).thenSucceed());
     }
 

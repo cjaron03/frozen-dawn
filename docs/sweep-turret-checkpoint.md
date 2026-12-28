@@ -67,7 +67,7 @@ Built, creative tab and `/give` only:
 
 | Module | I | II |
 |---|---|---|
-| Beam | 10 damage a second | 12 a second, sears as deep as the Lash, sees and shoots through packed ice |
+| Beam | 10 damage a second | 12 a second, sears to Seared II, sees and shoots through packed ice |
 | Sensors | 20-block range | Holds a target that stops moving for 10 seconds |
 | Mount | 180-degree arc | 360-degree arc |
 
@@ -79,11 +79,15 @@ Power is 25 kW armed and 80 kW firing, plus 10 kW firing for each module tier, s
 - **Screen:** "overlapping inventory. seems to appear when you click on the upgrade thing. furthermore, are you not able to upgrade all 3 slots?" The drawer was replaced by the Modules page, from a mockup the owner approved, and the limit of two kinds was lifted (cdbc7101).
 - **Wanted next, maybe:** a "sentient" targeting system made with an Architect Soul. Not part of this slice; the owner picks a way before any design is written.
 
+### Owner's visual pass, 2026-12-27 (verbatim)
+- **The Modules page:** "looks good".
+- **A fully fitted turret against Architects:** "so a fully equipped turrent can wiped ouit a damn army of architects (3 of them)". The log has one Architect dead 19 seconds after it spawned, and three dead within 23 seconds of spawning. The owner approved weakening it: a bolt now stops at the first body it hurts, on every Sweep Turret, and Beam II burns to Seared II instead of Seared III. Not yet replayed.
+
 ### Playtest save
 "Turret Modules Check 2", in this worktree's `run-lab/saves`, git-ignored. Open it with `./gradlew runClientLab -PfdLabWorld='Turret Modules Check 2' --console=plain`. `tools/prepare_turret_modules_playtest.py` makes it. "Turret Modules Check" beside it is the one the owner played, before the Modules page.
 
 Nobody has looked at these in game:
-- The Modules page, and a turret with all three kinds.
+- The weaker turret against three Architects.
 - Whether the base's reactor keeps up with a long fight at 140 kW. It gives about 120, so the battery bank drains.
 - Whether each tier can be told apart from 10 blocks, and whether each upgrade is felt.
 - The three late Part B fixes listed above.

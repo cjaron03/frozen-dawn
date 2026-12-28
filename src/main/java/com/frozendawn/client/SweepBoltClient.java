@@ -29,6 +29,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -41,11 +42,9 @@ import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * What a client shows of Sweep Turrets beyond the block: how each gun moves, its sounds, its laser, and the bolts in
@@ -279,12 +278,11 @@ public final class SweepBoltClient {
         }
     }
 
-    /** One bolt in the air. It passes through bodies and ends at the first solid block. */
+    /** One bolt in the air. It ends at the first body or solid block. */
     private static final class Bolt {
         private final Vec3 from, direction;
-        private final double end;
         private final boolean wall, vacuum;
-        private final Set<Integer> hit = new HashSet<>();
+        private double end;
         private final double lens;
         private double head, headOld;
 
@@ -302,12 +300,18 @@ public final class SweepBoltClient {
             if (headOld < end) {
                 var a = at(headOld);
                 var b = at(Math.min(head, end));
-                for (var body : level.getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(1), e -> e.isAlive() && !e.isSpectator())) {
+                boolean met = false;
+                // The server lets it through a creative player, whom it can't hurt.
+                for (var body : level.getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(1),
+                        e -> e.isAlive() && !e.isSpectator() && !(e instanceof Player player && player.isCreative()))) {
                     var box = body.getBoundingBox();
                     var struck = box.contains(a) ? Optional.of(a) : box.clip(a, b);
-                    if (struck.isPresent() && hit.add(body.getId())) sparks(level, struck.get());
+                    if (struck.isEmpty() || from.distanceTo(struck.get()) >= end) continue;
+                    end = from.distanceTo(struck.get());
+                    met = true;
                 }
-                if (wall && head >= end) sparks(level, b.subtract(direction.scale(0.05)));
+                if (met) sparks(level, at(end));
+                else if (wall && head >= end) sparks(level, b.subtract(direction.scale(0.05)));
             }
             return headOld - BAR >= end;
         }

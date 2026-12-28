@@ -121,8 +121,8 @@ public final class SweepTurretIceAndCoolantGameTest {
             armed(h).placedBy(owner);
             bank(h, JOULES);
             wall(h, Blocks.ICE);
-            body[0] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 2));
-        }).thenWaitUntil(() -> h.assertTrue(count(hits, body[0]) > 5, "A target in the open is hurt")
+            body[0] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 6));
+        }).thenWaitUntil(() -> h.assertTrue(count(hits, body[0]) > 5, "The bolts still pass, and hurt the target behind it")
         ).thenExecute(() -> {
             h.assertTrue(asked[0] == 1, "Asked in the placer's name, and not again for a second: " + asked[0]);
             h.assertBlockPresent(Blocks.ICE, STRUCK);

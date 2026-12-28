@@ -21,8 +21,8 @@ public record TurretModules(int beam, int sensors, int mount) {
     /** Lash cuts each bolt sears for. */
     public int searCuts() { return beam == MAX_TIER ? 3 : 1; }
 
-    /** The longest burn its bolts build: Seared I, or as deep as the Lash with Beam II. */
-    public int searCap() { return beam == MAX_TIER ? Sear.MAX_TICKS : Sear.SEARED_II_AT - 1; }
+    /** The longest burn its bolts build: Seared I, or Seared II with Beam II. Only the Lash goes deeper. */
+    public int searCap() { return beam == MAX_TIER ? Sear.SEARED_III_AT - 1 : Sear.SEARED_II_AT - 1; }
 
     /** Whether it sees and shoots through packed ice. */
     public boolean meltsPackedIce() { return beam == MAX_TIER; }

@@ -158,10 +158,10 @@ Settled by the owner on 2026-12-22 and 2026-12-23, each picked from choices the 
 - **21i. The fixed line is a tripwire for everyone,** badge carriers included. The agent had suggested sparing them.
 - **21j. Repair.** One coil scrap restores 25% of the barrel, so four make it whole. A worn turret stays worn when it is broken and placed again.
 - **21k. At 0% it is a wreck for good.** It stays where it stood, cannot be repaired, and drops only its modules when broken.
-- **21l. A bolt goes through everyone** in its path and stops at the first solid block. It melts the snow, ice or frosted ice it strikes. It lights no fires and marks nothing else.
-- **21m. Two turrets at most can hurt one body at a time.** A third's bolts pass through that body unharmed. This keeps Ruling 15's limit.
+- **21l. A bolt stops at the first body it hurts,** or at the first solid block. (Changed by the owner, 2026-12-27, after a fully fitted turret killed three Architects in about 20 seconds. It used to go through everyone.) It melts the snow, ice or frosted ice it strikes. It lights no fires and marks nothing else.
+- **21m. Two turrets at most can hurt one body at a time.** A third's bolts pass through that body and leave it unharmed. This keeps Ruling 15's limit.
 - **21n. The four modes choose who gets every other bolt.** The rest go around the other targets in turn. With one target, it gets them all.
-- **21o. The Beam module makes the bolts hit harder** at the same rate, with the totals of Ruling 22. Tier II burns as deeply as the Lash, and sees and shoots through packed ice.
+- **21o. The Beam module makes the bolts hit harder** at the same rate, with the totals of Ruling 22. Tier II burns one level deeper, to Seared II, and sees and shoots through packed ice. (It burned as deeply as the Lash until 2026-12-27.)
 - **21p. The boot plays** the first time the screen opens after placing, or after power returns. Any key skips it.
 
 Agent rulings that fill the gaps, for the owner to overrule:
@@ -179,7 +179,7 @@ Agent rulings that fill the gaps, for the owner to overrule:
 
 | Module | Tier I | Tier II |
 |---|---|---|
-| Beam | 10 a second | 12 a second, sears as deep as the Lash, sees and shoots through packed ice |
+| Beam | 10 a second | 12 a second, sears to Seared II, sees and shoots through packed ice |
 | Sensors | 20-block range | Holds its lock for 10 seconds on a target that stops moving |
 | Mount | 180-degree arc | 360-degree arc |
 
@@ -443,7 +443,7 @@ Agent rulings that fill the gaps, for the owner to overrule:
   - `itHitsARunner`: a zombie crossing the arc at 12 blocks takes at least 6 of the 8.
   - `anArchitectLastsFourSeconds`: a still, unarmoured 40-health body dies between 80 and 100 ticks after the first bolt lands. This pins the balance rule.
   - `aCrowdSharesTheGun`: with three targets spread across the arc, the pick takes about half the damage and the other two about a quarter each.
-  - `aBoltGoesThroughEveryone`: two bodies in line are both hurt by one bolt, once each; one beside the line is not.
+  - `aBoltStopsAtTheFirstBody`: of two bodies in line, one bolt hurts only the nearer, once; one beside the line or behind a wall is not hurt.
   - `aThirdTurretAddsNothing`: three turrets on one body do the damage of two, and the third's bolts still hurt a body behind it.
   - `itNeverPassesSearedOne`: true after 60 firing ticks from two turrets.
   - `theBadgeDoesNotStopABolt`: a badge carrier between the turret and its target is hurt.
@@ -562,7 +562,7 @@ Agent rulings that fill the gaps, for the owner to overrule:
 
 - [ ] **Step 1: Write the failing tests.**
   - `whatFits`: all 27 combinations of tiers 0 to 2 are valid. A tier III or a negative one is not.
-  - `eachTierDoesWhatItSays`: bolt damage 1.2, 1.5 and 1.8; sear cuts 1, 1 and 3, with Seared III only at tier II; range 16, 20 and 20; hold 0, 0 and 200; half arc 45, 90 and 180.
+  - `eachTierDoesWhatItSays`: bolt damage 1.2, 1.5 and 1.8; sear cuts 1, 1 and 3, with Seared II only at tier II and never Seared III; range 16, 20 and 20; hold 0, 0 and 200; half arc 45, 90 and 180.
   - `powerRisesTenPerTier`: 80,000 W with none, 110,000 W with II and I, 140,000 W with everything.
 - [ ] **Step 2: Run** `./gradlew test --tests '*TurretModulesTest*'` and expect it to fail.
 - [ ] **Step 3: Implement.**
@@ -583,7 +583,7 @@ Agent rulings that fill the gaps, for the owner to overrule:
 - [ ] **Step 1: Write the failing GameTests.**
   - `theSlotsRefuseTooMuch`: by click and by shift-click, a third kind and a second tier II both stay in the player's inventory.
   - `modulesDropWhenItBreaks`, each exactly once, from a wreck too, and are kept by a save and load.
-  - `beamTwoSearsDeep`: Seared III after 30 firing ticks, and an unarmoured 40-health body still lasts at least 50.
+  - `beamTwoSearsOneDeeper`: Seared II after 60 firing ticks and no deeper, and an unarmoured 40-health body still lasts at least 50.
   - `beamTwoMeltsPackedIce`: it targets through packed ice and the first bolt melts what it strikes; without the module there is no target. Blue ice stops it.
   - `sensorsReachTwenty`: a zombie at 19 blocks is a target with Sensors I and not without, on a tracker and on the fixed line.
   - `sensorsTwoHoldsAStillTarget` for 200 ticks after the last ping that saw it, and not for 220.

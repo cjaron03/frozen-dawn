@@ -4,6 +4,7 @@ import com.frozendawn.block.SweepTurretBlockEntity;
 import com.frozendawn.init.ModDamageTypes;
 import com.frozendawn.radiation.ReactorAdvancements;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -47,11 +48,11 @@ public final class TurretBolts {
         flying.removeIf(bolt -> {
             var to = bolt.at.add(bolt.direction.scale(Math.min(SweepAim.BOLT_SPEED, bolt.left)));
             var end = TurretSight.end(level, turret.getBlockPos(), bolt.at, to, bolt.modules.meltsPackedIce());
-            melt(level, turret, bolt.at, end, bolt.modules.meltsPackedIce());
-            strike(level, turret, bolt, end);
+            var stop = strike(level, turret, bolt, end);
+            melt(level, turret, bolt.at, stop, bolt.modules.meltsPackedIce());
             bolt.at = to;
             bolt.left -= SweepAim.BOLT_SPEED;
-            return end != to || bolt.left <= 0;
+            return stop != to || bolt.left <= 0;
         });
     }
 
@@ -67,17 +68,28 @@ public final class TurretBolts {
         }, world -> null);
     }
 
-    /** Everyone on this stretch, once each: a bolt goes on through. */
-    private static void strike(ServerLevel level, SweepTurretBlockEntity turret, Bolt bolt, Vec3 end) {
+    private record Met(LivingEntity body, Vec3 at) {}
+
+    /** Hurts the first body on this stretch that it may, and says where the bolt stops. One it may not hurt lets it pass. */
+    private static Vec3 strike(ServerLevel level, SweepTurretBlockEntity turret, Bolt bolt, Vec3 end) {
+        var met = new ArrayList<Met>();
         for (var body : level.getEntitiesOfClass(LivingEntity.class, new AABB(bolt.at, end).inflate(1),
                 e -> e.isAlive() && !e.isSpectator() && e.isPickable())) {
             var box = body.getBoundingBox().inflate(body.getPickRadius());
-            if (!box.contains(bolt.at) && box.clip(bolt.at, end).isEmpty() || !bolt.struck.add(body.getId())) continue;
+            var at = box.contains(bolt.at) ? bolt.at : box.clip(bolt.at, end).orElse(null);
+            if (at != null) met.add(new Met(body, at));
+        }
+        met.sort(Comparator.comparingDouble(m -> m.at.distanceToSqr(bolt.at)));
+        for (var next : met) {
+            var body = next.body;
+            if (!bolt.struck.add(body.getId())) continue;
             if (!TurretHits.allow(body, turret.getBlockPos(), level.getGameTime()) || !body.hurt(source(level, turret), bolt.modules.damage())) continue;
             SeverLash.sear(body, bolt.modules.searCuts(), bolt.modules.searCap());
             if (body instanceof ServerPlayer player && turret.placer().filter(placer -> placer.getId().equals(player.getUUID())).isPresent())
                 ReactorAdvancements.grant(player, "friendly_fire_isnt");
+            return next.at;
         }
+        return end;
     }
 
     /** Nobody's attack, but it comes from somewhere, so a shield can face it. */

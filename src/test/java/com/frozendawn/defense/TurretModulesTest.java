@@ -38,14 +38,14 @@ class TurretModulesTest {
     }
 
     @Test
-    void onlyBeamTwoSearsDeep() {
+    void onlyBeamTwoSearsDeeper() {
         for (int beam = 0; beam <= 2; beam++) {
             TurretModules modules = new TurretModules(beam, 0, 0);
             int held = 0;
             for (int bolt = 0; bolt < 100; bolt++) {
                 held = Math.max(held, Sear.duration(held, modules.searCuts(), modules.searCap()));
             }
-            assertEquals(beam == 2 ? 2 : 0, Sear.amplifier(held, 0), "Beam " + beam);
+            assertEquals(beam == 2 ? 1 : 0, Sear.amplifier(held, 0), "Beam " + beam);
         }
     }
 

@@ -60,21 +60,25 @@ public final class SweepTurretBoltsGameTest {
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "sweep_turret_eight", timeoutTicks = 300)
     public static void itDoesEightASecond(GameTestHelper h) {
         var hits = hits(h);
-        Mob[] body = {null, null};
-        int[] before = {0, 0};
+        Mob[] body = {null};
+        int[] before = {0};
+        Runnable eight = () -> {
+            float dealt = (count(hits, body[0]) - before[0]) * BOLT;
+            h.assertTrue(Math.abs(dealt - 8) <= BOLT + 0.01, "Eight in a second, give or take a bolt: " + dealt);
+        };
         ready(h, s -> s.thenExecute(() -> {
             armed(h);
             bank(h, JOULES);
+            body[0] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 15));
+        }).thenWaitUntil(() -> h.assertTrue(count(hits, body[0]) > 0, "Hit far off")
+        ).thenExecute(() -> before[0] = count(hits, body[0])
+        ).thenExecuteAfter(20, () -> {
+            eight.run();
             body[0] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 5));
-            body[1] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 15));
-        }).thenWaitUntil(() -> h.assertTrue(count(hits, body[1]) > 0, "Hit")
-        ).thenExecute(() -> {
-            for (int i = 0; i < 2; i++) before[i] = count(hits, body[i]);
-        }).thenExecuteAfter(20, () -> {
-            for (int i = 0; i < 2; i++) {
-                float dealt = (count(hits, body[i]) - before[i]) * BOLT;
-                h.assertTrue(Math.abs(dealt - 8) <= BOLT + 0.01, "Eight in a second, give or take a bolt: " + dealt);
-            }
+        }).thenWaitUntil(() -> h.assertTrue(count(hits, body[0]) > 0, "Hit close by")
+        ).thenExecute(() -> before[0] = count(hits, body[0])
+        ).thenExecuteAfter(20, () -> {
+            eight.run();
             for (var hit : hits) h.assertTrue(Math.abs(hit.damage - 1.2F) < 0.001, "A bolt does 1.2: " + hit.damage);
         }).thenSucceed());
     }
@@ -152,25 +156,29 @@ public final class SweepTurretBoltsGameTest {
         }).thenSucceed());
     }
 
-    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "sweep_turret_through", timeoutTicks = 200)
-    public static void aBoltGoesThroughEveryone(GameTestHelper h) {
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "sweep_turret_first_body", timeoutTicks = 200)
+    public static void aBoltStopsAtTheFirstBody(GameTestHelper h) {
         var hits = hits(h);
         Mob[] body = {null, null, null, null};
         var bolts = new TurretBolts();
         ready(h, s -> s.thenExecute(() -> {
             place(h);
+            // The far one is there first, and both are in reach of the same tick of flight.
+            body[1] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 5));
             body[0] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 4));
-            body[1] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 9));
-            body[2] = tough(still(h, EntityType.ZOMBIE, X + 1.5, 4, Z + 6));
+            body[2] = tough(still(h, EntityType.ZOMBIE, X + 1.5, 4, Z + 3));
             body[3] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 14));
             h.setBlock(new BlockPos(10, 4, 13), Blocks.STONE);
             bolts.shoot(turret(h).muzzle(), new Vec3(0, 0, 1), TurretModules.NONE);
         }).thenExecuteFor(12, () -> bolts.tick(h.getLevel(), turret(h))
         ).thenExecute(() -> {
-            h.assertTrue(count(hits, body[0]) == 1 && count(hits, body[1]) == 1, "Both in line are hurt, once each: " + hits.size());
-            h.assertTrue(count(hits, body[2]) == 0, "The one beside the line is not");
-            h.assertTrue(count(hits, body[3]) == 0, "nor the one behind a wall");
-        }).thenSucceed());
+            h.assertTrue(count(hits, body[0]) == 1 && hits.size() == 1, "Only the nearest in line is hurt, once: " + hits.size());
+            body[0].discard();
+            body[1].discard();
+            bolts.shoot(turret(h).muzzle(), new Vec3(0, 0, 1), TurretModules.NONE);
+        }).thenExecuteFor(12, () -> bolts.tick(h.getLevel(), turret(h))
+        ).thenExecute(() -> h.assertTrue(hits.size() == 1, "Nobody behind a wall is hurt: " + hits.size())
+        ).thenSucceed());
     }
 
     @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "sweep_turret_third", timeoutTicks = 200)
@@ -394,9 +402,10 @@ public final class SweepTurretBoltsGameTest {
         ready(h, s -> s.thenExecute(() -> {
             armed(h);
             bank(h, JOULES);
-            body[0] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 5));
             body[1] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 7));
-        }).thenWaitUntil(() -> h.assertTrue(count(hits, body[0]) > 0 && count(hits, body[1]) > 0, "Both hit")
+        }).thenWaitUntil(() -> h.assertTrue(count(hits, body[1]) > 0, "One hit")
+        ).thenExecute(() -> body[0] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 5))
+        ).thenWaitUntil(() -> h.assertTrue(count(hits, body[0]) > 0, "Then one in front of it")
         ).thenExecute(() -> turret(h).setArmed(false)
         ).thenExecuteAfter(48, () -> {
             burn(body[0]);
