@@ -314,6 +314,8 @@ tasks.register('testQuick', Test) {
     classpath = sourceSets.test.runtimeClasspath.filter { !it.name.startsWith('junit-fml-') }
     // The run is over before optimized code would pay for its compilation.
     jvmArgs '-XX:TieredStopAtLevel=1'
+    // A run told to ignore its failures is stored as a success, and a later run would replay it as a pass.
+    outputs.cacheIf { false }
     def failures = 0
     afterTest { descriptor, result -> if (result.resultType == TestResult.ResultType.FAILURE) failures++ }
     afterSuite { descriptor, result ->
