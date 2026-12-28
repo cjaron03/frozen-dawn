@@ -141,7 +141,7 @@ public final class SweepTurretBlock extends Block implements EntityBlock {
 
     @Override protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         var held = player.getMainHandItem();
-        if (player.getOffhandItem().is(ModItems.CONDUIT_BINDER) || !held.isEmpty() && !(held.getItem() instanceof TurretModuleItem))
+        if (player.getOffhandItem().is(ModItems.CONDUIT_BINDER) || !held.isEmpty() && !(held.getItem() instanceof TurretModuleItem) && !held.is(ModItems.ARCHITECT_SOUL))
             return InteractionResult.PASS;
         if (!level.isClientSide() && !player.isSpectator() && level.getBlockEntity(pos) instanceof SweepTurretBlockEntity turret) {
             if (turret.wrecked()) player.displayClientMessage(Component.translatable("message.frozendawn.sweep_turret.wrecked"), true);

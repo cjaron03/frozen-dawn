@@ -31,7 +31,7 @@ public final class SweepTurretMenu extends AbstractContainerMenu {
             AIR = 9, VACUUM = 10, BOOT = 11, WHY = 12, FIXED = 13, DRAWN = 14, NEEDED = 16, KILLS = 18, SIZE = 20;
 
     /** Where the slots sit on the screen's modules page. */
-    public static final int MODULES_X = 13, MODULES_Y = 56, MODULES_STEP = 21, INVENTORY_X = 69, INVENTORY_Y = 136;
+    public static final int MODULES_X = 13, MODULES_Y = 53, MODULES_STEP = 19, INVENTORY_X = 69, INVENTORY_Y = 138;
 
     private final BlockPos pos;
     private final Player player;
@@ -55,7 +55,7 @@ public final class SweepTurretMenu extends AbstractContainerMenu {
         set(values);
         addDataSlots(data);
         this.modules = modules;
-        for (int i = 0; i < TurretModuleSlots.SIZE; i++) addSlot(new ModuleSlot(i));
+        for (int i = 0; i < TurretModuleSlots.SLOTS; i++) addSlot(new ModuleSlot(i));
         for (int i = 9; i < 36; i++) addSlot(new PlayerSlot(inventory, i, INVENTORY_Y + (i / 9 - 1) * 18));
         for (int i = 0; i < 9; i++) addSlot(new PlayerSlot(inventory, i, INVENTORY_Y + 58));
     }
@@ -63,6 +63,7 @@ public final class SweepTurretMenu extends AbstractContainerMenu {
     private final class ModuleSlot extends Slot {
         private ModuleSlot(int index) { super(modules, index, MODULES_X, MODULES_Y + index * MODULES_STEP); }
         @Override public boolean mayPlace(ItemStack stack) { return modules.canPlaceItem(getContainerSlot(), stack); }
+        @Override public int getMaxStackSize() { return getContainerSlot() == TurretModuleSlots.SOUL ? 1 : super.getMaxStackSize(); }
         @Override public boolean isActive() { return slotsShown; }
     }
 
@@ -176,7 +177,7 @@ public final class SweepTurretMenu extends AbstractContainerMenu {
         if (!slot.hasItem()) return ItemStack.EMPTY;
         var stack = slot.getItem();
         var before = stack.copy();
-        int own = TurretModuleSlots.SIZE;
+        int own = TurretModuleSlots.SLOTS;
         if (!(index < own ? moveItemStackTo(stack, own, slots.size(), true) : moveItemStackTo(stack, 0, own, false))) return ItemStack.EMPTY;
         if (stack.isEmpty()) slot.setByPlayer(ItemStack.EMPTY);
         else slot.setChanged();

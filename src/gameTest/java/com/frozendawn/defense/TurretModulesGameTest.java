@@ -39,8 +39,8 @@ public final class TurretModulesGameTest {
     private static final int JOULES = 2_000_000;
     private static final double SLOW = 0.06;
     private static final int BEAM = 0, SENSORS = 1, MOUNT = 2;
-    /** The first hotbar slot in the turret's menu, after its own three and the 27 above the hotbar. */
-    private static final int HAND = 30;
+    /** The first hotbar slot in the turret's menu, after its own four and the 27 above the hotbar. */
+    static final int HAND = 31;
     /** The wall block a level bolt strikes. */
     private static final BlockPos STRUCK = new BlockPos(AT.getX(), AT.getY(), 6);
 
@@ -294,7 +294,7 @@ public final class TurretModulesGameTest {
 
     // ---------------------------------------------------------------- fixtures
 
-    private static Item item(int slot) {
+    static Item item(int slot) {
         return List.of(ModItems.TURRET_BEAM_MODULE, ModItems.TURRET_SENSOR_MODULE, ModItems.TURRET_MOUNT_MODULE).get(slot).get();
     }
 
@@ -303,9 +303,9 @@ public final class TurretModulesGameTest {
         for (int i = 0; i < tiers.length; i++) turret.moduleSlots().setItem(i, tiers[i] == 0 ? ItemStack.EMPTY : new ItemStack(item(i), tiers[i]));
     }
 
-    private static SweepTurretMenu open(GameTestHelper h, ServerPlayer player) {
+    static SweepTurretMenu open(GameTestHelper h, ServerPlayer player) {
         use(h, player);
-        h.assertTrue(player.containerMenu instanceof SweepTurretMenu menu && menu.slots.size() == 39, "The screen has three module slots and the inventory");
+        h.assertTrue(player.containerMenu instanceof SweepTurretMenu menu && menu.slots.size() == 40, "The screen has three module slots, the soul's and the inventory");
         return (SweepTurretMenu) player.containerMenu;
     }
 
@@ -325,7 +325,7 @@ public final class TurretModulesGameTest {
         h.assertTrue(have == left && player.containerMenu.getCarried().isEmpty(), what + ", " + left + " with the player: " + have);
     }
 
-    private static List<ItemEntity> lying(GameTestHelper h) {
+    static List<ItemEntity> lying(GameTestHelper h) {
         return h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(h.absolutePos(AT)).inflate(3));
     }
 
