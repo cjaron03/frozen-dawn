@@ -29,5 +29,7 @@ class SweepTurretPayloadsTest {
         }
         var bolt = new SweepBoltPayload(TURRET, new Vec3(-1203.5, -60.1875, 88_417.5), new Vec3(0.6, -0.1, 0.7), 16);
         assertEquals(bolt, sent(SweepBoltPayload.STREAM_CODEC, bolt));
+        var hover = new SweepHoverPayload(TURRET, 20);
+        assertEquals(hover, sent(SweepHoverPayload.STREAM_CODEC, hover));
     }
 }

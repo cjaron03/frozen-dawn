@@ -33,7 +33,7 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 - **One plain turret needs 4 to 5 seconds of unbroken contact to kill an Architect,** which has 40 health and retreats to heal when low (Ruling 21c).
 - **Turrets do not stack without end.** At most two can hurt the same body at once (Ruling 21m).
 - **Every turret overheats.** Cold and coolant delay it and never remove it, and running past the limit destroys the gun (Rulings 21d, 21e and 21k).
-- **Trackers, and turrets that aim by one, lose what stands still,** so an Architect mining a wall goes unseen between steps.
+- **Trackers, and turrets that aim by one, lose what stands still,** so an Architect mining a wall goes unseen between steps. A soul turret is the exception: it needs no tracker and keeps seeing what stands still, but only where its gun has a clear line.
 - **Architects can still mine** fences, gates, trackers and turrets.
 - **Everything runs on power,** and a turret is the first thing the grid drops.
 
@@ -45,7 +45,7 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 | Fence post | 0.5 kW, and 1 kW more for a second per shock (as now) |
 | Fence gate | 0.5 kW |
 | Turret, armed | 25 kW, steady |
-| Turret, firing | 80 kW, and 10 kW more per module tier, up to 140 kW |
+| Turret, firing | 80 kW, and 10 kW more per module tier, up to 140 kW. An awake soul adds 30 kW, up to 170 kW |
 
 ## Found while planning
 

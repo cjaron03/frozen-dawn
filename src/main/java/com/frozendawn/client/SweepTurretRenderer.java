@@ -9,16 +9,19 @@ import com.frozendawn.defense.TurretModules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
+import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * The Sweep Turret's moving parts, over the locker its block model draws: lids that part, lamps, and the gun that rises
@@ -30,6 +33,7 @@ public final class SweepTurretRenderer implements BlockEntityRenderer<SweepTurre
     private static final int[] HEAT = {0xffffff, 0x7a2a1e, 0xc03a26, 0xff8a3a, 0xffb35a, 0xfff3d6};
     private static final int LENS = 0x5ad1e0, LENS_DARK = 0x285e65, LENS_WARM = 0xa8f0f5, PUPIL = 0xff3b2a, PUPIL_DARK = 0x4a1816;
     private static final int RED = 0xff241c, WHITE_HOT = 0xfff6e8;
+    private static final int SOUL = 0xe2fff8, SOUL_CYAN = 0x7fe0e8, SOUL_VIOLET = 0x6b45d8;
     private static final int NO_TINT = 0xffffff;
     /** How far a lit mark stands out of the face it lies on. */
     private static final float PROUD = 0.02F;
@@ -52,7 +56,13 @@ public final class SweepTurretRenderer implements BlockEntityRenderer<SweepTurre
     public SweepTurretRenderer(BlockEntityRendererProvider.Context context) {}
 
     @Override
-    public AABB getRenderBoundingBox(SweepTurretBlockEntity turret) { return new AABB(turret.getBlockPos()).inflate(1); }
+    public AABB getRenderBoundingBox(SweepTurretBlockEntity turret) {
+        return new AABB(turret.getBlockPos()).inflate(1).expandTowards(Vec3.atLowerCornerOf(turret.outward().getNormal()).scale(5));
+    }
+
+    /** A gun that hovers can be in view while its box is not. */
+    @Override
+    public boolean shouldRenderOffScreen(SweepTurretBlockEntity turret) { return true; }
 
     @Override
     public void render(SweepTurretBlockEntity turret, float partial, PoseStack poses, MultiBufferSource buffers, int light, int overlay) {
@@ -63,7 +73,7 @@ public final class SweepTurretRenderer implements BlockEntityRenderer<SweepTurre
         var facing = state.getValue(SweepTurretBlock.FACING);
         int stage = BarrelWear.stage(turret.wear());
         float open = stage == 3 ? 0.8F : gun.open(partial);
-        float slide = Math.min(1, open * 2) * 5, lift = SweepBoltClient.lift(open), top = 3 + 10 * lift;
+        float slide = Math.min(1, open * 2) * 5, lift = SweepBoltClient.lift(open), top = 3 + 10 * lift, hover = 16 * gun.hover(partial);
         var out = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
 
         poses.pushPose();
@@ -82,14 +92,18 @@ public final class SweepTurretRenderer implements BlockEntityRenderer<SweepTurre
         if (open > 0.02F) locker.box(Part.RAM, 6, 1, 6, 10, Math.max(2, top - 2), 10);
         if (lift > 0.35F && turret.modules().mount() > 0)
             mount(poses, out, light, stage, turret.modules().mount(), status, top, Mth.degreesDifference(turret.facingYaw(), gun.yaw(partial)));
+        if (gun.awake()) tether(locker, hover);
         poses.popPose();
         if (open > 0.02F) {
-            if (wall) poses.translate(8 + facing.getStepX() * (top - 8), 8, 8 + facing.getStepZ() * (top - 8));
-            else poses.translate(8, top, 8);
+            if (wall) poses.translate(8 + facing.getStepX() * (top + hover - 8), 8, 8 + facing.getStepZ() * (top + hover - 8));
+            else poses.translate(8, top + hover, 8);
+            // Out of its box the gun is lit by where it hovers.
+            if (hover > 0) light = LevelRenderer.getLightColor(turret.getLevel(), BlockPos.containing(turret.muzzle(hover / 16)));
             poses.mulPose(Axis.YP.rotationDegrees(-gun.yaw(partial)));
             poses.mulPose(Axis.XP.rotationDegrees(gun.pitch(partial) + (wall ? 90 * (1 - lift) : 0) + (stage == 3 ? 32 : 0)));
             head(new Painter(poses.last(), out, light, stage), gun, status, turret.modules(), lift, partial);
             sensors(poses, out, light, stage, turret.modules().sensors(), gun.scan(partial), status, lens(status, gun.heat(partial)), lift);
+            if (gun.awake() && lift > 0) soul(poses, out, light, stage, gun.spin(partial), lift);
         }
         poses.popPose();
     }
@@ -120,6 +134,31 @@ public final class SweepTurretRenderer implements BlockEntityRenderer<SweepTurre
         poses.translate(x, 0, z);
         poses.mulPose(Axis.YP.rotationDegrees(degrees));
         poses.translate(-x, 0, -z);
+    }
+
+    /** Short bars of light from the box to a gun that is out of it. */
+    private static void tether(Painter p, float hover) {
+        for (int k = 6; k < hover - 8; k += 7)
+            p.flat(k % 2 == 0 ? SOUL_CYAN : SOUL_VIOLET, true, 7.5F, 12.5F + k, 7.5F, 8.5F, 16 + k, 8.5F);
+    }
+
+    /** The Architect Soul: a bright cube tumbling inside four turning shards, just clear of the gun's back. It comes out with the gun. */
+    private static void soul(PoseStack poses, VertexConsumer out, int light, int stage, float spin, float lift) {
+        poses.pushPose();
+        poses.translate(0, 0, -12 * lift);
+        poses.scale(lift, lift, lift);
+        poses.pushPose();
+        poses.mulPose(Axis.YP.rotationDegrees(spin));
+        poses.mulPose(Axis.XP.rotationDegrees(45));
+        new Painter(poses.last(), out, light, stage).flat(SOUL, true, -1.5F, -1.5F, -1.5F, 1.5F, 1.5F, 1.5F);
+        poses.popPose();
+        poses.mulPose(Axis.ZP.rotationDegrees(spin));
+        var p = new Painter(poses.last(), out, light, stage);
+        for (int side : new int[]{-4, 3}) {
+            p.flat(SOUL_CYAN, true, -1, side, -1, 1, side + 1, 1);
+            p.flat(SOUL_VIOLET, true, side, -1, -1, side + 1, 1, 1);
+        }
+        poses.popPose();
     }
 
     private static int lens(Status status, float heat) {

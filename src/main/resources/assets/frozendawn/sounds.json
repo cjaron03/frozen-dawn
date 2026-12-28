@@ -2255,6 +2255,16 @@
       }
     ]
   },
+  "block.sweep_turret.soul": {
+    "category": "block",
+    "subtitle": "subtitle.frozendawn.block.sweep_turret.soul",
+    "sounds": [
+      {
+        "name": "frozendawn:block/sweep_turret/soul",
+        "attenuation_distance": 12
+      }
+    ]
+  },
   "block.sweep_turret.warning": {
     "category": "block",
     "subtitle": "subtitle.frozendawn.block.sweep_turret.warning",

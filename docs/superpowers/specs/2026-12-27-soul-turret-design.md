@@ -20,11 +20,11 @@ The owner picked **2 with 1 mixed in**.
 
 **Seeing.** It needs no Wall Tracker, and standing still does not hide a body from it. It cannot see through walls: it knows of a body only if the gun has a clear line to it from its box or from somewhere it could hover. Range and arc stay those of its modules.
 
-**Moving.** The gun takes the spot nearest its box that has a clear shot, up to 4 blocks out: up from a floor, straight out from a wall. It moves 4 blocks a second and holds fire while moving. A block in the way stops it. Three seconds after its last target it settles back. It also settles when it overheats, loses power or is switched off, so all three still work against it.
+**Moving.** The gun takes the spot nearest its box that has a clear shot, up to 4 blocks out: up from a floor, straight out from a wall. It moves 4 blocks a second and holds fire while moving. A block in the way stops it, except snow and ice that its bolts would melt. Three seconds after its last target it settles back. It also settles when it overheats, loses power or is switched off, so all three still work against it.
 
 **The box stays.** It holds the power, heat, coolant, modules and screen. The hovering gun cannot be hit or walked into. Breaking the box brings it all down, and the soul drops with the modules.
 
-**Idle.** The gun turns to look at whoever is nearest, players included, with its laser off.
+**Idle.** The gun turns to look at whoever is nearest, players included, with its laser off. It does not look at anyone carrying an ORSA ID badge (the owner's ruling, 2026-12-27).
 
 **Fitting.** A fourth slot on the Modules page takes one soul. It works only with Sensors II fitted; without it the soul sleeps and the turret acts as an ordinary one.
 

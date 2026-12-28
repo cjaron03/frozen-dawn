@@ -1,19 +1,26 @@
 package com.frozendawn.defense;
 
 /**
- * What a Sweep Turret is fitted with: a tier from 0 (none) to 2 for each kind of module.
+ * What a Sweep Turret is fitted with: a tier from 0 (none) to 2 for each kind of module, and whether an Architect Soul is in.
  */
-public record TurretModules(int beam, int sensors, int mount) {
+public record TurretModules(int beam, int sensors, int mount, boolean soul) {
     public static final TurretModules NONE = new TurretModules(0, 0, 0);
     public static final int MAX_TIER = 2;
     private static final int BASE_WATTS = 80_000;
     private static final int WATTS_PER_TIER = 10_000;
+    private static final int SOUL_WATTS = 30_000;
+
+    /** Without a soul. */
+    public TurretModules(int beam, int sensors, int mount) { this(beam, sensors, mount, false); }
 
     public boolean valid() {
         return inRange(beam) && inRange(sensors) && inRange(mount);
     }
 
     private static boolean inRange(int tier) { return tier >= 0 && tier <= MAX_TIER; }
+
+    /** A soul needs Sensors II to see through. Without them it sleeps, and the turret is an ordinary one. */
+    public boolean awake() { return soul && sensors == MAX_TIER; }
 
     /** Per bolt. */
     public float damage() { return TurretBolts.DAMAGE + .3F * beam; }
@@ -36,5 +43,5 @@ public record TurretModules(int beam, int sensors, int mount) {
     public double halfArc() { return SweepAim.HALF_ARC * (1 << mount); }
 
     /** What it asks for while firing. */
-    public int fireWatts() { return BASE_WATTS + WATTS_PER_TIER * (beam + sensors + mount); }
+    public int fireWatts() { return BASE_WATTS + WATTS_PER_TIER * (beam + sensors + mount) + (awake() ? SOUL_WATTS : 0); }
 }

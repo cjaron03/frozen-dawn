@@ -110,4 +110,64 @@ Deferred, all minor:
 - No test covers number keys, dragging or double-click collecting on the module slots. The review checked them against the vanilla source.
 
 ### Status
-The owner's visual pass is finished. The PR into `feat/maeve-director` waits for their yes, and so does the merge. The gates on the branch's final commit go in that PR.
+Merged into `feat/maeve-director` as PR 203 (595d526b) on 2026-12-27.
+
+## Slice 5d, the soul: 2026-12-27
+A Sweep Turret with Sensors II takes an Architect Soul in a fourth slot. Its gun then leaves the box to fire over or around cover, and needs no Wall Tracker.
+
+Worktree `/Volumes/SSD/Work/frozen-dawn-soul-turret`, branch `feat/soul-turret`, from 5ae7c8f6. Plan: [2026-12-27-soul-turret.md](superpowers/plans/2026-12-27-soul-turret.md). Design: [2026-12-27-soul-turret-design.md](superpowers/specs/2026-12-27-soul-turret-design.md).
+
+### Built
+- **The fourth slot** on the Modules page takes one `architect_soul`. It is saved in the turret's `modules` tag and drops with them. A turret saved without one loads with none.
+- **Awake** means a soul with Sensors II. Without them the soul sleeps and the turret is an ordinary one.
+- **The idle look** follows the nearest body that carries no badge.
+- **`defense/SoulHover`:** where the gun is and where it is going, as one number from 0 to 20 fifths of a block. The server owns it. It is not saved, so a loaded turret starts settled.
+- **`network/SweepHoverPayload`** tells clients each time it moves, and the block's update tag tells whoever arrives later.
+- **Drawn:** the gun, a dashed tether to its box, and the soul behind it. A low hum, `block/sweep_turret/soul.ogg`, is synthesized by `tools/generate_sweep_turret_sounds.py`.
+
+### Numbers
+| | |
+|---|---|
+| Reach | 4 blocks out, 4 blocks a second |
+| Goes home | 3 seconds after its last target, or at once on overheating, power loss, switching off, or losing the soul or Sensors II |
+| Power | 30 kW more while firing: 130 kW at the least, 170 kW with a full fit |
+
+It leaves its box only after the grid has paid a second at the firing rate, holds fire while it moves, and keeps its spot while any monster is in clear view from there. It fires only at monsters. Bolts can still hit a bystander who stands in the line.
+
+### Playtest save
+"Soul Turret Check", in this worktree's `run-lab/saves`, git-ignored. Open it with `./gradlew runClientLab -PfdLabWorld='Soul Turret Check' --console=plain`. `tools/prepare_soul_turret_playtest.py` makes it.
+
+### Verification
+- **Unit tests:** `SoulHoverTest`, and the turret's language test.
+- **GameTests:** `SoulTurretGameTest`, and additions to the other turret classes.
+- **Gates:** both run on the branch's last commit; their counts are in the pull request.
+
+### Owner's visual pass, 2026-12-27 (verbatim)
+- **The idle look, at the wall:** "so why is the turrent tracking me? have it not if you have a badge". The gun now passes over anyone carrying an ORSA ID badge and looks at the next body (cdcf8486).
+- **One husk behind the wall, then two:** "Worked, next".
+- **Beside a pillar:** "Worked, next".
+- **Under a low ceiling, then with it gone:** "Worked, next".
+- **The pen, with a badge, on cdcf8486:** "Worked, next".
+- **A soul with only Sensors I:** "Worked, next".
+- **Power lost and back:** "Worked, next".
+
+Not seen in play:
+- The base under attack, which judges balance. The owner answered "Feels right" and then "I've played it", but the log has none of its commands, and the player had not moved from the wall lane.
+- The gun's lighting while it hovers, its hum and the Modules page were not commented on.
+- A block above the gun (`wall_block`). A smoke world and a GameTest cover it.
+
+### Branch review, 2026-12-27
+An Opus review of 5ae7c8f6 to bc8ec8b7 found nothing critical, one important finding and seven minor. Fixed in cdcf8486, along with the owner's badge ruling:
+- With a soul the turret ignored Hollows (`aHollowIsAMonster`).
+- Snow or thin ice in front of the turret held the gun in. It now rises through whatever its bolts melt (`snowAndThinIceDoNotStopIt`).
+- The hovering gun was lit as if it were in its box. No test covers this.
+
+Deferred, all minor:
+- It can target invisible monsters that stand still, such as a Remnant waiting in its lure.
+- One tick without power, as when a battery bank is destroyed, sends the gun home for over 3 seconds.
+- All soul turrets do their full look on the same tick.
+- The laser can show for under a second while the gun comes home after the soul is pulled.
+- `aNewcomerSeesItOut` checks only the update tag, and `aBlockInItsPathSendsItBack` checks "not firing" on one tick only.
+
+### Status
+Built, reviewed and played but for the base. Not merged.

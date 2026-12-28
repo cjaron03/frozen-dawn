@@ -26,11 +26,17 @@ class SweepTurretLangTest {
         named(lang, SCREEN + "modules");
         named(lang, SCREEN + "modules.none");
         named(lang, SCREEN + "modules.all");
+        named(lang, SCREEN + "modules.count");
         for (var kind : TurretModuleItem.Kind.values()) for (int tier = 0; tier <= TurretModules.MAX_TIER; tier++) {
             String key = SCREEN + "module." + kind.name().toLowerCase(Locale.ROOT) + "." + tier;
             named(lang, key);
             if (tier > 0) named(lang, key + ".does");
         }
+    }
+
+    @Test void theSoulIsNamedAndExplained() throws IOException {
+        var lang = lang();
+        for (String key : new String[] {"soul", "soul.does", "soul.asleep"}) named(lang, SCREEN + "module." + key);
     }
 
     private static void named(JsonObject lang, String key) {

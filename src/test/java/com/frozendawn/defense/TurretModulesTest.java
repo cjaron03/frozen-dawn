@@ -56,4 +56,18 @@ class TurretModulesTest {
         assertEquals(110_000, new TurretModules(2, 1, 0).fireWatts());
         assertEquals(140_000, new TurretModules(2, 2, 2).fireWatts());
     }
+
+    @Test
+    void aSoulNeedsSensorsTwo() {
+        assertTrue(new TurretModules(0, 2, 0, true).awake());
+        assertFalse(new TurretModules(0, 1, 0, true).awake());
+        assertFalse(new TurretModules(2, 2, 2).awake());
+    }
+
+    @Test
+    void onlyAnAwakeSoulDrawsMore() {
+        assertEquals(130_000, new TurretModules(0, 2, 0, true).fireWatts());
+        assertEquals(170_000, new TurretModules(2, 2, 2, true).fireWatts());
+        assertEquals(90_000, new TurretModules(0, 1, 0, true).fireWatts());
+    }
 }

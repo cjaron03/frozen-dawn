@@ -26,13 +26,14 @@ import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.Item;
 import org.lwjgl.glfw.GLFW;
 
 /** The turret's panel, drawn to {@code docs/art/sweep-turret/screen.py}: a dial from above, the switches, and the gun's state. */
 public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurretMenu> {
     static final int W = 300, H = 222;
     static final int EDGE = 0x0B0D09, HULL = 0x2B3022, PLATE = 0x1C2017, WELL = 0x0D100B, LIP = 0x4A523A, SEAM = 0x141710, INK = 0xE6E2CC,
-            MUTED = 0x9A9E82, DIM = 0x5A604A, YELLOW = 0xE3C03E, AMBER = 0xF09A3C, RED = 0xFF523C, GREEN = 0x9CC46A, UNLIT = 0x20251A;
+            MUTED = 0x9A9E82, DIM = 0x5A604A, YELLOW = 0xE3C03E, AMBER = 0xF09A3C, RED = 0xFF523C, GREEN = 0x9CC46A, UNLIT = 0x20251A, CYAN = 0x7FE0E8;
     private static final int UNLIT_RED = 0x3A1812, ARC = 0x353C20, GRID = 0x3A422C, GRID_OFF = 0x262A20, TAPE = 0x161612;
     /** Letters with no closed middle, which a stencil needs no bridge for. */
     private static final String OPEN_LETTERS = "TIVYWMNXKZ17/-. ";
@@ -72,7 +73,7 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
         add(10, 189, 20, 14, SweepTurretMenu.TURN_LEFT, () -> "turn_left", () -> false, () -> YELLOW, () -> false);
         add(110, 189, 20, 14, SweepTurretMenu.TURN_RIGHT, () -> "turn_right", () -> false, () -> YELLOW, () -> false);
         front.add(addRenderableWidget(new ModulesLine()));
-        back = addRenderableWidget(new Switch(leftPos + 248, topPos + 37, 42, 14, () -> page = false, () -> "back", () -> false, () -> YELLOW, () -> false));
+        back = addRenderableWidget(new Switch(leftPos + 248, topPos + 35, 42, 14, () -> page = false, () -> "back", () -> false, () -> YELLOW, () -> false));
         if (boot == null && menu.bootDue()) {
             boot = new SweepTurretBoot(font, !menu.fixedAim(), menu.armed());
             // Sent now rather than at the end: a menu that has closed can't send it.
@@ -130,15 +131,17 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
         else renderTooltip(g, mouseX, mouseY);
     }
 
-    /** An empty module slot says what goes in it. */
+    /** An empty slot of the turret's own says what goes in it. */
     @Override protected void renderTooltip(GuiGraphics g, int mouseX, int mouseY) {
         super.renderTooltip(g, mouseX, mouseY);
-        if (hoveredSlot == null || hoveredSlot.index >= TurretModuleSlots.SIZE || hoveredSlot.hasItem() || !menu.getCarried().isEmpty()) return;
-        g.renderComponentTooltip(font, List.of(module(hoveredSlot.index).getDescription(),
-                Component.translatable("tooltip.frozendawn.turret_module").withStyle(ChatFormatting.DARK_GRAY)), mouseX, mouseY);
+        if (hoveredSlot == null || hoveredSlot.index >= TurretModuleSlots.SLOTS || hoveredSlot.hasItem() || !menu.getCarried().isEmpty()) return;
+        boolean soul = hoveredSlot.index == TurretModuleSlots.SOUL;
+        g.renderComponentTooltip(font, List.of(kind(hoveredSlot.index).getDescription(),
+                Component.translatable(soul ? LANG + "module.soul.does" : "tooltip.frozendawn.turret_module").withStyle(ChatFormatting.DARK_GRAY)), mouseX, mouseY);
     }
 
-    private static TurretModuleItem module(int slot) {
+    private static Item kind(int slot) {
+        if (slot == TurretModuleSlots.SOUL) return ModItems.ARCHITECT_SOUL.get();
         return switch (TurretModuleItem.Kind.values()[slot]) {
             case BEAM -> ModItems.TURRET_BEAM_MODULE.get();
             case SENSORS -> ModItems.TURRET_SENSOR_MODULE.get();
@@ -148,16 +151,18 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
 
     private int tier(int slot) {
         var modules = menu.modules();
-        return new int[] {modules.beam(), modules.sensors(), modules.mount()}[slot];
+        return new int[] {modules.beam(), modules.sensors(), modules.mount(), modules.soul() ? 1 : 0}[slot];
     }
 
     /** A kind at a tier, by its short name. Tier 0 is the kind alone. */
-    private static String key(int slot, int tier) { return "module." + TurretModuleItem.Kind.values()[slot].name().toLowerCase(Locale.ROOT) + "." + tier; }
+    private static String key(int slot, int tier) {
+        return slot == TurretModuleSlots.SOUL ? "module.soul" : "module." + TurretModuleItem.Kind.values()[slot].name().toLowerCase(Locale.ROOT) + "." + tier;
+    }
 
     /** What is fitted, by its short names. */
     private List<String> fitted() {
         var names = new ArrayList<String>();
-        for (int i = 0; i < TurretModuleSlots.SIZE; i++) if (tier(i) > 0) names.add(say(key(i, tier(i))));
+        for (int i = 0; i < TurretModuleSlots.SLOTS; i++) if (tier(i) > 0) names.add(say(key(i, tier(i))));
         return names;
     }
 
@@ -233,8 +238,8 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
         text(g, 145, 157, say("cutoff"), MUTED);
         row(g, 173, "power", say("power.of", menu.drawnWatts() / 1000, menu.neededWatts() / 1000), on ? INK : AMBER);
         row(g, 184, "cooling", say(menu.vacuum() ? "cooling.vacuum" : "cooling.air", menu.air()), INK);
-        for (int i = 0; i < TurretModuleSlots.SIZE; i++) {
-            int x = 236 + i * 19, y = 197;
+        for (int i = 0; i < TurretModuleSlots.SLOTS; i++) {
+            int x = 217 + i * 19, y = 197;
             plate(g, x - 1, y - 1, 18, 18, WELL, true);
             var stack = menu.getSlot(i).getItem();
             if (booting()) continue;
@@ -248,17 +253,16 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
 
     /** What goes in an empty slot: its icon, with a veil over it above the items' own depth. */
     private static void ghost(GuiGraphics g, int slot, int x, int y) {
-        g.renderFakeItem(module(slot).getDefaultInstance(), x, y);
+        g.renderFakeItem(kind(slot).getDefaultInstance(), x, y);
         g.fill(x, y, x + 16, y + 16, 200, 0xC0000000 | WELL);
     }
 
     /** Fitting modules: each slot with what it does now, over the player's own slots. */
     private void page(GuiGraphics g) {
-        plate(g, 6, 34, 289, 87, PLATE, true);
-        plate(g, 6, 124, 289, 92, PLATE, true);
-        text(g, 12, 41, say("modules"), YELLOW);
-        text(g, 58, 41, say("modules.tiers"), MUTED);
-        text(g, SweepTurretMenu.INVENTORY_X, SweepTurretMenu.INVENTORY_Y - 10, playerInventoryTitle.getString(), MUTED);
+        plate(g, 6, 33, 289, 99, PLATE, true);
+        plate(g, 6, 134, 289, 83, PLATE, true);
+        text(g, 12, 39, say("modules"), YELLOW);
+        text(g, 58, 39, say("modules.tiers"), MUTED);
         for (var slot : menu.slots) plate(g, slot.x - 1, slot.y - 1, 18, 18, WELL, true);
         for (int i = 0; i < TurretModuleSlots.SIZE; i++) {
             int tier = tier(i), y = menu.getSlot(i).y;
@@ -270,6 +274,13 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
                 box(g, 272 + pip * 9, y + 4, 7, 7, LIP);
             }
         }
+        boolean fitted = menu.modules().soul(), awake = menu.modules().awake();
+        int y = menu.getSlot(TurretModuleSlots.SOUL).y, rgb = awake ? CYAN : AMBER;
+        if (!fitted) ghost(g, TurretModuleSlots.SOUL, menu.getSlot(TurretModuleSlots.SOUL).x, y);
+        text(g, 35, y, say("module.soul"), fitted ? rgb : DIM);
+        text(g, 35, y + 9, say(awake ? "module.soul.does" : fitted ? "module.soul.asleep" : "modules.empty"), fitted ? MUTED : DIM);
+        fill(g, 281, y + 4, 7, 7, fitted ? rgb : UNLIT);
+        box(g, 281, y + 4, 7, 7, LIP);
     }
 
     private void row(GuiGraphics g, int y, String label, String value, int rgb) {
@@ -436,10 +447,11 @@ public final class SweepTurretScreen extends AbstractContainerScreen<SweepTurret
 
         @Override protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partial) {
             var names = fitted();
-            int x = getX() + 2, y = getY() + 1, wide = 88;
+            int x = getX() + 2, y = getY() + 1, wide = 69;
             boolean near = isHoveredOrFocused();
-            String all = names.isEmpty() ? say("modules.none") : names.size() == TurretModuleSlots.SIZE ? say("modules.all") : String.join(", ", names);
-            if (names.size() > 1 && font.width(all) > wide) {
+            String all = names.isEmpty() ? say("modules.none") : names.size() == TurretModuleSlots.SLOTS ? say("modules.all") : String.join(", ", names);
+            if (names.size() > 2 && font.width(all) > wide) all = say("modules.count", names.size());
+            if (names.size() == 2 && font.width(all) > wide) {
                 for (int i = 0; i < 2; i++) text(g, x, y + i * 9, names.get(i), near ? YELLOW : INK);
                 return;
             }
