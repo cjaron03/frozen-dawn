@@ -18,11 +18,9 @@ import static com.frozendawn.defense.TrackerFixtures.ready;
 import static com.frozendawn.defense.TrackerFixtures.still;
 
 import com.frozendawn.FrozenDawn;
-import com.frozendawn.block.PowerStorageBlockEntity;
 import com.frozendawn.block.ReactorRadiatorBlock;
 import com.frozendawn.gametest.GameTestTemplates;
 import com.frozendawn.init.ModBlocks;
-import com.frozendawn.item.PowerCellItem;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -51,7 +49,7 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 public final class SweepTurretIceAndCoolantGameTest {
     private SweepTurretIceAndCoolantGameTest() {}
 
-    private static final int JOULES = 500_000;
+    private static final int JOULES = 2_000_000;
     /** The one block of {@code wall} in a level bolt's way. */
     private static final BlockPos STRUCK = new BlockPos(AT.getX(), AT.getY(), 6);
 
@@ -96,7 +94,7 @@ public final class SweepTurretIceAndCoolantGameTest {
                 var bolts = new TurretBolts();
                 for (int tick = 0; tick < 60; tick++) {
                     // Low enough to strike a campfire.
-                    if (tick % TurretBolts.EVERY == 0) bolts.shoot(gun.muzzle(), new Vec3(0, -0.15, 1), SweepAim.RANGE, TurretBolts.DAMAGE);
+                    if (tick % TurretBolts.EVERY == 0) bolts.shoot(gun.muzzle(), new Vec3(0, -0.15, 1), TurretModules.NONE);
                     bolts.tick(h.getLevel(), gun);
                 }
             }
@@ -123,8 +121,8 @@ public final class SweepTurretIceAndCoolantGameTest {
             armed(h).placedBy(owner);
             bank(h, JOULES);
             wall(h, Blocks.ICE);
-            body[0] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 2));
-        }).thenWaitUntil(() -> h.assertTrue(count(hits, body[0]) > 5, "A target in the open is hurt")
+            body[0] = tough(still(h, EntityType.ZOMBIE, X, 4, Z + 6));
+        }).thenWaitUntil(() -> h.assertTrue(count(hits, body[0]) > 5, "The bolts still pass, and hurt the target behind it")
         ).thenExecute(() -> {
             h.assertTrue(asked[0] == 1, "Asked in the placer's name, and not again for a second: " + asked[0]);
             h.assertBlockPresent(Blocks.ICE, STRUCK);
@@ -139,8 +137,8 @@ public final class SweepTurretIceAndCoolantGameTest {
         var level = h.getLevel();
         var pos = h.absolutePos(STRUCK);
         long now = level.getGameTime();
-        h.assertTrue(!LashWorldEffects.melt(level, FakePlayerFactory.get(level, stranger), pos, now), "Refused to the stranger");
-        h.assertTrue(LashWorldEffects.melt(level, FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "turret_owner")), pos, now),
+        h.assertTrue(!LashWorldEffects.melt(level, FakePlayerFactory.get(level, stranger), pos, now, false), "Refused to the stranger");
+        h.assertTrue(LashWorldEffects.melt(level, FakePlayerFactory.get(level, new GameProfile(UUID.randomUUID(), "turret_owner")), pos, now, false),
                 "The owner still may, in the same second");
         h.succeed();
     }
@@ -156,9 +154,7 @@ public final class SweepTurretIceAndCoolantGameTest {
             for (int i = 0; i < 3; i++) {
                 var at = new BlockPos(4 + 6 * i, 4, 2);
                 placeAt(h, at).setArmed(true);
-                h.setBlock(at.west(2), ModBlocks.BATTERY_BANK.get());
-                ((PowerStorageBlockEntity) h.getLevel().getBlockEntity(h.absolutePos(at.west(2)))).setItem(0, PowerCellItem.charged(JOULES));
-                link(h, at.west(2), at);
+                bank(h, at, JOULES);
                 h.setBlock(at.north(), ModBlocks.COOLANT_PORT.get());
                 for (int r = 0; r < i; r++) radiator(h, at.north(), at.offset(2 * r - 1, 0, -2), ModBlocks.REACTOR_RADIATOR.get());
                 tough(still(h, EntityType.ZOMBIE, at.getX() + 0.5, 4, 7.5));

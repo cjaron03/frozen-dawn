@@ -5,6 +5,7 @@ import com.frozendawn.block.SweepTurretBlock;
 import com.frozendawn.block.SweepTurretBlock.Status;
 import com.frozendawn.block.SweepTurretBlockEntity;
 import com.frozendawn.defense.BarrelWear;
+import com.frozendawn.defense.TurretModules;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -30,12 +31,20 @@ public final class SweepTurretRenderer implements BlockEntityRenderer<SweepTurre
     private static final int LENS = 0x5ad1e0, LENS_DARK = 0x285e65, LENS_WARM = 0xa8f0f5, PUPIL = 0xff3b2a, PUPIL_DARK = 0x4a1816;
     private static final int RED = 0xff241c, WHITE_HOT = 0xfff6e8;
     private static final int NO_TINT = 0xffffff;
+    /** How far a lit mark stands out of the face it lies on. */
+    private static final float PROUD = 0.02F;
+    private static final Part[] BARRELS = {Part.BARREL, Part.BARREL_1, Part.BARREL_2};
+    /** The ring gear's strips from either edge in; the wide middle one is drawn once. */
+    private static final Part[] GEAR = {Part.GEAR_4, Part.GEAR_6, Part.GEAR_8};
 
     /** Where each box lies in the atlas, as laid out by tools/build_sweep_turret_models.py. */
     private enum Part {
         LID_LEFT(0, 0, 7, 1, 14), LID_RIGHT(42, 0, 7, 1, 14), STRIP(84, 0, 1, 1, 14), RAM(0, 15, 4, 10, 4), BODY(16, 15, 6, 5, 8),
         BARREL(44, 15, 4, 4, 5), MUZZLE(62, 15, 4, 4, 2), COIL_BACK(74, 15, 6, 6, 1), COIL_FRONT(88, 15, 6, 6, 1),
-        SENSOR(102, 15, 2, 3, 4), BACK(114, 15, 4, 4, 1), FIN(62, 22, 3, 1, 1), EYE(74, 23, 2, 3, 1), WHITE(84, 23, 1, 1, 1);
+        SENSOR(102, 15, 2, 3, 4), BACK(114, 15, 4, 4, 1), FIN(62, 22, 3, 1, 1), EYE(74, 23, 2, 3, 1), WHITE(84, 23, 1, 1, 1),
+        BARREL_1(0, 32, 4, 4, 7), BARREL_2(22, 32, 4, 4, 9), DECK(48, 32, 10, 1, 10), PANEL(88, 32, 10, 5, 1), SENSOR_TALL(110, 32, 2, 6, 4),
+        AERIAL(122, 32, 1, 6, 1), CHARGE(0, 46, 6, 6, 1), FLARE(14, 46, 6, 6, 1), GEAR_10(28, 46, 10, 2, 4), GEAR_8(56, 46, 8, 2, 1),
+        GEAR_6(74, 46, 6, 2, 1), GEAR_4(88, 46, 4, 2, 1), POST(98, 46, 2, 2, 1);
         final int u, v, w, h, d;
         Part(int u, int v, int w, int h, int d) { this.u = u; this.v = v; this.w = w; this.h = h; this.d = d; }
     }
@@ -71,44 +80,127 @@ public final class SweepTurretRenderer implements BlockEntityRenderer<SweepTurre
         locker.box(Part.STRIP, 8 + slide, 8, 1, 9 + slide, 9, 15);
         lamp(locker, status, 6, 4, 15, 10, 6, 16);
         if (open > 0.02F) locker.box(Part.RAM, 6, 1, 6, 10, Math.max(2, top - 2), 10);
+        if (lift > 0.35F && turret.modules().mount() > 0)
+            mount(poses, out, light, stage, turret.modules().mount(), status, top, Mth.degreesDifference(turret.facingYaw(), gun.yaw(partial)));
         poses.popPose();
         if (open > 0.02F) {
             if (wall) poses.translate(8 + facing.getStepX() * (top - 8), 8, 8 + facing.getStepZ() * (top - 8));
             else poses.translate(8, top, 8);
             poses.mulPose(Axis.YP.rotationDegrees(-gun.yaw(partial)));
             poses.mulPose(Axis.XP.rotationDegrees(gun.pitch(partial) + (wall ? 90 * (1 - lift) : 0) + (stage == 3 ? 32 : 0)));
-            head(new Painter(poses.last(), out, light, stage), gun, status, lift, partial);
+            head(new Painter(poses.last(), out, light, stage), gun, status, turret.modules(), lift, partial);
+            sensors(poses, out, light, stage, turret.modules().sensors(), gun.scan(partial), status, lens(status, gun.heat(partial)), lift);
         }
         poses.popPose();
     }
 
-    private static void head(Painter p, SweepBoltClient.Gun gun, Status status, float lift, float partial) {
-        int stage = p.stage;
-        float heat = gun.heat(partial);
-        float z0 = 3 - 5 * (1 - lift) - 2 * gun.kick(partial), end = z0 + 7;
+    /** Mount I is a deck that turns with the gun; Mount II adds a ring gear under it, running the other way at twice the speed. */
+    private static void mount(PoseStack poses, VertexConsumer out, int light, int stage, int tier, Status status, float top, float turned) {
+        spin(poses, -turned, 8, 8);
+        new Painter(poses.last(), out, light, stage).box(Part.DECK, 3, top - 4, 3, 13, top - 3, 13);
+        poses.popPose();
+        if (tier < 2) return;
+        spin(poses, 2 * turned, 8, 8);
+        var p = new Painter(poses.last(), out, light, stage);
+        float low = top - 6, high = top - 4;
+        for (int i = 0; i < 3; i++) {
+            p.box(GEAR[i], 6 - i, low, 3 + i, 10 + i, high, 4 + i);
+            p.box(GEAR[i], 6 - i, low, 12 - i, 10 + i, high, 13 - i);
+        }
+        p.box(Part.GEAR_10, 3, low, 6, 13, high, 10);
+        if (status == Status.WATCHING || status == Status.FIRING) {
+            p.flat(LENS, true, 7, low + PROUD, 3 - PROUD, 9, high - PROUD, 13 + PROUD);
+            p.flat(LENS, true, 3 - PROUD, low + PROUD, 7, 13 + PROUD, high - PROUD, 9);
+        }
+        poses.popPose();
+    }
+
+    private static void spin(PoseStack poses, float degrees, float x, float z) {
+        poses.pushPose();
+        poses.translate(x, 0, z);
+        poses.mulPose(Axis.YP.rotationDegrees(degrees));
+        poses.translate(-x, 0, -z);
+    }
+
+    private static int lens(Status status, float heat) {
+        return dark(status) ? LENS_DARK : status == Status.FIRING ? HEAT[5] : heat > 0.6F ? LENS_WARM : LENS;
+    }
+
+    private static boolean dark(Status status) { return status == Status.OFF || status == Status.NO_POWER; }
+
+    private static void head(Painter p, SweepBoltClient.Gun gun, Status status, TurretModules modules, float lift, float partial) {
+        int stage = p.stage, beam = modules.beam(), lens = lens(status, gun.heat(partial));
+        boolean lit = !dark(status);
+        float heat = gun.heat(partial), length = 7 + 2 * beam;
+        float z0 = 3 - (length - 2) * (1 - lift) - 2 * gun.kick(partial), end = z0 + length;
         p.worn(Part.BODY, -3, -2, -5, 3, 3, 3);
         p.worn(Part.BACK, -2, -1, -6, 2, 2, -5);
-        p.worn(Part.BARREL, -2, -2, z0, 2, 2, end - 2);
-        if (stage == 2 || stage < 2 && heat > 0.25F) p.hot(Part.MUZZLE, Math.max(heat, stage == 2 ? 0.45F : 0) - 0.1F, -2, -2, end - 2, 2, 2, end);
+        p.worn(BARRELS[beam], -2, -2, z0, 2, 2, end - 2);
+        boolean glows = stage == 2 || stage < 2 && heat > 0.25F;
+        float muzzle = Math.max(heat, stage == 2 ? 0.45F : 0) - 0.1F;
+        if (glows) p.hot(Part.MUZZLE, muzzle, -2, -2, end - 2, 2, 2, end);
         else p.worn(Part.MUZZLE, -2, -2, end - 2, 2, 2, end);
-        if (z0 + 1 >= 3) p.worn(Part.COIL_BACK, -3, -3, z0 + 1, 3, 3, z0 + 2);
-        if (z0 + 3 >= 3 && stage < 2) p.worn(Part.COIL_FRONT, -3, -3, z0 + 3, 3, 3, z0 + 4);
+        int pulse = beam == 2 ? gun.pulse(partial) : -1;
+        for (int i = 0; i < 2 + beam; i++) {
+            float z = z0 + 1 + 2 * i;
+            if (z < 3 || stage >= 2 && i == 1) continue;
+            if (i == pulse) p.flat(status == Status.FIRING ? HEAT[5] : LENS_WARM, true, -3, -3, z, 3, 3, z + 1);
+            else if (beam == 2) p.charge(lens, lit, z);
+            else p.worn(i == 1 ? Part.COIL_FRONT : Part.COIL_BACK, -3, -3, z, 3, 3, z + 1);
+        }
+        // The flare stands a hair proud of the muzzle, or their two faces would fight.
+        if (beam > 0 && end - 1 >= 3) {
+            if (heat > 0.25F) p.hot(Part.FLARE, muzzle, -3, -3, end - 1, 3, 3, end + PROUD);
+            else p.box(Part.FLARE, -3, -3, end - 1, 3, 3, end + PROUD);
+        }
         if (stage < 3) {
-            boolean dark = status == Status.OFF || status == Status.NO_POWER;
-            p.flat(dark ? LENS_DARK : status == Status.FIRING ? HEAT[5] : heat > 0.6F ? LENS_WARM : LENS, !dark, -1, -1, end, 1, 1, end + 1);
+            p.flat(lens, lit, -1, -1, end, 1, 1, end + 1);
             int up = status == Status.OVERHEATED ? 1 : 0;
             for (int i = 0; i < 3; i++)
                 if (stage == 0 || i != 1) p.hot(Part.FIN, heat - 0.08F * i, -2, 3, 2 * i - 4, 1, 4 + up, 2 * i - 3);
         }
-        p.worn(Part.SENSOR, 3, 0, -1, 5, 3, 3);
-        p.box(Part.EYE, 3, 0, 3, 5, 3, 4);
-        boolean sees = status == Status.WATCHING || status == Status.FIRING;
-        p.flat(sees ? PUPIL : PUPIL_DARK, sees, 3, 1, 3.5F, 5, 2, 4.02F);
         lamp(p, status, -4, 0, -2, -3, 2, 1);
         if (gun.flash()) {
-            p.flat(RED, true, -3, -1, 11, 3, 1, 13);
-            p.flat(RED, true, -1, -3, 11.2F, 1, 3, 12.8F);
-            p.flat(WHITE_HOT, true, -1.5F, -1.5F, 10.8F, 1.5F, 1.5F, 15);
+            float z = 2 * beam;
+            p.flat(RED, true, -3, -1, 11 + z, 3, 1, 13 + z);
+            p.flat(RED, true, -1, -3, 11.2F + z, 1, 3, 12.8F + z);
+            p.flat(WHITE_HOT, true, -1.5F, -1.5F, 10.8F + z, 1.5F, 1.5F, 15 + z);
+        }
+    }
+
+    /** One eye with none; Sensors I has a second eye and a whip aerial, Sensors II a search panel behind the fins. */
+    private static void sensors(PoseStack poses, VertexConsumer out, int light, int stage, int tier, float scan, Status status, int lens, float lift) {
+        var p = new Painter(poses.last(), out, light, stage);
+        if (tier == 0) p.worn(Part.SENSOR, 3, 0, -1, 5, 3, 3);
+        else p.box(Part.SENSOR_TALL, 3, -2, -1, 5, 4, 3);
+        boolean sees = status == Status.WATCHING || status == Status.FIRING;
+        for (int y = tier == 0 ? 0 : -2; y < 2; y += 3) {
+            p.box(Part.EYE, 3, y, 3, 5, y + 3, 4);
+            p.flat(sees ? PUPIL : PUPIL_DARK, sees, 3, y + 1, 3.5F, 5, y + 2, 4.02F);
+        }
+        if (lift <= 0.2F) return;
+        if (tier == 1) {
+            float bar = 3 + 6 * lift;
+            p.box(Part.AERIAL, 3, 4, -1, 4, bar, 0);
+            spin(poses, scan, 3.5F, -0.5F);
+            new Painter(poses.last(), out, light, stage).flat(lens, !dark(status), 1, bar, -1, 6, bar + 1, 0);
+            poses.popPose();
+        } else if (tier == 2) {
+            float low = 3 + 2 * lift, tall = lift;
+            p.box(Part.POST, -1, 3, -5, 1, low, -4);
+            spin(poses, scan, 0, -4.5F);
+            var panel = new Painter(poses.last(), out, light, stage);
+            panel.box(Part.PANEL, -5, low, -5, 5, low + 5 * tall, -4);
+            if (sees || status == Status.OVERHEATED) {
+                // The brighter columns are those looking down the scan.
+                int looking = scan == 0 ? -9 : Math.round((scan + 55) / 110 * 9);
+                for (int x = 1; x < 9; x += 2) for (int y = 1; y < 4; y += 2) {
+                    int rgb = Math.abs(x - looking) <= 1 ? HEAT[5] : LENS;
+                    panel.flat(rgb, true, x - 5, low + y * tall, -4, x - 4, low + (y + 1) * tall, PROUD - 4);
+                    panel.flat(rgb, true, 4 - x, low + y * tall, -5 - PROUD, 5 - x, low + (y + 1) * tall, -5);
+                }
+            }
+            poses.popPose();
         }
     }
 
@@ -141,14 +233,32 @@ public final class SweepTurretRenderer implements BlockEntityRenderer<SweepTurre
             else flat(HEAT[step], step > 1, x0, y0, z0, x1, y1, z1);
         }
 
+        /** A Beam II coil: its rim shines in the lens colour, dark between the turns so they read as separate rings. */
+        void charge(int rgb, boolean lit, float z) {
+            rim(Part.CHARGE, rgb, lit, 0, -3, -3, z, 3, 3, z + 1);
+            ends(Part.CHARGE, NO_TINT, false, 0, -3, -3, z, 3, 3, z + 1);
+            if (stage >= 2) draw(Part.CHARGE, NO_TINT, true, 128, -3, -3, z, 3, 3, z + 1);
+        }
+
         private void draw(Part part, int rgb, boolean lit, int across, float x0, float y0, float z0, float x1, float y1, float z1) {
-            int u = part.u + across, v = part.v + stage * 32, w = part.w, h = part.h, d = part.d;
+            rim(part, rgb, lit, across, x0, y0, z0, x1, y1, z1);
+            ends(part, rgb, lit, across, x0, y0, z0, x1, y1, z1);
+        }
+
+        private void rim(Part part, int rgb, boolean lit, int across, float x0, float y0, float z0, float x1, float y1, float z1) {
+            int u = part.u + across, v = part.v + stage * 64, w = part.w, h = part.h, d = part.d;
             float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
             face(rgb, lit, u + d, v, w, d, x0, y1, z0, dx, 0, 0, 0, 0, dz, 0, 1, 0);
             face(rgb, lit, u + d + w, v, w, d, x0, y0, z1, dx, 0, 0, 0, 0, -dz, 0, -1, 0);
             face(rgb, lit, u, v + d, d, h, x1, y1, z1, 0, 0, -dz, 0, -dy, 0, 1, 0, 0);
-            face(rgb, lit, u + d, v + d, w, h, x0, y1, z1, dx, 0, 0, 0, -dy, 0, 0, 0, 1);
             face(rgb, lit, u + d + w, v + d, d, h, x0, y1, z0, 0, 0, dz, 0, -dy, 0, -1, 0, 0);
+        }
+
+        /** The faces along the barrel's line, front and back. */
+        private void ends(Part part, int rgb, boolean lit, int across, float x0, float y0, float z0, float x1, float y1, float z1) {
+            int u = part.u + across, v = part.v + stage * 64, w = part.w, h = part.h, d = part.d;
+            float dx = x1 - x0, dy = y1 - y0;
+            face(rgb, lit, u + d, v + d, w, h, x0, y1, z1, dx, 0, 0, 0, -dy, 0, 0, 0, 1);
             face(rgb, lit, u + 2 * d + w, v + d, w, h, x1, y1, z0, -dx, 0, 0, 0, -dy, 0, 0, 0, -1);
         }
 
@@ -162,7 +272,7 @@ public final class SweepTurretRenderer implements BlockEntityRenderer<SweepTurre
         }
 
         private void corner(int rgb, boolean lit, int u, int v, float x, float y, float z, int nx, int ny, int nz) {
-            var vertex = out.addVertex(pose, x, y, z).setColor(0xff000000 | rgb).setUv(u / 256F, v / 128F)
+            var vertex = out.addVertex(pose, x, y, z).setColor(0xff000000 | rgb).setUv(u / 256F, v / 256F)
                     .setOverlay(OverlayTexture.NO_OVERLAY).setLight(lit ? LightTexture.FULL_BRIGHT : light);
             // What shines by itself takes no shading: a normal straight up is lit in full.
             if (lit) vertex.setNormal(0, 1, 0);

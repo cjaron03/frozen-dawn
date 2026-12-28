@@ -3,7 +3,7 @@ package com.frozendawn.client;
 import com.frozendawn.FrozenDawn;
 import com.frozendawn.block.SweepTurretBlock;
 import com.frozendawn.block.SweepTurretBlockEntity;
-import com.frozendawn.defense.SweepAim;
+import com.frozendawn.defense.TurretModules;
 import com.frozendawn.init.ModBlocks;
 import com.frozendawn.init.ModItems;
 import com.mojang.blaze3d.platform.NativeImage;
@@ -43,20 +43,24 @@ import java.util.List;
 @EventBusSubscriber(modid = FrozenDawn.MOD_ID, value = Dist.CLIENT)
 public final class TurretRangeOverlay {
     private static final int SHOWN = 200, REFRESH = 10;
-    /** The texture reaches a block past the arc on every side. */
-    private static final int REACH = (int) SweepAim.RANGE + 1, SIZE = REACH * 32;
+    /** The texture reaches a block past the longest arc on every side. */
+    private static final int REACH = (int) new TurretModules(0, TurretModules.MAX_TIER, 0).range() + 1, SIZE = REACH * 32;
     private static final int LINE = 0x128fa6, EDGE = 0x0a4a5a;
     private static final int CLIMB = 8;
 
     private record Tile(int x, int z, float y) {}
+    /** The ground a turret covers, as its modules leave it. */
+    private record Arc(float yaw, double range, double half) {
+        Arc(float yaw, TurretModules modules) { this(yaw, modules.range(), modules.halfArc()); }
+    }
 
     private static BlockPos asked, drawn;
     private static int left, age;
-    private static float yaw;
+    private static Arc arc;
     private static BlockState preview;
     private static List<Tile> tiles = List.of();
     private static DynamicTexture texture;
-    private static float painted = Float.NaN;
+    private static Arc painted;
 
     private TurretRangeOverlay() {}
 
@@ -77,21 +81,22 @@ public final class TurretRangeOverlay {
         if (mc.level == null || mc.player == null || mc.isPaused()) return;
         if (asked != null && --left < 0) asked = null;
         var was = drawn;
+        var wide = arc;
         preview = null;
         var held = held(mc);
         if (held != null) {
             drawn = held.getClickedPos();
             preview = ModBlocks.SWEEP_TURRET.get().getStateForPlacement(held);
-            yaw = preview.getValue(SweepTurretBlock.FACING).toYRot();
+            arc = new Arc(preview.getValue(SweepTurretBlock.FACING).toYRot(), TurretModules.NONE);
         } else if (asked != null && mc.level.getBlockEntity(asked) instanceof SweepTurretBlockEntity turret) {
             drawn = asked;
-            yaw = turret.facingYaw();
+            arc = new Arc(turret.facingYaw(), turret.modules());
         } else {
             drawn = null;
             tiles = List.of();
             return;
         }
-        if (!drawn.equals(was) || age++ % REFRESH == 0) tiles = ground(mc.level, drawn);
+        if (!drawn.equals(was) || !arc.equals(wide) || age++ % REFRESH == 0) tiles = ground(mc.level, drawn, (int) arc.range + 1);
     }
 
     /** Where the turret in the player's hand would go, or null when it could not go there. */
@@ -106,10 +111,10 @@ public final class TurretRangeOverlay {
         return null;
     }
 
-    private static List<Tile> ground(ClientLevel level, BlockPos turret) {
+    private static List<Tile> ground(ClientLevel level, BlockPos turret, int reach) {
         var found = new ArrayList<Tile>();
-        for (int dx = -REACH; dx <= REACH; dx++) for (int dz = -REACH; dz <= REACH; dz++) {
-            if (dx * dx + dz * dz > REACH * REACH) continue;
+        for (int dx = -reach; dx <= reach; dx++) for (int dz = -reach; dz <= reach; dz++) {
+            if (dx * dx + dz * dz > reach * reach) continue;
             float y = surface(level, turret.offset(dx, 0, dz));
             if (!Float.isNaN(y)) found.add(new Tile(dx, dz, y));
         }
@@ -134,10 +139,10 @@ public final class TurretRangeOverlay {
         var mc = Minecraft.getInstance();
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || mc.level == null || drawn == null || tiles.isEmpty()) return;
         if (texture == null) texture = new DynamicTexture(SIZE, SIZE, true);
-        if (painted != yaw) {
-            paint(texture.getPixels(), yaw);
+        if (!arc.equals(painted)) {
+            paint(texture.getPixels(), arc);
             texture.upload();
-            painted = yaw;
+            painted = arc;
         }
         var camera = event.getCamera().getPosition();
         var poses = event.getPoseStack();
@@ -178,14 +183,15 @@ public final class TurretRangeOverlay {
     }
 
     /** The approved arc: a pale wedge with a bright rim, ticks every 15 degrees, and broken rings every four blocks. */
-    private static void paint(NativeImage image, float yaw) {
-        double r = SweepAim.RANGE * 16, middle = SIZE / 2.0;
+    private static void paint(NativeImage image, Arc arc) {
+        double r = arc.range * 16, middle = SIZE / 2.0;
         for (int py = 0; py < SIZE; py++) for (int px = 0; px < SIZE; px++) {
             double x = px + 0.5 - middle, z = py + 0.5 - middle, d = Math.sqrt(x * x + z * z);
             int colour = 0;
             if (d <= r + 1 && d >= 11) {
-                double off = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-x, z)) - yaw);
-                double side = -Math.toRadians(Math.abs(off) - SweepAim.HALF_ARC) * d, rim = r - d, near = Math.min(side, rim);
+                double off = Mth.wrapDegrees(Math.toDegrees(Math.atan2(-x, z)) - arc.yaw);
+                // A full circle has no sides to draw.
+                double side = arc.half >= 180 ? r : Math.toRadians(arc.half - Math.abs(off)) * d, rim = r - d, near = Math.min(side, rim);
                 if (side >= -1) {
                     boolean tick = rim < 8 && Math.abs(Math.toRadians(Mth.positiveModulo(off + 7.5, 15) - 7.5) * d) < 1;
                     boolean ring = Math.abs((d + 32) % 64 - 32) < 1 && (int) (Math.toRadians(off + 180) * d / 6) % 2 == 0;

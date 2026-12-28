@@ -231,6 +231,50 @@ def screen(name, tick=0):
 
 # ---------------------------------------------------------------- the boot
 
+ITEMS = GUI.parent / 'item'
+MODULES = (('beam', 'Beam', ('10 damage a second', '12 a second, through packed ice')),
+           ('sensor', 'Sensors', ('20 blocks', '20 blocks, 10 second lock')), ('mount', 'Mount', ('180 degree arc', 'Full circle')))
+
+
+def item(im, x, y, kind, n=1):
+    """A module's icon, with its count; none of it is a dim outline."""
+    t = Image.open(ITEMS / f'turret_{kind}_module.png').convert('RGBA').crop((0, 0, 16, 16))
+    im.paste(t, (x, y), t)
+    if n == 0:
+        im.paste(Image.blend(im.crop((x, y, x + 16, y + 16)), Image.new('RGB', (16, 16), WELL), .75), (x, y))
+    if n > 1:
+        text(im, x + 18, y + 10, str(n), (0x3e,) * 3, right=True)
+        text(im, x + 17, y + 9, str(n), (0xff,) * 3, right=True)
+
+
+def page(tiers, carried=()):
+    """The modules page: what each slot does now, over the player's own slots."""
+    im = screen('watching')
+    d = ImageDraw.Draw(im)
+    d.rectangle((3, 30, W - 4, H - 3), fill=HULL)
+    for x in (4, W - 7): rivet(d, x, H - 7)
+    plate(d, 6, 34, 294, 120, PLATE, True)
+    plate(d, 6, 124, 294, 215, PLATE, True)
+    text(im, 12, 41, 'Modules', YELLOW)
+    text(im, 58, 41, 'Two of a kind make tier II', MUTED)
+    button(im, 248, 37, 42, 'Back')
+    for i, (kind, name, does) in enumerate(MODULES):
+        y, t = 55 + i * 21, tiers[i]
+        plate(d, 12, y, 29, y + 17, WELL, True)
+        item(im, 13, y + 1, kind, t)
+        text(im, 35, y + 1, name + (' ' + 'I' * t if t else ''), INK if t else DIM)
+        text(im, 35, y + 10, does[t - 1] if t else 'Empty', MUTED if t else DIM)
+        for p in range(2):
+            d.rectangle((272 + p * 9, y + 5, 278 + p * 9, y + 11), fill=YELLOW if p < t else (0x20, 0x25, 0x1a), outline=LIP)
+    text(im, 69, 126, 'Inventory', MUTED)
+    for r in range(4):
+        for c in range(9):
+            x, y = 69 + c * 18, 136 + r * 18 + (4 if r == 3 else 0)
+            plate(d, x - 1, y - 1, x + 16, y + 16, WELL, True)
+            if r == 3 and c < len(carried): item(im, x, y, *carried[c])
+    return im
+
+
 LINES = (('PASS', 'BREECH INTERLOCK CLOSED'), ('PASS', 'PLASMA COIL ... 40 KW'), ('PASS', 'ORSA FIRE CONTROL v9.1.3-FRZN'),
          ('PASS', 'BEARING RING ZEROED'), ('PASS', 'BADGE READER ONLINE'), ('PASS', 'WALL TRACKER LINKED'),
          ('ARMED', 'WEAPON IS LIVE'))

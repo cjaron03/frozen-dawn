@@ -209,6 +209,12 @@ public class ModItems {
     public static final DeferredItem<BlockItem> ARC_FENCE_WIRE = ITEMS.registerSimpleBlockItem("arc_fence_wire", ModBlocks.ARC_FENCE_WIRE);
     public static final DeferredItem<BlockItem> ARC_FENCE_GATE = ITEMS.registerSimpleBlockItem("arc_fence_gate", ModBlocks.ARC_FENCE_GATE);
     public static final DeferredItem<BlockItem> SWEEP_TURRET = ITEMS.registerSimpleBlockItem("sweep_turret", ModBlocks.SWEEP_TURRET);
+    public static final DeferredItem<com.frozendawn.item.TurretModuleItem> TURRET_BEAM_MODULE = ITEMS.register("turret_beam_module",
+            () -> new com.frozendawn.item.TurretModuleItem(com.frozendawn.item.TurretModuleItem.Kind.BEAM, new Item.Properties()));
+    public static final DeferredItem<com.frozendawn.item.TurretModuleItem> TURRET_SENSOR_MODULE = ITEMS.register("turret_sensor_module",
+            () -> new com.frozendawn.item.TurretModuleItem(com.frozendawn.item.TurretModuleItem.Kind.SENSORS, new Item.Properties()));
+    public static final DeferredItem<com.frozendawn.item.TurretModuleItem> TURRET_MOUNT_MODULE = ITEMS.register("turret_mount_module",
+            () -> new com.frozendawn.item.TurretModuleItem(com.frozendawn.item.TurretModuleItem.Kind.MOUNT, new Item.Properties()));
     public static final DeferredItem<com.frozendawn.item.ProximityTrackerItem> PROXIMITY_TRACKER = ITEMS.register("proximity_tracker", () -> new com.frozendawn.item.ProximityTrackerItem(new Item.Properties().stacksTo(1)));
     /** The bare diagnostic emitter salvaged from Helion and CFU-7 sites; crafts into the Sever Lash. */
     public static final DeferredItem<Item> LASH_EMITTER = ITEMS.registerSimpleItem("lash_emitter", new Item.Properties().rarity(Rarity.UNCOMMON));
@@ -829,6 +835,9 @@ public class ModItems {
                         output.accept(ARC_FENCE_POST.get());
                         output.accept(ARC_FENCE_WIRE.get());
                         output.accept(SWEEP_TURRET.get());
+                        output.accept(TURRET_BEAM_MODULE.get());
+                        output.accept(TURRET_SENSOR_MODULE.get());
+                        output.accept(TURRET_MOUNT_MODULE.get());
                         output.accept(ARC_FENCE_GATE.get());
                         output.accept(BATTERY_BANK.get());
                         output.accept(CELL_DOCK.get());
