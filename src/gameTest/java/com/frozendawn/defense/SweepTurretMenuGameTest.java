@@ -87,7 +87,7 @@ public final class SweepTurretMenuGameTest {
         }).thenExecuteAfter(PAID, () -> {
             reason(h, player[0], Reason.NO_POWER);
             var menu = (SweepTurretMenu) player[0].containerMenu;
-            h.assertTrue(menu.drawnWatts() == 0 && menu.neededWatts() == 2_000, "It gets nothing of 2 kW: " + menu.drawnWatts() + " of " + menu.neededWatts());
+            h.assertTrue(menu.drawnWatts() == 0 && menu.neededWatts() == 25_000, "It gets nothing of 25 kW: " + menu.drawnWatts() + " of " + menu.neededWatts());
             storage(h).setItem(0, PowerCellItem.charged(JOULES));
         }).thenExecuteAfter(PAID, () -> {
             reason(h, player[0], Reason.FIXED_AIM);
@@ -98,7 +98,7 @@ public final class SweepTurretMenuGameTest {
         }).thenWaitUntil(() -> h.assertTrue(turret(h).isFiring(), "It should have found the zombie")).thenExecute(() -> {
             reason(h, player[0], Reason.NONE);
             var menu = (SweepTurretMenu) player[0].containerMenu;
-            h.assertTrue(menu.drawnWatts() == 40_000 && menu.neededWatts() == 40_000, "It fires on 40 kW: " + menu.drawnWatts() + " of " + menu.neededWatts());
+            h.assertTrue(menu.drawnWatts() == 80_000 && menu.neededWatts() == 80_000, "It fires on 80 kW: " + menu.drawnWatts() + " of " + menu.neededWatts());
         }).thenSucceed());
     }
 

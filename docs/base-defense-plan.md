@@ -33,7 +33,7 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 - **One plain turret needs 4 to 5 seconds of unbroken contact to kill an Architect,** which has 40 health and retreats to heal when low (Ruling 21c).
 - **Turrets do not stack without end.** At most two can hurt the same body at once (Ruling 21m).
 - **Every turret overheats.** Cold and coolant delay it and never remove it, and running past the limit destroys the gun (Rulings 21d, 21e and 21k).
-- **Trackers, and turrets that aim by one, lose what stands still,** so an Architect mining a wall goes unseen between steps.
+- **Trackers, and turrets that aim by one, lose what stands still,** so an Architect mining a wall goes unseen between steps. A soul turret is the exception: it needs no tracker and keeps seeing what stands still, but only where its gun has a clear line.
 - **Architects can still mine** fences, gates, trackers and turrets.
 - **Everything runs on power,** and a turret is the first thing the grid drops.
 
@@ -44,8 +44,8 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 | Wall Tracker | 1 kW (as now) |
 | Fence post | 0.5 kW, and 1 kW more for a second per shock (as now) |
 | Fence gate | 0.5 kW |
-| Turret, armed | 2 kW, steady |
-| Turret, firing | 40 kW, and 10 kW more per module tier, up to 70 kW |
+| Turret, armed | 25 kW, steady |
+| Turret, firing | 80 kW, and 10 kW more per module tier, up to 140 kW. An awake soul adds 30 kW, up to 170 kW |
 
 ## Found while planning
 
@@ -55,7 +55,7 @@ Defenses buy time and warning. They do not end a siege alone. These limits hold 
 - **A client does not know what is near a distant Wall Tracker,** so the base feed needs the server too.
 - **Snow noise has no history.** Trails will therefore tell a real contact from noise after two pings. Ruling 1 keeps this on purpose.
 - **The Wall Tracker forgets who it saw.** It keeps the nearest distance and a count. The feed and the turret need more.
-- **The grid pays a load in full or not at all,** and serves equal loads in position order, so a 40 kW turret could take the power its own tracker runs on (Ruling 17).
+- **The grid pays a load in full or not at all,** and serves equal loads in position order, so an 80 kW turret could take the power its own tracker runs on (Ruling 17).
 - **The Lash's block damage needs a player,** and a turret has none standing there (Ruling 19).
 
 ## Global Constraints
@@ -122,8 +122,9 @@ Added by the owner in the visual pass, 2026-12-22:
     - **The badge stops the aiming, not the beam.** A carrier who walks through the sweep is cut.
     - The damage type is `frozendawn:sweep_turret`, with no attacker, in the Lash's three damage tags, with the Lash's halved shield blocking and its own death message.
 16. **The aiming laser.** (changed by 21c, 21f and 21i) A thin red line rests on the target for at least half a second before the beam starts, with a lock-on chirp. Changing target while firing needs no new wait.
-17. **Power.** A steady 2 kW while armed, 40 kW while firing, nothing when off or locked out.
-    - It asks for 40 kW at the next allocation after it finds a target, and the rate is fixed for each one-second window, as the fence does.
+17. **Power.** A steady 25 kW while armed, 80 kW while firing, nothing when off or locked out.
+    - Raised from 2 and 40 kW on 2026-12-23, when the owner ruled that a turret needs at least a fission reactor. A Geothermal Core gives 20 kW at most, so one alone cannot keep a turret armed. A CFU-7 with four rods and enough radiators gives about 120 kW.
+    - It asks for 80 kW at the next allocation after it finds a target, and the rate is fixed for each one-second window, as the fence does.
     - Refused, it holds its aim, dark and silent, and keeps asking. It does not flicker.
     - **Turrets are served last,** after every other load. Its shed-load kind on the Power Monitor is 13.
 18. **Heat.** (changed by 21d, 21e and 21h) 10 seconds of continuous fire overheats it, and it locks out for 6 seconds in air or 12 in vacuum. Between bursts it cools as fast as it heats in air, half that in vacuum.
@@ -157,10 +158,10 @@ Settled by the owner on 2026-12-22 and 2026-12-23, each picked from choices the 
 - **21i. The fixed line is a tripwire for everyone,** badge carriers included. The agent had suggested sparing them.
 - **21j. Repair.** One coil scrap restores 25% of the barrel, so four make it whole. A worn turret stays worn when it is broken and placed again.
 - **21k. At 0% it is a wreck for good.** It stays where it stood, cannot be repaired, and drops only its modules when broken.
-- **21l. A bolt goes through everyone** in its path and stops at the first solid block. It melts the snow, ice or frosted ice it strikes. It lights no fires and marks nothing else.
-- **21m. Two turrets at most can hurt one body at a time.** A third's bolts pass through that body unharmed. This keeps Ruling 15's limit.
+- **21l. A bolt stops at the first body it hurts,** or at the first solid block. (Changed by the owner, 2026-12-27, after a fully fitted turret killed three Architects in about 20 seconds. It used to go through everyone.) It melts the snow, ice or frosted ice it strikes. It lights no fires and marks nothing else.
+- **21m. Two turrets at most can hurt one body at a time.** A third's bolts pass through that body and leave it unharmed. This keeps Ruling 15's limit.
 - **21n. The four modes choose who gets every other bolt.** The rest go around the other targets in turn. With one target, it gets them all.
-- **21o. The Beam module makes the bolts hit harder** at the same rate, with the totals of Ruling 22. Tier II burns as deeply as the Lash, and sees and shoots through packed ice.
+- **21o. The Beam module makes the bolts hit harder** at the same rate, with the totals of Ruling 22. Tier II burns one level deeper, to Seared II, and sees and shoots through packed ice. (It burned as deeply as the Lash until 2026-12-27.)
 - **21p. The boot plays** the first time the screen opens after placing, or after power returns. Any key skips it.
 
 Agent rulings that fill the gaps, for the owner to overrule:
@@ -178,11 +179,11 @@ Agent rulings that fill the gaps, for the owner to overrule:
 
 | Module | Tier I | Tier II |
 |---|---|---|
-| Beam | 10 a second | 12 a second, sears as deep as the Lash, sees and shoots through packed ice |
+| Beam | 10 a second | 12 a second, sears to Seared II, sees and shoots through packed ice |
 | Sensors | 20-block range | Holds its lock for 10 seconds on a target that stops moving |
 | Mount | 180-degree arc | 360-degree arc |
 
-23. **Two kinds at most, and only one at tier II.** The slots refuse anything more. Each tier adds 10 kW while firing.
+23. **All three kinds fit, each up to tier II** (owner, 2026-12-23, lifting the first limit of two kinds with one at tier II). The slots refuse only a third module of a kind. Each tier adds 10 kW while firing. Modules are fitted on a page of their own in the turret's screen, drawn in `mockup-modules-page.png`.
 24. **Each tier changes the model,** so you can read a turret from the ground: the barrel for Beam, the eye for Sensors, the ring for Mount.
 
 ### Not in this plan
@@ -193,8 +194,8 @@ Agent rulings that fill the gaps, for the owner to overrule:
 
 1. **A feed or turret whose Wall Tracker sits in an unloaded chunk.** It reads "NO SIGNAL" or goes without, and loads nothing. Pinned in Task A2, `theFeedLoadsNoChunk`, and Task B2, `anUnloadedTrackerIsIgnored`.
 2. **A gate losing power with someone standing in it.** It does not close on them, and opens by hand. Pinned in Task A4, `theGateNeverClosesOnABody` and `anUnpaidGateWorksByHand`.
-3. **A bank too small for 40 kW.** The turret stays dark, and the lights, tracker and heaters stay on. Pinned in Task B2, `aRefusedTurretStarvesNothing`.
-4. **A target that dies, logs out or changes dimension mid-fire.** The turret drops it that tick and does not crash or hold 40 kW past the window. Pinned in Task B3, `aLostTargetStopsTheFire`.
+3. **A bank too small for 80 kW.** The turret stays dark, and the lights, tracker and heaters stay on. Pinned in Task B2, `aRefusedTurretStarvesNothing`.
+4. **A target that dies, logs out or changes dimension mid-fire.** The turret drops it that tick and does not crash or hold 80 kW past the window. Pinned in Task B3, `aLostTargetStopsTheFire`.
 5. **Taking a module out while the turret fires.** Range, arc and rate all follow within the window, and no module is lost or doubled. Pinned in Task C2, `pullingAModuleMidFire`.
 
 ---
@@ -413,7 +414,7 @@ Agent rulings that fill the gaps, for the owner to overrule:
   - `theLineIsATripwireForAll`: a survival player with a badge on the line is a target; a spectator or a creative player is not.
   - `turningMovesTheArc`: a zombie at 60 degrees becomes a target after two turns toward it; a wall turret refuses a fourth turn one way.
   - `itAsksForFortyKilowatts`: with a target, demand is 40,000 W from the next allocation, and that second takes 40 kJ from the bank.
-  - `aRefusedTurretStarvesNothing`: on a 10 kW supply with no bank, it does not fire and keeps its target, `STATUS` changes once, and the tracker, a heater and a light stay powered.
+  - `aRefusedTurretStarvesNothing`: on a 40 kW supply with no bank, it does not fire and keeps its target, `STATUS` changes once, and the tracker, a heater and a light stay powered.
   - `anUnloadedTrackerIsIgnored`: finding trackers loads no chunk.
   - `scrapRepairsTheBarrel`: one `superconducting_coil_scrap` takes a barrel from 50% to 75% and is used up; at 100% it is not used, and a wreck refuses it.
   - `aWornTurretStaysWorn`: broken and placed again, it has the same wear; a wreck drops no turret.
@@ -442,7 +443,7 @@ Agent rulings that fill the gaps, for the owner to overrule:
   - `itHitsARunner`: a zombie crossing the arc at 12 blocks takes at least 6 of the 8.
   - `anArchitectLastsFourSeconds`: a still, unarmoured 40-health body dies between 80 and 100 ticks after the first bolt lands. This pins the balance rule.
   - `aCrowdSharesTheGun`: with three targets spread across the arc, the pick takes about half the damage and the other two about a quarter each.
-  - `aBoltGoesThroughEveryone`: two bodies in line are both hurt by one bolt, once each; one beside the line is not.
+  - `aBoltStopsAtTheFirstBody`: of two bodies in line, one bolt hurts only the nearer, once; one beside the line or behind a wall is not hurt.
   - `aThirdTurretAddsNothing`: three turrets on one body do the damage of two, and the third's bolts still hurt a body behind it.
   - `itNeverPassesSearedOne`: true after 60 firing ticks from two turrets.
   - `theBadgeDoesNotStopABolt`: a badge carrier between the turret and its target is hurt.
@@ -560,9 +561,9 @@ Agent rulings that fill the gaps, for the owner to overrule:
 - Produces: `record TurretModules(int beam, int sensors, int mount)` with `NONE`, `valid()`, `damage(): float`, `searCuts(): int`, `searCap(): int`, `meltsPackedIce()`, `range(): double`, `holdTicks(): int`, `halfArc(): double`, `fireWatts(): int`.
 
 - [ ] **Step 1: Write the failing tests.**
-  - `whatFits`: of the 27 combinations of tiers 0 to 2, valid are none, any one kind at I or II, and any two kinds with at most one at II. Three kinds never fit.
-  - `eachTierDoesWhatItSays`: bolt damage 1.2, 1.5 and 1.8; sear cuts 1, 1 and 3, with Seared III only at tier II; range 16, 20 and 20; hold 0, 0 and 200; half arc 45, 90 and 180.
-  - `powerRisesTenPerTier`: 40,000 W with none, 70,000 W with II and I.
+  - `whatFits`: all 27 combinations of tiers 0 to 2 are valid. A tier III or a negative one is not.
+  - `eachTierDoesWhatItSays`: bolt damage 1.2, 1.5 and 1.8; sear cuts 1, 1 and 3, with Seared II only at tier II and never Seared III; range 16, 20 and 20; hold 0, 0 and 200; half arc 45, 90 and 180.
+  - `powerRisesTenPerTier`: 80,000 W with none, 110,000 W with II and I, 140,000 W with everything.
 - [ ] **Step 2: Run** `./gradlew test --tests '*TurretModulesTest*'` and expect it to fail.
 - [ ] **Step 3: Implement.**
 - [ ] **Step 4: Run** it and expect it to pass.
@@ -582,7 +583,7 @@ Agent rulings that fill the gaps, for the owner to overrule:
 - [ ] **Step 1: Write the failing GameTests.**
   - `theSlotsRefuseTooMuch`: by click and by shift-click, a third kind and a second tier II both stay in the player's inventory.
   - `modulesDropWhenItBreaks`, each exactly once, from a wreck too, and are kept by a save and load.
-  - `beamTwoSearsDeep`: Seared III after 30 firing ticks, and an unarmoured 40-health body still lasts at least 50.
+  - `beamTwoSearsOneDeeper`: Seared II after 60 firing ticks and no deeper, and an unarmoured 40-health body still lasts at least 50.
   - `beamTwoMeltsPackedIce`: it targets through packed ice and the first bolt melts what it strikes; without the module there is no target. Blue ice stops it.
   - `sensorsReachTwenty`: a zombie at 19 blocks is a target with Sensors I and not without, on a tracker and on the fixed line.
   - `sensorsTwoHoldsAStillTarget` for 200 ticks after the last ping that saw it, and not for 220.

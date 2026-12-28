@@ -406,6 +406,13 @@ def screens():
           "The turret's screen, 300 x 222 GUI pixels").save(HERE / 'mockup-screen.png')
 
 
+def modules_page():
+    big = lambda im: im.resize((gui.W * 2, gui.H * 2), Image.NEAREST)
+    sheet([('', [('a click on the Modules line or its slots opens it', big(gui.page((2, 0, 1), (('sensor', 2), ('mount', 1))))),
+                 ('all three kinds fit, at any tier', big(gui.page((2, 2, 2))))])],
+          "The turret screen's modules page").save(HERE / 'mockup-modules-page.png')
+
+
 def boot():
     ticks = [*range(gui.DONE + 24)]
     frames = [gui.boot(t).quantize(128, dither=Image.Dither.NONE) for t in ticks]
@@ -430,7 +437,7 @@ def edges(lo, hi, t=.5):
 
 
 TOPICS = {'body': body, 'lamps': lamps, 'motion': motion, 'chosen': chosen, 'modules': modules, 'modules-motion': modules_motion,
-          'damage': damage, 'firing': firing, 'firing-motion': firing_motion, 'arc': arcs, 'dusk': dusk, 'screen': screens, 'boot': boot}
+          'damage': damage, 'firing': firing, 'firing-motion': firing_motion, 'arc': arcs, 'dusk': dusk, 'screen': screens, 'modules-page': modules_page, 'boot': boot}
 
 if __name__ == '__main__':
     for name in sys.argv[1:] or TOPICS:

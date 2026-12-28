@@ -131,6 +131,8 @@ public class ModNetworking {
                 (payload, context) -> context.enqueueWork(() -> com.frozendawn.client.SweepTurretScreen.receive(payload)));
         registrar.playToClient(SweepAimPayload.TYPE, SweepAimPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> com.frozendawn.client.SweepBoltClient.aim(payload)));
+        registrar.playToClient(SweepHoverPayload.TYPE, SweepHoverPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> com.frozendawn.client.SweepBoltClient.hover(payload)));
         registrar.playToClient(SweepBoltPayload.TYPE, SweepBoltPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> com.frozendawn.client.SweepBoltClient.bolt(payload)));
 

@@ -74,12 +74,13 @@ public final class LashWorldEffects {
     }
 
     /** What one of a sweep turret's bolts does to a block it crosses: snow and plain ice flash to steam, and nothing
-     * else changes. {@code actor} stands for whoever placed the turret.
+     * else changes, except that Beam II's bolts take {@code packed} ice too. {@code actor} stands for whoever placed the turret.
      * @return true when the block is gone. */
-    static boolean melt(ServerLevel level, ServerPlayer actor, BlockPos pos, long now) {
+    static boolean melt(ServerLevel level, ServerPlayer actor, BlockPos pos, long now, boolean packed) {
         var state = level.getBlockState(pos);
-        if (dwell(state) != INSTANT || refused(level, actor, pos, now)) return false;
-        if (state.is(Blocks.ICE) && lastWall(masters(level, new AABB(pos)), pos)) return false;
+        boolean thick = packed && state.is(Blocks.PACKED_ICE);
+        if (!thick && dwell(state) != INSTANT || refused(level, actor, pos, now)) return false;
+        if ((thick || state.is(Blocks.ICE)) && lastWall(masters(level, new AABB(pos)), pos)) return false;
         if (!mayBreak(level, actor, pos, state, now)) return false;
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
         if (CombustionAtmosphere.canBurnAt(level, pos)) puff(level, pos, ParticleTypes.CLOUD);

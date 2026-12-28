@@ -20,7 +20,7 @@ each creator and licence:
 | `resonant/metal_groan_cc0.mp3` | sfstudios | [resonant](../resonant/SOURCES.md) | overheat, warning |
 | `room_oxygen/klaxon-584001-hq.mp3` | InfamousLazure | [room oxygen](../room_oxygen/SOURCES.md) | warning |
 
-`fire_1`, `fire_2` and `fire_3` use no recordings. The others layer the recordings, slowed or sped like tape, with
+`fire_1`, `fire_2`, `fire_3` and `soul` use no recordings (`soul`, the Architect Soul's hum, was added 2026-12-27). The others layer the recordings, slowed or sped like tape, with
 synthesized tones or noise, a small room echo and light saturation.
 
 Reproduce with `python3 tools/generate_sweep_turret_sounds.py` (ffmpeg and oggenc). Every file is mono 44.1 kHz Vorbis,

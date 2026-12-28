@@ -912,6 +912,7 @@ public class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> ARC_FENCE_ZAP = register("block.arc_fence.zap");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWEEP_TURRET_FIRE = register("block.sweep_turret.fire");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWEEP_TURRET_SERVO = register("block.sweep_turret.servo");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SWEEP_TURRET_SOUL = register("block.sweep_turret.soul");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWEEP_TURRET_WARNING = register("block.sweep_turret.warning");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWEEP_TURRET_LOCK = register("block.sweep_turret.lock");
     public static final DeferredHolder<SoundEvent, SoundEvent> SWEEP_TURRET_HIT = register("block.sweep_turret.hit");

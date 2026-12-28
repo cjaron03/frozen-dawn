@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Sweep Turret sounds: a plasma gun's own shot, and a worn military mount around it.
 
-The shot is pure synthesis from fixed-seed noise. The rest is built on CC0 recordings already kept in tools/audio_sources
+The shot and the soul are pure synthesis from fixed-seed noise. The rest is built on CC0 recordings already kept in tools/audio_sources
 (motor, latch, clank, compressed air, klaxon, groaning metal), with a little of the gun's plasma under them; which goes
 where, and by whom, is in tools/audio_sources/sweep_turret/SOURCES.md. The output is the same on every run. Writes mono
 44.1 kHz Vorbis (ffmpeg, then oggenc -q 5 with a fixed serial; Minecraft attenuates only mono sounds by distance) to
@@ -14,6 +14,7 @@ src/main/resources/assets/frozendawn/sounds/block/sweep_turret/:
     fire_stop   1.3 s        the coil winds down after the last bolt, and the barrel ticks
     overheat    2.4 s        the breech slams and the shutters vent
     warning     loop, 2 s    past the heat limit with the cutoff off
+    soul        loop, 2 s    the Architect Soul behind the gun, awake
 
 In a loop everything wraps round the end, every tone fits a whole number of cycles, and filters and echoes run over it
 twice with the first pass thrown away, so the ends meet without a click. Pass --audition DIR to also write WAV files:
@@ -257,6 +258,15 @@ def warning():
     return mounted(mix((horn, 0.8), (strain, 0.3), (roar(881, 2 * RATE, 0.5), 0.5)), 0.2, 1.6, 0.8, loop=True)
 
 
+def soul():
+    """A low hum in two close voices that beat once a loop, with a thin glassy chord breathing over it."""
+    n = 2 * RATE
+    breath = lambda t: 0.55 - 0.45 * math.cos(TAU * t / 2)
+    hum = mix((tone(n, lambda t: 65), 0.8), (tone(n, lambda t: 65.5), 0.8), (low(tone(n, lambda t: 130, saw), 420, True), 0.5))
+    glass = mix((tone(n, lambda t: 390), 0.5), (tone(n, lambda t: 593), 0.35), (tone(n, lambda t: 901), 0.2))
+    return finish(room(mix((hum, 1), (glass, lambda t: 0.16 * breath(t))), 0.15, True), 0.6)
+
+
 def write_wav(path, samples):
     with wave.open(str(path), 'wb') as w:
         w.setnchannels(1)
@@ -301,6 +311,7 @@ def auditions(s):
     turn = lambda t: held(s['servo'], t)
     yield 'servo-looped-3x', s['servo'] * 3
     yield 'warning-looped-3x', s['warning'] * 3
+    yield 'soul-looped-3x', s['soul'] * 3
     # Laid to mockup-firing-motion.gif: the head turns, the laser locks, eighteen bolts, and it winds down.
     yield 'an-engagement', timeline(5.4, (0.35, turn(0.35), 0.35), (0.75, s['lock'], 0.6), *volley(s, 1.3, 18, 0.75),
                                     *((1.6 + EVERY * i, s['hit'], 0.4) for i in range(18)), (3.95, s['fire_stop'], 0.5), (4.45, turn(0.5), 0.3))
@@ -312,7 +323,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('--audition', type=Path, help='also write WAV auditions to this folder')
     args = parser.parse_args()
-    sounds = {f.__name__: f() for f in (servo, lock, fire_1, fire_2, fire_3, hit, fire_stop, overheat, warning)}
+    sounds = {f.__name__: f() for f in (servo, lock, fire_1, fire_2, fire_3, hit, fire_stop, overheat, warning, soul)}
     OUT.mkdir(parents=True, exist_ok=True)
     for name, samples in sounds.items():
         write_ogg(OUT / f'{name}.ogg', samples)

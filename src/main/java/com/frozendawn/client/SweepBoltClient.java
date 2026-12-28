@@ -11,6 +11,7 @@ import com.frozendawn.init.ModParticles;
 import com.frozendawn.init.ModSounds;
 import com.frozendawn.network.SweepAimPayload;
 import com.frozendawn.network.SweepBoltPayload;
+import com.frozendawn.network.SweepHoverPayload;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -29,6 +30,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -41,11 +43,9 @@ import org.joml.Matrix4f;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * What a client shows of Sweep Turrets beyond the block: how each gun moves, its sounds, its laser, and the bolts in
@@ -54,13 +54,19 @@ import java.util.Set;
 @EventBusSubscriber(modid = FrozenDawn.MOD_ID, value = Dist.CLIENT)
 public final class SweepBoltClient {
     private static final float PX = 1 / 16F;
-    /** From the gun's pivot to its lens. */
-    private static final float LENS = 11 * PX;
+    /** From the gun's pivot to its lens, and what each Beam tier adds. */
+    private static final float LENS = 11 * PX, LONGER = 2 * PX;
     private static final float BAR = 20 * PX;
     /** Ticks without word from the server before a gun has lost its target. */
     private static final int QUIET = 5;
     private static final float RETURN = 6;
     private static final int LOOP_GRACE = 5;
+    /** How fast the barrel comes back from a shot, by Beam tier. Beam II has no recoil, only its coils' pulse. */
+    private static final float[] RECOVER = {0.5F, 0.28F, 1};
+    /** Degrees a tick the Sensors I aerial turns; how far the Sensors II panel swings, and the ticks it takes there and back. */
+    private static final float WHIRL = 13.5F, SWING = 55, SWING_TICKS = 32;
+    /** Blocks a tick a drawn gun follows the real one out and home, a little faster than it goes, so it catches up. */
+    private static final float GLIDE = 0.3F;
     private static final float[] SMOKE = {0, 0.05F, 0.14F, 0.22F};
 
     private static final Map<BlockPos, Gun> GUNS = new HashMap<>();
@@ -92,14 +98,19 @@ public final class SweepBoltClient {
         gun.quiet = 0;
     }
 
+    public static void hover(SweepHoverPayload payload) {
+        var gun = gun(payload.turret());
+        if (gun != null) gun.turret.showHover(payload.steps());
+    }
+
     public static void bolt(SweepBoltPayload payload) {
         var level = Minecraft.getInstance().level;
         var gun = gun(payload.turret());
         if (gun == null) return;
         gun.fired(payload.direction());
         var far = payload.from().add(payload.direction().scale(payload.range()));
-        var end = TurretSight.end(level, payload.turret(), payload.from(), far);
-        BOLTS.add(new Bolt(payload.from(), payload.direction(), payload.from().distanceTo(end), end != far, gun.turret.vacuum()));
+        var end = TurretSight.end(level, payload.turret(), payload.from(), far, gun.turret.modules().meltsPackedIce());
+        BOLTS.add(new Bolt(payload.from(), payload.direction(), payload.from().distanceTo(end), end != far, gun.turret.vacuum(), gun.lens()));
         play(level, payload.from(), ModSounds.SWEEP_TURRET_FIRE.get(), 0.97F + level.random.nextFloat() * 0.06F);
     }
 
@@ -130,18 +141,20 @@ public final class SweepBoltClient {
         private final SweepTurretBlockEntity turret;
         private SweepAimPayload aim;
         private int quiet = QUIET + 1, flash;
-        private float yaw, yawOld, pitch, pitchOld, open, openOld, heat, heatOld, kick, kickOld;
+        private float yaw, yawOld, pitch, pitchOld, open, openOld, heat, heatOld, kick, kickOld, scan, scanOld, hover, hoverOld;
+        private int age, searching;
         private boolean laser, firing;
         private Status status;
         /** How far the laser shows, or 0 for none. */
         private double line;
-        private Loop servo, warning;
+        private Loop servo, warning, soul;
 
         private Gun(SweepTurretBlockEntity turret) {
             this.turret = turret;
             status = turret.getBlockState().getValue(SweepTurretBlock.STATUS);
             yaw = yawOld = turret.facingYaw();
-            open = openOld = status == Status.OFF ? 0 : 1;
+            hover = hoverOld = (float) turret.hover();
+            open = openOld = status == Status.OFF && hover == 0 ? 0 : 1;
             heat = heatOld = (float) turret.heat().heat();
         }
 
@@ -150,24 +163,59 @@ public final class SweepBoltClient {
         float open(float partial) { return Mth.lerp(partial, openOld, open); }
         float heat(float partial) { return Mth.lerp(partial, heatOld, heat); }
         float kick(float partial) { return Mth.lerp(partial, kickOld, kick); }
+        /** Blocks the gun is out of its box. */
+        float hover(float partial) { return Mth.lerp(partial, hoverOld, hover); }
+        /** Whether the soul is at work: it sees, and there is power. */
+        boolean awake() { return turret.modules().awake() && status != Status.OFF && status != Status.NO_POWER && status != Status.WRECKED; }
+        /** Degrees the soul's shards have turned: a full turn takes 120 ticks. */
+        float spin(float partial) { return (age % 120 + partial) * 3; }
+        /** Degrees the search aerial or panel is turned from straight ahead. */
+        float scan(float partial) { return Mth.lerp(partial, scanOld, scan); }
         boolean flash() { return flash > 0; }
+
+        /** From the pivot to the lens, in blocks. */
+        private float lens() { return LENS + LONGER * turret.modules().beam(); }
+
+        /** Which Beam II coil glows: they light in turn toward the muzzle, faster in fire. -1 for none. */
+        int pulse(float partial) {
+            float seconds = (age + partial) / 20;
+            return switch (status) {
+                case FIRING -> (int) (seconds * 20) % 4;
+                case OFF, NO_POWER, WRECKED -> -1;
+                default -> (int) (seconds * 6) % 7;
+            };
+        }
+
+        /** Sensors look about only while the gun watches with nothing to follow; a gun on a fixed line has nothing to look for. */
+        private void search(boolean search) {
+            scanOld = scan;
+            searching = search ? searching + 1 : 0;
+            int tier = turret.modules().sensors();
+            if (tier == 1 && search) {
+                scan += WHIRL;
+                if (scan >= 360) { scan -= 360; scanOld -= 360; }
+            } else if (tier != 1) scan = tier == 2 && search ? SWING * Mth.sin(Mth.TWO_PI * searching / SWING_TICKS) : Math.abs(scan) < 0.5F ? 0 : scan * 0.6F;
+        }
 
         /** A bolt left: the gun is on its line at once, whatever it was doing. */
         private void fired(Vec3 direction) {
             yaw = yawOld = SweepAim.yaw(Vec3.ZERO, direction);
             pitch = pitchOld = -SweepAim.up(Vec3.ZERO, direction);
-            kick = kickOld = 1;
+            kick = kickOld = turret.modules().beam() == 2 ? 0 : 1;
             flash = 2;
         }
 
         private void tick(ClientLevel level) {
-            yawOld = yaw; pitchOld = pitch; openOld = open; heatOld = heat; kickOld = kick;
+            yawOld = yaw; pitchOld = pitch; openOld = open; heatOld = heat; kickOld = kick; hoverOld = hover;
             if (flash > 0) flash--;
-            kick = Math.max(0, kick - 0.5F);
+            kick = Math.max(0, kick - RECOVER[turret.modules().beam()]);
+            age++;
             var was = status;
             status = turret.getBlockState().getValue(SweepTurretBlock.STATUS);
             boolean wrecked = status == Status.WRECKED;
-            open = status == Status.OFF ? Math.max(0, open - 1 / 12F) : Math.min(1, open + 1 / 18F);
+            hover = Mth.approach(hover, (float) turret.hover(), GLIDE);
+            // The doors stay open for a gun that is still out.
+            open = status == Status.OFF && hover == 0 ? Math.max(0, open - 1 / 12F) : Math.min(1, open + 1 / 18F);
             boolean aimed = ++quiet <= QUIET && !wrecked;
             heat += ((aimed ? aim.heat() : turret.heat().heat()) - heat) * 0.3F;
             if (aimed) {
@@ -178,7 +226,9 @@ public final class SweepBoltClient {
                 pitch += Mth.clamp(-pitch, -RETURN, RETURN);
             }
 
-            var pivot = turret.muzzle();
+            search(status == Status.WATCHING && !aimed && !turret.fixedAim() && open == 1);
+
+            var pivot = turret.muzzle(hover);
             boolean wasLit = laser || firing, wasFiring = firing;
             laser = aimed && aim.has(SweepAimPayload.LASER);
             firing = aimed && aim.has(SweepAimPayload.FIRING);
@@ -189,21 +239,22 @@ public final class SweepBoltClient {
             line = 0;
             if (laser) line = aim.length();
             else if (!aimed && turret.fixedAim() && status == Status.WATCHING && open == 1) {
-                var far = pivot.add(Vec3.directionFromRotation(pitch, yaw).scale(SweepAim.RANGE));
-                line = pivot.distanceTo(TurretSight.end(level, turret.getBlockPos(), pivot, far));
+                var far = pivot.add(Vec3.directionFromRotation(pitch, yaw).scale(turret.modules().range()));
+                line = pivot.distanceTo(TurretSight.end(level, turret.getBlockPos(), pivot, far, turret.modules().meltsPackedIce()));
             }
 
             float turned = Math.abs(Mth.degreesDifference(yawOld, yaw)) + Math.abs(pitch - pitchOld);
-            servo = loop(servo, ModSounds.SWEEP_TURRET_SERVO.get(), open != openOld ? 0.7F : turned < 0.3F ? 0 : Math.min(1, 0.3F + turned / 10));
-            warning = loop(warning, ModSounds.SWEEP_TURRET_WARNING.get(), aimed && aim.has(SweepAimPayload.PAST_LIMIT) ? 1 : 0);
+            servo = loop(servo, pivot, ModSounds.SWEEP_TURRET_SERVO.get(), open != openOld ? 0.7F : turned < 0.3F ? 0 : Math.min(1, 0.3F + turned / 10));
+            warning = loop(warning, pivot, ModSounds.SWEEP_TURRET_WARNING.get(), aimed && aim.has(SweepAimPayload.PAST_LIMIT) ? 1 : 0);
+            soul = loop(soul, pivot, ModSounds.SWEEP_TURRET_SOUL.get(), awake() ? 0.6F : 0);
 
             if (open > 0.5F && !turret.vacuum() && level.random.nextFloat() < SMOKE[BarrelWear.stage(turret.wear())])
                 level.addParticle(ParticleTypes.SMOKE, pivot.x + (level.random.nextDouble() - 0.5) * 0.3, pivot.y + 0.2,
                         pivot.z + (level.random.nextDouble() - 0.5) * 0.3, 0, 0.03, 0);
         }
 
-        /** Keeps a loop at a volume, starting it when it is first wanted. */
-        private Loop loop(Loop loop, SoundEvent sound, float volume) {
+        /** Keeps a loop at a place and a volume, starting it when it is first wanted. */
+        private Loop loop(Loop loop, Vec3 at, SoundEvent sound, float volume) {
             // A loop counts as playing while the engine still ticks it; SoundMuffler wraps it, so it can't be looked up.
             if (loop != null && (loop.isStopped() || loop.idle++ > LOOP_GRACE)) {
                 loop.wanted = 0;
@@ -211,9 +262,10 @@ public final class SweepBoltClient {
             }
             if (loop == null) {
                 if (volume == 0) return null;
-                loop = new Loop(sound, turret.muzzle());
+                loop = new Loop(sound, at);
                 Minecraft.getInstance().getSoundManager().play(loop);
             }
+            loop.move(at);
             loop.wanted = volume;
             return loop;
         }
@@ -221,6 +273,7 @@ public final class SweepBoltClient {
         private void silence() {
             if (servo != null) servo.wanted = 0;
             if (warning != null) warning.wanted = 0;
+            if (soul != null) soul.wanted = 0;
         }
     }
 
@@ -233,8 +286,10 @@ public final class SweepBoltClient {
             looping = true;
             delay = 0;
             volume = 0.01F;
-            x = at.x; y = at.y; z = at.z;
+            move(at);
         }
+
+        private void move(Vec3 at) { x = at.x; y = at.y; z = at.z; }
 
         @Override public boolean canStartSilent() { return true; }
 
@@ -245,16 +300,17 @@ public final class SweepBoltClient {
         }
     }
 
-    /** One bolt in the air. It passes through bodies and ends at the first solid block. */
+    /** One bolt in the air. It ends at the first body or solid block. */
     private static final class Bolt {
         private final Vec3 from, direction;
-        private final double end;
         private final boolean wall, vacuum;
-        private final Set<Integer> hit = new HashSet<>();
-        private double head = LENS, headOld = LENS;
+        private double end;
+        private final double lens;
+        private double head, headOld;
 
-        private Bolt(Vec3 from, Vec3 direction, double end, boolean wall, boolean vacuum) {
-            this.from = from; this.direction = direction; this.end = end; this.wall = wall; this.vacuum = vacuum;
+        private Bolt(Vec3 from, Vec3 direction, double end, boolean wall, boolean vacuum, double lens) {
+            this.from = from; this.direction = direction; this.end = end; this.wall = wall; this.vacuum = vacuum; this.lens = lens;
+            head = headOld = lens;
         }
 
         private Vec3 at(double distance) { return from.add(direction.scale(distance)); }
@@ -266,12 +322,18 @@ public final class SweepBoltClient {
             if (headOld < end) {
                 var a = at(headOld);
                 var b = at(Math.min(head, end));
-                for (var body : level.getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(1), e -> e.isAlive() && !e.isSpectator())) {
+                boolean met = false;
+                // The server lets it through a creative player, whom it can't hurt.
+                for (var body : level.getEntitiesOfClass(LivingEntity.class, new AABB(a, b).inflate(1),
+                        e -> e.isAlive() && !e.isSpectator() && !(e instanceof Player player && player.isCreative()))) {
                     var box = body.getBoundingBox();
                     var struck = box.contains(a) ? Optional.of(a) : box.clip(a, b);
-                    if (struck.isPresent() && hit.add(body.getId())) sparks(level, struck.get());
+                    if (struck.isEmpty() || from.distanceTo(struck.get()) >= end) continue;
+                    end = from.distanceTo(struck.get());
+                    met = true;
                 }
-                if (wall && head >= end) sparks(level, b.subtract(direction.scale(0.05)));
+                if (met) sparks(level, at(end));
+                else if (wall && head >= end) sparks(level, b.subtract(direction.scale(0.05)));
             }
             return headOld - BAR >= end;
         }
@@ -303,17 +365,17 @@ public final class SweepBoltClient {
         var solid = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (var bolt : BOLTS) {
             double head = Math.min(bolt.end, Mth.lerp(partial, bolt.headOld, bolt.head));
-            double tail = Math.max(LENS, Mth.lerp(partial, bolt.headOld, bolt.head) - BAR);
+            double tail = Math.max(bolt.lens, Mth.lerp(partial, bolt.headOld, bolt.head) - BAR);
             if (tail < head) bar(solid, matrix, bolt.at(tail), bolt.at(head), bolt.direction);
         }
         draw(solid);
         RenderSystem.depthMask(false);
         var light = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         for (var gun : GUNS.values()) {
-            if (gun.line <= LENS) continue;
+            if (gun.line <= gun.lens()) continue;
             var direction = Vec3.directionFromRotation(gun.pitch(partial), gun.yaw(partial));
-            var pivot = gun.turret.muzzle();
-            var a = pivot.add(direction.scale(LENS));
+            var pivot = gun.turret.muzzle(gun.hover(partial));
+            var a = pivot.add(direction.scale(gun.lens()));
             var b = pivot.add(direction.scale(gun.line));
             ribbon(light, matrix, camera, a, b, 0.55F * PX, 0xff2a22, 0.8F);
             var near = b.add(camera.subtract(b).normalize().scale(0.03));
@@ -327,7 +389,7 @@ public final class SweepBoltClient {
         for (var bolt : BOLTS) {
             if (bolt.vacuum) continue;
             double head = Math.min(bolt.end, Mth.lerp(partial, bolt.headOld, bolt.head));
-            double tail = Math.max(LENS, Mth.lerp(partial, bolt.headOld, bolt.head) - BAR);
+            double tail = Math.max(bolt.lens, Mth.lerp(partial, bolt.headOld, bolt.head) - BAR);
             if (tail < head) for (float out : new float[]{1, 2.5F, 4})
                 ribbon(halo, matrix, camera, bolt.at(tail - out * PX), bolt.at(head + out * PX), (1 + 0.8F * out) * PX, 0xff4030, 0.3F);
         }
