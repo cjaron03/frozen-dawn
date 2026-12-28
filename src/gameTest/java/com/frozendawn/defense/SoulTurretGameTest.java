@@ -299,6 +299,15 @@ public final class SoulTurretGameTest {
         }).thenWaitUntil(() -> h.assertTrue(turret(h).hover() == 2 && turret(h).isFiring(), "and rises again")).thenSucceed());
     }
 
+    @GameTest(template = GameTestTemplates.EMPTY_LARGE, batch = "soul_turret_hover_newcomer", timeoutTicks = 300)
+    public static void aNewcomerSeesItOut(GameTestHelper h) {
+        ready(h, s -> outAtTwo(h, s).thenExecute(() -> {
+            var registries = h.getLevel().registryAccess();
+            h.assertTrue(turret(h).getUpdateTag(registries).getInt("hover") == 10, "Whoever comes near is told where the gun is");
+            h.assertTrue(!turret(h).saveWithoutMetadata(registries).contains("hover"), "but it is never saved");
+        }).thenSucceed());
+    }
+
     private static void staysHome(GameTestHelper h) {
         h.assertTrue(turret(h).hover() == 0 && turret(h).targets().isEmpty() && turret(h).drawnWatts() == 25_000,
                 "In its box, on watch: " + turret(h).hover() + ", " + turret(h).targets() + ", " + turret(h).drawnWatts());

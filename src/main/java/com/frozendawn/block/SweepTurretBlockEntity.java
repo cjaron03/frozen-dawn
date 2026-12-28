@@ -20,6 +20,7 @@ import com.frozendawn.init.ModDataComponents;
 import com.frozendawn.item.OrsaIdBadgeItem;
 import com.frozendawn.network.SweepAimPayload;
 import com.frozendawn.network.SweepBoltPayload;
+import com.frozendawn.network.SweepHoverPayload;
 import com.frozendawn.network.SweepTurretViewPayload;
 import com.frozendawn.power.PowerNetworks;
 import com.frozendawn.power.PoweredMachine;
@@ -226,12 +227,12 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
     public Vec3 muzzle() { return muzzle(hover()); }
 
     /** The same point with the gun this many blocks out: 13 pixels from the floor or wall when it is in its box. */
-    private Vec3 muzzle(double out) {
+    public Vec3 muzzle(double out) {
         return Vec3.atCenterOf(worldPosition).add(Vec3.atLowerCornerOf(outward().getNormal()).scale(out + 13 / 16.0 - 0.5));
     }
 
     /** The way the gun leaves its box: up from a floor, straight out from a wall. */
-    private Direction outward() {
+    public Direction outward() {
         return getBlockState().getValue(SweepTurretBlock.FACE) == AttachFace.FLOOR ? Direction.UP : getBlockState().getValue(SweepTurretBlock.FACING);
     }
 
@@ -392,7 +393,10 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         known = looking && awake() ? hunted(l, reach) : Map.of();
         // The gun leaves its box only once the grid has paid for a second at the firing rate.
         boolean ready = hover.out() > 0 || rate != WATCH_WATTS;
+        int out = hover.steps();
         hover = hover.tick(awake() && wantsPower() && linked && paid, reach, ready ? known.values().stream().reduce(0, (a, b) -> a | b) : 0);
+        if (hover.steps() != out)
+            PacketDistributor.sendToPlayersTrackingChunk(l, new ChunkPos(worldPosition), new SweepHoverPayload(worldPosition, hover.steps()));
         if (looking) {
             var found = new ArrayList<>(awake() ? hunted() : fixedAim ? onTheLine(l) : seen(trackers, l.getGameTime()));
             var muzzle = muzzle();
@@ -548,6 +552,9 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         shown = look;
     }
 
+    /** Puts a client's copy of the gun this many fifths of a block out. */
+    public void showHover(int steps) { hover = new SoulHover(Math.clamp(steps, 0, SoulHover.REACH * SoulHover.STEPS), 0, 0, 0); }
+
     /** What the renderer needs beside the block state. */
     private record Look(int turns, int burnt, boolean fixedAim, boolean vacuum, int heat, TurretModules modules) {}
 
@@ -558,6 +565,7 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         tag.putDouble("heat", heat.heat());
         tag.putBoolean("fixed_aim", fixedAim);
         tag.putBoolean("vacuum", vacuum);
+        tag.putInt("hover", hover.steps());
         saveModules(tag, registries);
         return tag;
     }
@@ -613,7 +621,8 @@ public final class SweepTurretBlockEntity extends BlockEntity implements Powered
         kills = tag.getInt("kills");
         fixedAim = !tag.contains("fixed_aim") || tag.getBoolean("fixed_aim");
         vacuum = tag.getBoolean("vacuum");
-        hover = SoulHover.HOME;
+        // Only a client is ever told it. A save never holds it, so a loaded gun starts in its box.
+        showHover(tag.getInt("hover"));
         boot = !tag.contains("boot") || tag.getBoolean("boot");
         slots.getItems().clear();
         ContainerHelper.loadAllItems(tag.getCompound("modules"), slots.getItems(), registries);

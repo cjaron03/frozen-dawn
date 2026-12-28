@@ -1526,6 +1526,7 @@
   "subtitle.frozendawn.block.arc_fence.zap": "Arc fence zaps",
   "subtitle.frozendawn.block.sweep_turret.fire": "Sweep turret fires",
   "subtitle.frozendawn.block.sweep_turret.servo": "Sweep turret turns",
+  "subtitle.frozendawn.block.sweep_turret.soul": "Architect Soul hums",
   "subtitle.frozendawn.block.sweep_turret.warning": "Sweep turret warns of heat",
   "subtitle.frozendawn.block.sweep_turret.lock": "Sweep turret locks on",
   "subtitle.frozendawn.block.sweep_turret.hit": "Turret bolt hits",
