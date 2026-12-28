@@ -427,7 +427,7 @@ public final class MinecraftLabRuntime implements LabInbox.Endpoint {
         }
         return out;
     }
-    /** One pass: a recorder does this every tick for every cached room, up to 12,000 cells each. */
+    /** One pass: an actor recorder does this every tick for every cached room, and a room can hold thousands of cells. */
     private static void addBounds(JsonObject row, java.util.Set<net.minecraft.core.BlockPos> cells) {
         var first = cells.iterator().next();
         int minX = first.getX(), minY = first.getY(), minZ = first.getZ(), maxX = minX, maxY = minY, maxZ = minZ;
