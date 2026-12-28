@@ -595,6 +595,8 @@ tasks.register('architectGates') {
     description = 'Both gates from one set of servers: the build, the required Architect tests and the stress matrix.'
     dependsOn tasks.named('build'), tasks.named('architectMonkeyRegressions'), tasks.named('architectMonkey')
 }
+// As in architectVerify: a broken build or unit test fails before the servers spend minutes on it.
+tasks.named('runArchitectMonkeyShards') { mustRunAfter tasks.named('build') }
 
 tasks.register('architectMonkeySummary', Exec) {
     group = 'verification'
