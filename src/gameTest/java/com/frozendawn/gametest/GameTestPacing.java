@@ -35,9 +35,11 @@ import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.ChunkPos;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import org.objectweb.asm.Type;
 
 /**
  * How fast, and how much of, a game test run goes. Both are opt-in through system properties, so a plain
@@ -48,7 +50,8 @@ import net.neoforged.neoforge.event.server.ServerStartedEvent;
  * except where a test needs real time or the tick manager itself: see {@link #holdNormalPace}.
  *
  * <p>{@value #ONLY_PROPERTY}: a comma-separated list of name fragments. Only tests whose name contains one of them
- * run, for a fast loop while iterating. It is never set for the gate, which must run every required test.
+ * run, for a fast loop while iterating. An entry that is a test class's simple name selects that class's tests too.
+ * It is never set for the gate, which must run every required test.
  *
  * <p>{@value #SHARD_PROPERTY}: {@code index/count}. The gate runs one server per shard side by side, and each keeps
  * only its share of whole batches, cut as vanilla cuts them, so every batch holds the same tests as in a single run.
@@ -109,10 +112,27 @@ public final class GameTestPacing {
         var fragments = Arrays.stream(only.toLowerCase(Locale.ROOT).split(","))
                 .map(String::trim).filter(s -> !s.isEmpty()).toList();
         int before = tests.size();
-        tests.removeIf(test -> fragments.stream().noneMatch(test.testName().toLowerCase(Locale.ROOT)::contains));
+        Map<String, Set<String>> classes = testsByClass();
+        tests.removeIf(test -> fragments.stream().noneMatch(fragment ->
+                test.testName().toLowerCase(Locale.ROOT).contains(fragment)
+                        || classes.getOrDefault(fragment, Set.of()).contains(test.testName().toLowerCase(Locale.ROOT))));
         FrozenDawn.LOGGER.info("Game tests selected by {}: {} of {}", fragments, tests.size(), before);
         // An empty selection would let the server finish with nothing run and call it a pass.
-        if (tests.isEmpty()) throw new IllegalStateException("No game test name contains any of " + fragments);
+        if (tests.isEmpty()) throw new IllegalStateException("No game test name contains, and no test class is named, any of " + fragments);
+    }
+
+    /** Lower-case test names by the lower-case simple name of their class, as the mod's {@code @GameTest} methods declare them. */
+    private static Map<String, Set<String>> testsByClass() {
+        Type gameTest = Type.getType(GameTest.class);
+        return ModList.get().getAllScanData().stream().flatMap(scan -> scan.getAnnotations().stream())
+                .filter(found -> gameTest.equals(found.annotationType()))
+                .collect(Collectors.groupingBy(found -> simpleName(found.clazz()),
+                        Collectors.mapping(found -> found.memberName().replaceFirst("\\(.*", "").toLowerCase(Locale.ROOT), Collectors.toSet())));
+    }
+
+    private static String simpleName(Type type) {
+        String name = type.getClassName();
+        return name.substring(Math.max(name.lastIndexOf('.'), name.lastIndexOf('$')) + 1).toLowerCase(Locale.ROOT);
     }
 
     @SubscribeEvent
