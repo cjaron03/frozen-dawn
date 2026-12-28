@@ -72,8 +72,10 @@ public final class GameTestPacing {
     private static final List<Class<?>> NORMAL_PACE = List.of(
             LabBridgeGameTest.class, ArchitectLabGameTest.class, BlindArchitectGameTest.class, MaeveConvergenceGameTest.class);
 
-    /** How long a wait on chunk loading may run at full speed, and how long each tick takes after that. */
+    /** How long a wait on chunk loading may run at full speed, at most and as a share of the test's limit, and how long
+     * each tick takes after that. */
     private static final int FREE_WAIT_TICKS = 100;
+    private static final int FREE_WAIT_SHARE = 5;
     private static final long TICK_NANOS = 50_000_000L;
 
     private static int holds;
@@ -104,7 +106,7 @@ public final class GameTestPacing {
      */
     public static void paceChunkWait(GameTestHelper helper) {
         int tick = helper.getLevel().getServer().getTickCount();
-        if (helper.getTick() < FREE_WAIT_TICKS || tick == lastPacedTick) return;
+        if (helper.getTick() < Math.min(FREE_WAIT_TICKS, helper.testInfo.getTimeoutTicks() / FREE_WAIT_SHARE) || tick == lastPacedTick) return;
         if (tick != lastPacedTick + 1) FrozenDawn.LOGGER.info("Chunks still loading: ticking at the normal rate for {}", helper.testInfo.getTestName());
         lastPacedTick = tick;
         long deadline = System.nanoTime() + TICK_NANOS;

@@ -97,7 +97,7 @@ public final class IcarusCraterGameTest {
             for (var type : new Heightmap.Types[] {Heightmap.Types.WORLD_SURFACE, Heightmap.Types.MOTION_BLOCKING,
                     Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Heightmap.Types.OCEAN_FLOOR})
                 h.assertValueEqual(l.getHeight(type, floor.getX(), floor.getZ()), floor.getY(), type + " height at the centre");
-            settleLight(l, floor);
+            settleLight(h, floor);
             h.succeedWhen(() -> h.assertValueEqual(l.getBrightness(LightLayer.SKY, floor), 15, "sky light just above the crater floor"));
         });
     }
@@ -136,11 +136,13 @@ public final class IcarusCraterGameTest {
 
     /** Light updates run on another thread in real time, and the gate can burn through a whole timeout of ticks before they
      * finish. This holds the tick until the ones already queued for the chunk are done. */
-    private static void settleLight(net.minecraft.server.level.ServerLevel level, BlockPos pos) {
+    private static void settleLight(GameTestHelper h, BlockPos pos) {
+        var level = h.getLevel();
         var engine = level.getChunkSource().getLightEngine();
         var done = engine.waitForPendingTasks(pos.getX() >> 4, pos.getZ() >> 4).orTimeout(5, java.util.concurrent.TimeUnit.SECONDS);
         level.getServer().managedBlock(() -> { engine.tryScheduleUpdate(); return done.isDone(); });
-        done.join();
+        // Joining a timed-out wait would throw past the test runner and take the whole server down.
+        if (done.isCompletedExceptionally()) h.fail("The light engine did not settle within 5 seconds");
     }
 
     /** Carving away a light source takes its light with it: the sections are written directly, so the light engine must be
@@ -155,13 +157,13 @@ public final class IcarusCraterGameTest {
                 for (int y = 2; y <= 14; y++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
             }
             h.setBlock(lamp, Blocks.GLOWSTONE); h.setBlock(lamp.below(), Blocks.AIR);
-            settleLight(l, h.absolutePos(lamp));
+            settleLight(h, h.absolutePos(lamp));
         }).thenWaitUntil(() -> h.assertTrue(l.getBrightness(LightLayer.BLOCK, h.absolutePos(lamp.below())) >= 13, "The glowstone lights the pocket under it first"))
         .thenExecute(() -> {
             data.queue(h.absolutePos(new BlockPos(10, 4, 10)), 8, 5L);
             IcarusCrater.run(l, data, Long.MAX_VALUE);
             h.assertBlockPresent(Blocks.AIR, lamp);
-            settleLight(l, h.absolutePos(lamp));
+            settleLight(h, h.absolutePos(lamp));
         }).thenWaitUntil(() -> {
             h.assertValueEqual(l.getBrightness(LightLayer.BLOCK, h.absolutePos(lamp)), 0, "block light where the glowstone was");
             h.assertValueEqual(l.getBrightness(LightLayer.BLOCK, h.absolutePos(lamp.below())), 0, "block light in the pocket under it");
