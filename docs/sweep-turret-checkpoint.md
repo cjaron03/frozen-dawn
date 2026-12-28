@@ -40,7 +40,7 @@ An Opus review of 37ba6fd7 to ed58906e found nothing critical. Three findings we
 - **A block refused to a turret's placer held off another player's Lash** for a second. The refusal is now remembered for each actor.
 - **A bolt could come without its laser** when power returned to a turret already on a target. The half second now counts only paid ticks.
 
-The owner's pass came before these fixes. GameTests cover them; nobody had looked at them in game when the branch merged. Both "Turret Modules Check" saves have a lane for each.
+The owner's pass came before these fixes. GameTests cover them; nobody had looked at them in game when the branch merged. The owner has since checked all three in "Turret Modules Check 2" (see their pass of 2026-12-27 below).
 
 Deferred, all minor:
 - A wrecked turret that shares a coolant port with a live one keeps the cooling until it is broken.
@@ -81,16 +81,20 @@ Power is 25 kW armed and 80 kW firing, plus 10 kW firing for each module tier, s
 
 ### Owner's visual pass, 2026-12-27 (verbatim)
 - **The Modules page:** "looks good".
-- **A fully fitted turret against Architects:** "so a fully equipped turrent can wiped ouit a damn army of architects (3 of them)". The log has one Architect dead 19 seconds after it spawned, and three dead within 23 seconds of spawning. The owner approved weakening it: a bolt now stops at the first body it hurts, on every Sweep Turret, and Beam II burns to Seared II instead of Seared III. Not yet replayed.
+- **A fully fitted turret against Architects:** "so a fully equipped turrent can wiped ouit a damn army of architects (3 of them)". The log has one Architect dead 19 seconds after it spawned, and three dead within 23 seconds of spawning. The owner approved weakening it: a bolt now stops at the first body it hurts, on every Sweep Turret, and Beam II burns to Seared II instead of Seared III (89fe616f).
+- **The rematch on 89fe616f:** "good". The log has three Architects spawning, the owner killed 19 seconds later, and all three dead to the turret within 4 seconds of that.
+- **Telling the module tiers apart from 10 blocks:** "Yes, clear".
+- **The laser before the first bolt, after power returns:** "Yes, it does".
+- **Radiators after closing the world while the turret fires:** "Done, they're cold". The log shows the world closed 11 seconds after the husk was sent, then reopened.
+- **Ice the player may not cut:** the turret still gets through it. "Yes, it melts it".
+- **The base's power through a wave of eight husks, from a full bank:** "Yes, it keeps up".
 
 ### Playtest save
 "Turret Modules Check 2", in this worktree's `run-lab/saves`, git-ignored. Open it with `./gradlew runClientLab -PfdLabWorld='Turret Modules Check 2' --console=plain`. `tools/prepare_turret_modules_playtest.py` makes it. "Turret Modules Check" beside it is the one the owner played, before the Modules page.
 
-Nobody has looked at these in game:
-- The weaker turret against three Architects.
-- Whether the base's reactor keeps up with a long fight at 140 kW. It gives about 120, so the battery bank drains.
-- Whether each tier can be told apart from 10 blocks, and whether each upgrade is felt.
-- The three late Part B fixes listed above.
+Not asked or not tried in game:
+- A long fight in the base at 140 kW. The reactor gives about 120, so the battery bank drains.
+- Whether each single upgrade is felt.
 
 ### Verification
 - **Unit tests:** `TurretModulesTest`, `SweepTurretLangTest`.
@@ -106,4 +110,4 @@ Deferred, all minor:
 - No test covers number keys, dragging or double-click collecting on the module slots. The review checked them against the vanilla source.
 
 ### Status
-Not pushed. Waiting for the owner's look at the items above, then their yes to a PR into `feat/maeve-director`. The gates on the branch's final commit go in that PR.
+The owner's visual pass is finished. The PR into `feat/maeve-director` waits for their yes, and so does the merge. The gates on the branch's final commit go in that PR.
