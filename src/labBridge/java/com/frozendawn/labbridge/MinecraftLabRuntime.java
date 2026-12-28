@@ -16,6 +16,8 @@ import net.minecraft.world.scores.ScoreHolder;
 
 /** All world reads and mutations run on the server thread, including validation immediately before execution. */
 public final class MinecraftLabRuntime implements LabInbox.Endpoint {
+    /** Shared: a recorder takes a snapshot every tick, and each new Gson rebuilds its reflective adapters. */
+    private static final com.google.gson.Gson GSON = new com.google.gson.Gson();
     private final MinecraftServer server;
     private final Path policy;
     private final java.util.function.Supplier<java.util.List<ServerPlayer>> players;
@@ -397,19 +399,14 @@ public final class MinecraftLabRuntime implements LabInbox.Endpoint {
                 row.addProperty("gasUnits",com.frozendawn.airlock.AirlockSavedState.get(level).roomGas(level,cells));
                 row.addProperty("nominalGasUnits",(long)cells.size()*com.frozendawn.airlock.AirlockCycle.UNITS_PER_CELL);
                 row.addProperty("airPresent",!com.frozendawn.data.RoomAirState.get(level).isDepleted(cells));
-                row.add("min", blockPos(new net.minecraft.core.BlockPos(cells.stream().mapToInt(net.minecraft.core.BlockPos::getX).min().orElseThrow(),
-                        cells.stream().mapToInt(net.minecraft.core.BlockPos::getY).min().orElseThrow(),
-                        cells.stream().mapToInt(net.minecraft.core.BlockPos::getZ).min().orElseThrow())));
-                row.add("max", blockPos(new net.minecraft.core.BlockPos(cells.stream().mapToInt(net.minecraft.core.BlockPos::getX).max().orElseThrow(),
-                        cells.stream().mapToInt(net.minecraft.core.BlockPos::getY).max().orElseThrow(),
-                        cells.stream().mapToInt(net.minecraft.core.BlockPos::getZ).max().orElseThrow())));
+                addBounds(row, cells);
                 JsonArray sources = new JsonArray(); room.sources().forEach(pos -> sources.add(blockPos(pos))); row.add("sources", sources);
                 rooms.add(row);
             }
             out.add("roomCache", rooms);
             JsonArray heat=new JsonArray();
             for(var level:server.getAllLevels())for(var room:com.frozendawn.world.RoomThermalManager.snapshots(level)) {
-                JsonObject row=new com.google.gson.Gson().toJsonTree(room).getAsJsonObject();
+                JsonObject row=GSON.toJsonTree(room).getAsJsonObject();
                 row.addProperty("dimension",level.dimension().location().toString());heat.add(row);
             }
             out.add("roomThermal",heat);
@@ -422,13 +419,24 @@ public final class MinecraftLabRuntime implements LabInbox.Endpoint {
                     row.add("base",blockPos(c.base));row.add("outside",blockPos(c.outside));chambers.add(row);
                 }
                 for(var reading:com.frozendawn.world.RoomOxygenManager.snapshots(level)) {
-                    JsonObject row=new com.google.gson.Gson().toJsonTree(reading).getAsJsonObject();
+                    JsonObject row=GSON.toJsonTree(reading).getAsJsonObject();
                     row.addProperty("dimension",level.dimension().location().toString());oxygen.add(row);
                 }
             }
             out.add("airlockGas",chambers);out.add("roomOxygen",oxygen);
         }
         return out;
+    }
+    /** One pass: a recorder does this every tick for every cached room, up to 12,000 cells each. */
+    private static void addBounds(JsonObject row, java.util.Set<net.minecraft.core.BlockPos> cells) {
+        var first = cells.iterator().next();
+        int minX = first.getX(), minY = first.getY(), minZ = first.getZ(), maxX = minX, maxY = minY, maxZ = minZ;
+        for (var cell : cells) {
+            minX = Math.min(minX, cell.getX()); minY = Math.min(minY, cell.getY()); minZ = Math.min(minZ, cell.getZ());
+            maxX = Math.max(maxX, cell.getX()); maxY = Math.max(maxY, cell.getY()); maxZ = Math.max(maxZ, cell.getZ());
+        }
+        row.add("min", blockPos(new net.minecraft.core.BlockPos(minX, minY, minZ)));
+        row.add("max", blockPos(new net.minecraft.core.BlockPos(maxX, maxY, maxZ)));
     }
     private static JsonArray blockPos(net.minecraft.core.BlockPos pos) {
         JsonArray result = new JsonArray(); result.add(pos.getX()); result.add(pos.getY()); result.add(pos.getZ()); return result;
