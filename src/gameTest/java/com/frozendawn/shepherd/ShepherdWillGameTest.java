@@ -1001,8 +1001,13 @@ public final class ShepherdWillGameTest {
                     .thenExecuteAfter(A_LOOK, () -> {
                         assertSaid(h, null);
                         h.assertFalse(data(h).flag("said_fewer"), "Still to come");
-                        chat(player, "less sticks");
                     })
+                    // The next line is sent once and she drops it if she cannot hear it.
+                    .thenWaitUntil(() -> {
+                        h.assertTrue(ShepherdReactions.watching(player) != null, "She is awake beside the player");
+                        h.assertTrue(!ShepherdTalk.live(), "No conversation holds her");
+                    })
+                    .thenExecute(() -> chat(player, "less sticks"))
                     .thenWaitUntil(() -> assertSaid(h, "shepherd.bleed.fewer"))
                     .thenSucceed();
         });

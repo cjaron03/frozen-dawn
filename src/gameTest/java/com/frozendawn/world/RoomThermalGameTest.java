@@ -1449,7 +1449,7 @@ public final class RoomThermalGameTest {
         Scene(GameTestHelper h,int height) {
             l=h.getLevel();c=h.absolutePos(new BlockPos(10,height,10));var a=ApocalypseState.get(l.getServer());phase=a.getApocalypseTicks();
             identities=RoomIdentityState.get(l).save(new CompoundTag(),l.registryAccess());air=RoomAirState.get(l).save(new CompoundTag(),l.registryAccess());heat=RoomThermalState.get(l).save(new CompoundTag(),l.registryAccess());
-            a.setApocalypseTicks((long)(a.getTotalDays()*24000L*.90),l.getServer());RoomAtmosphere.reset();RoomThermalManager.reset();CombustionAtmosphere.reset();AtmosphericBreach.reset();
+            a.setApocalypseTicks((long)(a.getTotalDays()*24000L*.90),l.getServer());RoomAtmosphere.reset();RoomThermalManager.reset();ThermostatManager.reset();CombustionAtmosphere.reset();AtmosphericBreach.reset();
             l.getDataStorage().set(RoomIdentityState.NAME,new RoomIdentityState());l.getDataStorage().set(RoomAirState.NAME,new RoomAirState());l.getDataStorage().set(RoomThermalState.NAME,new RoomThermalState());
             // Include a loaded exterior margin and air above; the room itself has 81 cells.
             for(int x=-8;x<=8;x++)for(int y=-4;y<=5;y++)for(int z=-5;z<=5;z++)l.setBlock(c.offset(x,y,z),Blocks.AIR.defaultBlockState(),2);
@@ -1459,7 +1459,7 @@ public final class RoomThermalGameTest {
         RoomThermalState heat(){return RoomThermalState.get(l);}
         void close() {
             l.setBlock(c.west(2),Blocks.AIR.defaultBlockState(),2);ApocalypseState.get(l.getServer()).setApocalypseTicks(phase,l.getServer());
-            RoomAtmosphere.reset();RoomThermalManager.reset();CombustionAtmosphere.reset();AtmosphericBreach.reset();
+            RoomAtmosphere.reset();RoomThermalManager.reset();ThermostatManager.reset();CombustionAtmosphere.reset();AtmosphericBreach.reset();
             l.getDataStorage().set(RoomIdentityState.NAME,RoomIdentityState.load(identities,l.registryAccess()));l.getDataStorage().set(RoomAirState.NAME,RoomAirState.load(air,l.registryAccess()));l.getDataStorage().set(RoomThermalState.NAME,RoomThermalState.load(heat,l.registryAccess()));
         }
     }
