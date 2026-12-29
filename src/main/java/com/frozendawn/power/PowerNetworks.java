@@ -219,9 +219,13 @@ public final class PowerNetworks {
         if(!node&&!passage&&!port)return;
         var rooms=com.frozendawn.world.RoomAtmosphere.cachedRoomViews(level).stream().map(com.frozendawn.world.RoomAtmosphere.RoomView::geometry).toList();
         var touched=rooms.stream().filter(g->g.cells().contains(pos)||g.walls().contains(pos)).toList();
-        invalidate(level,rt,link->{var path=PowerLinkRules.path(link.a(),link.b());
-            return path.contains(pos)||touched.stream().anyMatch(g->touches(g,path))
-                    ||!protectedRoom(rooms,path)&&near(link,pos);
+        invalidate(level,rt,link->{
+            // A path stays within its 32 block range, so one that crosses pos is also near it: a far link needs no path
+            // unless a room that changed might hold it.
+            boolean near=near(link,pos);
+            if(!near&&touched.isEmpty())return false;
+            var path=PowerLinkRules.path(link.a(),link.b());
+            return path.contains(pos)||touched.stream().anyMatch(g->touches(g,path))||near&&!protectedRoom(rooms,path);
         },null);
     }
     /** blockChanged for a batch, such as one tick's carve of a crater chunk: one invalidation covers every change.
@@ -279,7 +283,10 @@ public final class PowerNetworks {
     }
     private static void invalidate(ServerLevel l,Runtime rt,java.util.function.Predicate<PowerLink> affected,net.minecraft.world.level.ChunkPos unloadedChunk){
         rt.geometryRevision++;
-        for(var link:PowerNetworkSavedData.get(l).links())if(affected.test(link)){
+        for(var link:PowerNetworkSavedData.get(l).links()){
+            // Already queued for a re-check: only an unload has more to do. A build that sets many blocks in one tick
+            // then tests each link once, not once per block.
+            if(unloadedChunk==null&&rt.pendingSet.contains(link)||!affected.test(link))continue;
             // Coolant pipes are legal by type and range alone; geometry cannot break a live one.
             if(coolantLink(l,link)&&rt.active.contains(link))continue;
             // An unloaded power path drops immediately. Other refreshes keep the link and its

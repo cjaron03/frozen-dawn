@@ -321,9 +321,10 @@ public final class MaeveObservationGameTest {
         // server ticks to finish loading them, before swapping any shared SavedData.
         helper.startSequence().thenWaitUntil(() -> {
             for (var chunk : acquired) {
-                helper.assertTrue(level.isPositionEntityTicking(chunk.getMiddleBlockPosition(origin.getY()))
-                                && level.areEntitiesLoaded(chunk.toLong()),
-                        "Waiting for fixture entity sections: " + chunk);
+                boolean ready = level.isPositionEntityTicking(chunk.getMiddleBlockPosition(origin.getY()))
+                        && level.areEntitiesLoaded(chunk.toLong());
+                if (!ready) com.frozendawn.gametest.GameTestPacing.paceChunkWait(helper);
+                helper.assertTrue(ready, "Waiting for fixture entity sections: " + chunk);
             }
             resume.run();
         }).thenExecute(() -> {

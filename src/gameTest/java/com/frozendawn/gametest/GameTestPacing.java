@@ -23,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.concurrent.locks.LockSupport;
 import java.util.stream.Collectors;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
@@ -71,7 +72,14 @@ public final class GameTestPacing {
     private static final List<Class<?>> NORMAL_PACE = List.of(
             LabBridgeGameTest.class, ArchitectLabGameTest.class, BlindArchitectGameTest.class, MaeveConvergenceGameTest.class);
 
+    /** How long a wait on chunk loading may run at full speed, at most and as a share of the test's limit, and how long
+     * each tick takes after that. */
+    private static final int FREE_WAIT_TICKS = 100;
+    private static final int FREE_WAIT_SHARE = 5;
+    private static final long TICK_NANOS = 50_000_000L;
+
     private static int holds;
+    private static int lastPacedTick = -1;
 
     private GameTestPacing() { }
 
@@ -89,6 +97,21 @@ public final class GameTestPacing {
             released[0] = true;
             if (--holds == 0) server.tickRateManager().requestGameToSprint(Integer.MAX_VALUE);
         };
+    }
+
+    /**
+     * Call on each tick a test spends waiting for its chunks. They load in real time while the gate ticks back to back,
+     * so a tick budget meant as 15 seconds can pass in under two. A wait that outlasts the free ticks slows the server
+     * to the normal rate, once per tick however many tests wait. Server thread only.
+     */
+    public static void paceChunkWait(GameTestHelper helper) {
+        int tick = helper.getLevel().getServer().getTickCount();
+        if (helper.getTick() < Math.min(FREE_WAIT_TICKS, helper.testInfo.getTimeoutTicks() / FREE_WAIT_SHARE) || tick == lastPacedTick) return;
+        if (tick != lastPacedTick + 1) FrozenDawn.LOGGER.info("Chunks still loading: ticking at the normal rate for {}", helper.testInfo.getTestName());
+        lastPacedTick = tick;
+        long deadline = System.nanoTime() + TICK_NANOS;
+        // A park may return early.
+        for (long left = TICK_NANOS; left > 0; left = deadline - System.nanoTime()) LockSupport.parkNanos(left);
     }
 
     /** Before the server groups its tests into batches, which it does straight after this event. */
@@ -150,7 +173,12 @@ public final class GameTestPacing {
         var box = helper.getBounds();
         boolean loaded = ChunkPos.rangeClosed(new ChunkPos(BlockPos.containing(box.minX, 0, box.minZ)), new ChunkPos(BlockPos.containing(box.maxX, 0, box.maxZ)))
                 .allMatch(chunk -> helper.getLevel().areEntitiesLoaded(chunk.toLong()));
-        if (loaded) then.run(); else helper.runAfterDelay(1, () -> awaitEntities(helper, then));
+        if (loaded) {
+            then.run();
+            return;
+        }
+        paceChunkWait(helper);
+        helper.runAfterDelay(1, () -> awaitEntities(helper, then));
     }
 
     /** The same test, holding normal pace from its first tick until it passes or fails. */

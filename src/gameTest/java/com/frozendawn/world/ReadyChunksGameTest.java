@@ -40,4 +40,31 @@ public final class ReadyChunksGameTest {
             h.succeed();
         });
     }
+
+    /**
+     * A leftover sweep turret beside an unloaded chunk read the air every tick, and each read loaded the chunks its
+     * heat scan reached. They unloaded again a tick later, which flooded the chunk queue until nothing else could load.
+     */
+    @GameTest(template=GameTestTemplates.EMPTY,batch="ready_chunks")
+    public static void temperatureReadsNeverLoadAChunk(GameTestHelper h){
+        var l=h.getLevel();var origin=h.absolutePos(BlockPos.ZERO);
+        var only=new ChunkPos((origin.getX()>>4)+5000,(origin.getZ()>>4)-5000);
+        var beside=new ChunkPos(only.x-1,only.z);var far=new ChunkPos(only.x+40,only.z);
+        var heater=far.getMiddleBlockPosition(-50);
+        l.getChunkSource().addRegionTicket(TicketType.FORCED,only,0,only);
+        HeaterRegistry.register(l,heater);
+        try{
+            l.getChunk(only.x,only.z);
+            h.assertTrue(ReadyChunks.ready(l,only.x,only.z),"The chunk being read is loaded (precondition)");
+            h.assertTrue(!ReadyChunks.ready(l,beside.x,beside.z)&&!ReadyChunks.ready(l,far.x,far.z),"The other chunks start unloaded (precondition)");
+            var a=com.frozendawn.data.ApocalypseState.get(l.getServer());
+            TemperatureManager.getTemperatureAt(l,new BlockPos(only.getMinBlockX(),-50,only.getMinBlockZ()+8),a.getCurrentDay(),a.getTotalDays());
+            h.assertTrue(!ReadyChunks.ready(l,beside.x,beside.z),"The heat scan left the chunk beside it unloaded");
+            h.assertTrue(!ReadyChunks.ready(l,far.x,far.z),"A distant heater's chunk stayed unloaded");
+        }finally{
+            HeaterRegistry.unregister(l,heater);
+            l.getChunkSource().removeRegionTicket(TicketType.FORCED,only,0,only);
+        }
+        h.succeed();
+    }
 }

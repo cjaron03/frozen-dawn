@@ -55,9 +55,8 @@ public final class TemperatureManager {
     }
 
     /**
-     * Bounded temperature sample for world catch-up work. It preserves loaded
-     * heat sources while refusing to query neighboring chunks that are not
-     * already available.
+     * Bounded temperature sample for world catch-up work: the reduced heat scan,
+     * and a room's last known temperature instead of a fresh one.
      */
     public static float getLoadedTemperatureAt(Level level, BlockPos pos, int currentDay, int totalDays) {
         return getTemperatureAt(level, pos, currentDay, totalDays, true, true);
@@ -71,7 +70,7 @@ public final class TemperatureManager {
         float backgroundTemp = getBackgroundTemperature(level,pos,currentDay,totalDays);
         var roomTemperature = !level.isClientSide() && level instanceof net.minecraft.server.level.ServerLevel serverLevel
                 ? (quickScan||loadedOnly ? RoomThermalManager.cachedTemperatureAt(serverLevel,pos) : RoomThermalManager.temperatureAt(serverLevel,pos)) : java.util.OptionalDouble.empty();
-        var terms=(roomTemperature.isPresent()||level instanceof ServerLevel serverLevel&&RoomThermalManager.hasManagedRoomAt(serverLevel,pos))?environmentalTerms(level,pos,0):localTerms(level,pos,currentDay,totalDays,quickScan,loadedOnly,true);
+        var terms=(roomTemperature.isPresent()||level instanceof ServerLevel serverLevel&&RoomThermalManager.hasManagedRoomAt(serverLevel,pos))?environmentalTerms(level,pos,0):localTerms(level,pos,currentDay,totalDays,quickScan,true);
         return (float)terms.apply(roomTemperature.isPresent()?roomTemperature.getAsDouble():backgroundTemp);
     }
 
@@ -83,10 +82,10 @@ public final class TemperatureManager {
     public static LocalThermalTerms thermostatTerms(ServerLevel level,BlockPos pos) {
         var state=com.frozendawn.data.ApocalypseState.get(level.getServer());
         return (RoomThermalManager.cachedTemperatureAt(level,pos).isPresent()||RoomThermalManager.hasManagedRoomAt(level,pos))?environmentalTerms(level,pos,0)
-                :localTerms(level,pos,state.getCurrentDay(),state.getTotalDays(),false,true,false);
+                :localTerms(level,pos,state.getCurrentDay(),state.getTotalDays(),false,false);
     }
-    private static LocalThermalTerms localTerms(Level level,BlockPos pos,int day,int total,boolean quick,boolean loadedOnly,boolean heaters) {
-        double warmth=getHeatSourceModifier(level,pos,day,total,quick,loadedOnly,heaters)*FrozenDawnConfig.HEAT_SOURCE_MULTIPLIER.get();
+    private static LocalThermalTerms localTerms(Level level,BlockPos pos,int day,int total,boolean quick,boolean heaters) {
+        double warmth=getHeatSourceModifier(level,pos,day,total,quick,heaters)*FrozenDawnConfig.HEAT_SOURCE_MULTIPLIER.get();
         return environmentalTerms(level,pos,warmth);
     }
     private static LocalThermalTerms environmentalTerms(Level level,BlockPos pos,double warmth) {
@@ -194,26 +193,23 @@ public final class TemperatureManager {
      * Heat source modifier: sums warmth from all nearby heat sources (stacking).
      * Thermal heaters use HeaterRegistry (O(n) where n = lit heaters).
      * Other heat sources (campfires, lava, etc.) use a small block scan (radius 6).
+     * Chunks that are not ready count as cold: reading one would load it, and a caller that reads every tick would
+     * then load and unload it for ever.
      *
      * @param quickScan  Reduced radius + early exit on first heat found (for mobs)
      */
     public static float getHeatSourceModifier(Level level, BlockPos pos, int currentDay, int totalDays, boolean quickScan) {
-        return getHeatSourceModifier(level, pos, currentDay, totalDays, quickScan, false);
+        return getHeatSourceModifier(level,pos,currentDay,totalDays,quickScan,true);
     }
 
     private static float getHeatSourceModifier(Level level, BlockPos pos, int currentDay, int totalDays,
-                                               boolean quickScan, boolean loadedOnly) {
-        return getHeatSourceModifier(level,pos,currentDay,totalDays,quickScan,loadedOnly,true);
-    }
-
-    private static float getHeatSourceModifier(Level level, BlockPos pos, int currentDay, int totalDays,
-            boolean quickScan, boolean loadedOnly, boolean includeHeaters) {
+            boolean quickScan, boolean includeHeaters) {
         float totalWarmth = 0.0f;
         int phase = PhaseManager.getPhase(currentDay, totalDays);
 
         // --- Registered thermal heaters (no block scan needed) ---
         if(includeHeaters) for (BlockPos heaterPos : HeaterRegistry.getHeaters(level)) {
-            if (loadedOnly && !ReadyChunks.ready(level, heaterPos)) {
+            if (!ReadyChunks.ready(level, heaterPos)) {
                 continue;
             }
             int distSq = (int) pos.distSqr(heaterPos);
@@ -248,7 +244,7 @@ public final class TemperatureManager {
                 for (int dz = -radius; dz <= radius; dz++) {
                     int distSq = dx * dx + dy * dy + dz * dz;
                     checkPos.set(pos.getX() + dx, pos.getY() + dy, pos.getZ() + dz);
-                    if (loadedOnly && !ReadyChunks.ready(level, checkPos)) {
+                    if (!ReadyChunks.ready(level, checkPos)) {
                         continue;
                     }
                     BlockState state = level.getBlockState(checkPos);
@@ -263,7 +259,7 @@ public final class TemperatureManager {
 
         // --- Registered geothermal cores (range up to 32, beyond block scan radius) ---
         for (BlockPos corePos : GeothermalCoreRegistry.getCores(level)) {
-            if (loadedOnly && !ReadyChunks.ready(level, corePos)) {
+            if (!ReadyChunks.ready(level, corePos)) {
                 continue;
             }
             // A connected Core already supplies finite heat through its room.

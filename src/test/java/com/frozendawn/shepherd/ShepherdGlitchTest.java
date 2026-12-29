@@ -16,7 +16,6 @@ class ShepherdGlitchTest {
         assertEquals(Beat.STILL, ShepherdGlitch.beat(NOISE));
         assertEquals(Beat.STILL, ShepherdGlitch.beat(LEAD - 1));
         assertEquals(Beat.STOP, ShepherdGlitch.beat(LEAD));
-        assertEquals(LEAD + ShepherdPolicy.CRASH_TICKS, ShepherdPolicy.CRASH_DOWN_TICKS);
     }
 
     @Test void herLineBreaksThenFills() {

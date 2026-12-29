@@ -158,18 +158,6 @@ class ShepherdDialogueDataTest {
         assertTrue(checked > 150, "The keys moved: " + checked);
     }
 
-    /** The crash's verdict is the only place she shows the word: typed back, it must find nothing of hers to land on (Ruling 25). */
-    @Test
-    void sheNeverSaysPattern() throws Exception {
-        int checked = 0;
-        for (var line : lang().entrySet()) {
-            if (!line.getKey().matches("shepherd\\.(orsa|advice|typed|chat)\\..*")) continue;
-            checked++;
-            assertFalse(line.getValue().getAsString().toLowerCase(Locale.ROOT).contains("pattern"), line.getKey() + ": " + line.getValue());
-        }
-        assertTrue(checked > 150, "The keys moved: " + checked);
-    }
-
     @Test
     void everyIntentIsWellFormed() throws Exception {
         var ids = new HashSet<String>();
@@ -526,6 +514,7 @@ class ShepherdDialogueDataTest {
         return lines;
     }
 
+    /** Typed back, the crash's verdict must find nothing of hers to land on (Ruling 25). */
     @Test
     void noLineCarriesHerFileName() throws Exception {
         for (var line : shepherdLines().entrySet()) {

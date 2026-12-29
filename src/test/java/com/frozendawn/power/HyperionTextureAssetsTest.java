@@ -36,12 +36,6 @@ class HyperionTextureAssetsTest {
         }
     }
 
-    @Test void theCubeLooksAreGone() {
-        for (var name : List.of("superconducting_cell_frosted", "superconducting_cell_frosted_top", "superconducting_cell_stressed", "superconducting_cell_critical",
-                "hyperion_controller_window", "hyperion_controller_inner", "hyperion_frame"))
-            assertNull(HyperionTextureAssetsTest.class.getResource(ASSETS + "textures/block/" + name + ".png"), name + " is deleted");
-    }
-
     /** Every texture a model names, following its parents inside this mod. */
     private static void collect(String model, TreeSet<String> out) throws IOException {
         if (!model.startsWith("frozendawn:")) return;

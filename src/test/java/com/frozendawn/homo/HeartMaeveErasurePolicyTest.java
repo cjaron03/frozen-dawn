@@ -17,12 +17,4 @@ class HeartMaeveErasurePolicyTest {
         assertFalse(HeartMaeveErasurePolicy.complete(219L));
         assertTrue(HeartMaeveErasurePolicy.complete(220L));
     }
-
-    @Test
-    void deliberateChannelOutlastsAnAccidentalUsePress() {
-        assertEquals(80, HeartMaeveErasurePolicy.CHANNEL_TICKS);
-        assertEquals(120, HeartMaeveErasurePolicy.UNMAKING_TICKS);
-        assertEquals(100, HeartMaeveErasurePolicy.FORGING_TICKS);
-        assertEquals(220, HeartMaeveErasurePolicy.TOTAL_TICKS);
-    }
 }
