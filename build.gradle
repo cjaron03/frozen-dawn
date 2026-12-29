@@ -305,6 +305,25 @@ tasks.withType(Test).configureEach {
     useJUnitPlatform()
 }
 
+// A fast loop while iterating: `test` boots the whole mod loader before the first test, several seconds a call, and
+// few unit tests need it. Without junit-fml on the classpath they run on a plain JVM. Never a gate: `build` runs `test`.
+tasks.register('testQuick', Test) {
+    group = 'verification'
+    description = 'Runs unit tests without booting the mod loader. Takes --tests like test. Not a gate.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath.filter { !it.name.startsWith('junit-fml-') }
+    // The run is over before optimized code would pay for its compilation.
+    jvmArgs '-XX:TieredStopAtLevel=1'
+    // A run told to ignore its failures is stored as a success, and a later run would replay it as a pass.
+    outputs.cacheIf { false }
+    def failures = 0
+    afterTest { descriptor, result -> if (result.resultType == TestResult.ResultType.FAILURE) failures++ }
+    afterSuite { descriptor, result ->
+        if (descriptor.parent == null && failures > 0)
+            logger.lifecycle('testQuick has no mod loader: if a failure names Blocks, BuiltInRegistries, a class that could not initialize or an unloaded config, run that class with `test`.')
+    }
+}
+
 spotless {
     java {
         target 'src/main/java/**/*.java', 'src/gameTest/java/**/*.java', 'src/labBridge/java/**/*.java'

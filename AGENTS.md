@@ -26,6 +26,8 @@ New content starts creative-only: its first slice is creative tab and `/give` on
 
 For local Minecraft iteration, always launch through Gradle from the owning checkout inside the agent's terminal, using Java 21. The owner's default is `./gradlew runClient --console=plain`. For a replay that requires the local lab command bridge, read [docs/lab-command-bridge.md](docs/lab-command-bridge.md) and use the Gradle `runClientLab` variant with `tools/lab_client.py` for authorized diagnostics, reloads and approved test functions. The normal `runClient` does not enable that bridge. The Gradle terminal itself is not an in-game console. Do not launch the normal Minecraft Launcher or an external Terminal app as a substitute.
 
+While iterating on unit tests, `./gradlew testQuick --tests '*<Class>*'` runs them on a plain JVM in a few seconds; `test` first boots the whole mod loader, which few of them need. A class that touches game registries or loaded config fails there and needs `test`. It is not a gate either: `architectVerify` still runs `test`.
+
 For a feature's visual pass, prepare its save with `python3 tools/prepare_<feature>_playtest.py`, then open it directly with `./gradlew runClientLab -PfdLabWorld='<save name>' --console=plain`. Run the client in the background so the session can keep reading its log while the owner plays.
 
 While iterating on GameTests, `./gradlew gameTestQuick -PfdTests=<fragment,...>` runs only the tests whose names contain a fragment, on a sprinted server. It is a fast loop, not a gate: before handing work back, run the full `architectGates`, which runs every test at the normal tick rate.
