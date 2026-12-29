@@ -203,7 +203,6 @@ public final class BlindAcousticGameTest {
             try {
                 var p=s.player("echo_search_hidden_motion",10,6);
                 var still=searchTrial(h,s,p,false);var moving=searchTrial(h,s,p,true);
-                h.assertTrue(still.poses().size()==480&&moving.poses().size()==480,"Both matched trials preserve their full pose sequence");
                 double maxHeadDifference=0,maxBodyDifference=0;
                 for(int i=0;i<480;i++) {
                     var a=still.poses().get(i);var b=moving.poses().get(i);

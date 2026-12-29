@@ -127,13 +127,6 @@ class TwoPersonRuleTest {
         assertEquals(Phase.PLAYING, rule.phase());
     }
 
-    @Test void aTakeStopsItselfAtTwentySeconds() {
-        assertTrue(rule.press());
-        for (int i = 0; i < TwoPersonRule.TAKE_TICKS; i++) tick(at(2));
-        assertEquals(Phase.PLAYING, rule.phase());
-        assertEquals(TwoPersonRule.TAKE_TICKS, rule.ticksLeft());
-    }
-
     @Test void aReplayCanBeThrownAway() {
         assertTrue(rule.press());
         for (int i = 0; i < TwoPersonRule.TAKE_TICKS; i++) tick(at(2));

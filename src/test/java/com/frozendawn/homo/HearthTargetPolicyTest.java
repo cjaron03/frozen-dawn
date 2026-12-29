@@ -21,7 +21,6 @@ class HearthTargetPolicyTest {
     private static final int REINFORCED = 14;
     private static final int IRON = 15;
     private static final int EVA = 16;
-    private static final int DIAMOND = 20;
     private static final int ACHERONITE = 24;
 
     @Test
@@ -33,14 +32,6 @@ class HearthTargetPolicyTest {
 
     @Test
     void modArmorSlotsIntoTheVanillaLadderByArmorValueAlone() {
-        assertTrue(UNARMORED < LEATHER);
-        assertTrue(LEATHER < INSULATED);
-        assertTrue(INSULATED < REINFORCED);
-        assertTrue(REINFORCED < IRON);
-        assertTrue(IRON < EVA);
-        assertTrue(EVA < DIAMOND);
-        assertTrue(DIAMOND < ACHERONITE);
-
         List<Candidate> ladder = List.of(
                 new Candidate(new UUID(0L, 9L), ACHERONITE, 1.0D),
                 new Candidate(new UUID(0L, 8L), EVA, 1.0D),

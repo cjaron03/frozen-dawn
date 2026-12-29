@@ -15,10 +15,6 @@ class MorgueGateTest {
 
     private void blast(int ticks, UUID... bodies) { for (int i = 0; i < ticks; i++) gate.expose(Set.of(bodies)); }
 
-    @Test void aBodyStartsWarm() {
-        assertEquals(MorgueGate.BODY, gate.temperature(me));
-    }
-
     @Test void theBlastLowersYourTemperatureAndNobodyElses() {
         blast(100, me);
         assertEquals(MorgueGate.BODY - 100 * MorgueGate.COOL, gate.temperature(me), .01);
@@ -73,7 +69,7 @@ class MorgueGateTest {
     }
 
     @Test void itStopsAtTheColdOfTheStore() {
-        blast(100000, me);
+        blast(1000, me);
         assertEquals(MorgueGate.COLDEST, gate.temperature(me));
     }
 

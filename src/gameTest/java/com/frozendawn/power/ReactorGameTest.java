@@ -204,8 +204,13 @@ public final class ReactorGameTest {
                 com.frozendawn.world.CombustionAtmosphere.reset();
                 var controller = build(h); var be = controller(h, controller);
                 h.assertTrue(!com.frozendawn.world.CombustionAtmosphere.canBurnAt(level, controller.north()), "Fixture is open vacuum");
-                meltdown(be, level);
                 var core = h.absolutePos(new BlockPos(CX, CY, CZ));
+                // The count below reaches past this plot, where an earlier test's blast may have left its own.
+                for (var p : BlockPos.betweenClosed(core.offset(-20, -6, -20), core.offset(20, 8, 20))) {
+                    var s = level.getBlockState(p);
+                    if (s.is(ModBlocks.REACTOR_DEBRIS.get()) || s.getBlock() instanceof FalloutBlock) level.removeBlock(p, false);
+                }
+                meltdown(be, level);
                 h.assertTrue(be.physics().meltdown(), "Disabled auto-SCRAM lets the core reach 800C: " + be.physics().coreC());
                 h.assertTrue(level.getBlockState(core).is(ModBlocks.MOLTEN_CORIUM.get()), "Core becomes molten Corium");
                 h.assertTrue(level.getBlockState(h.absolutePos(new BlockPos(CX - 1, CY - 1, CZ - 1))).getValue(ReactorCasingBlock.SCORCHED), "No oxygen, no hydrogen blast: casing survives, scorched");

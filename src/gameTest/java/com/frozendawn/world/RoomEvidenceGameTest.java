@@ -110,7 +110,6 @@ public final class RoomEvidenceGameTest {
         h.assertTrue(room!=null&&room.geometry().cells().size()==27&&RoomAtmosphere.hasAir(l,center),"Guard: independent small base starts sealed with gas");
         var previous=room.geometry().cells();box(l,caveOrigin,52);
         var entry=origin.offset(5,2,2);var hole=origin.offset(4,2,2);
-        h.assertTrue(52*52*52==140608&&52*52*52>131072,"This is a genuinely large-cell region beyond the scanner hard cap, not a narrow distance-only corridor");
         h.assertFalse(RoomAtmosphere.knownExteriorAt(l,entry),"Covered cave has no pre-recorded exterior witness");
         var closed=RoomAtmosphere.inspect(l,entry);
         h.assertTrue(closed.seal()==RoomAtmosphere.Seal.UNKNOWN&&closed.scanning()&&RoomAtmosphere.hasAir(l,center),"Large far-side scan uncertainty cannot vent the still-closed base");

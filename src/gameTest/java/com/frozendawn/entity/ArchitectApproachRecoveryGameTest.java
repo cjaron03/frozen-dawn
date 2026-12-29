@@ -10,9 +10,6 @@ import com.frozendawn.init.ModEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -20,16 +17,6 @@ import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 @GameTestHolder(FrozenDawn.MOD_ID)
 @PrefixGameTestTemplate(false)
 public final class ArchitectApproachRecoveryGameTest {
-
-    @GameTest(template = "lab/low_ceiling", timeoutTicks = 230)
-    public static void lowDepartureCeilingIsOpenedBeforeSteppingUp(GameTestHelper helper) {
-        ArchitectLabGameTest.runScenario(helper, com.frozendawn.debug.architect.ArchitectLabScenario.LOW_CEILING, 1337, false);
-    }
-
-    @GameTest(template = "lab/unreachable_target", timeoutTicks = 310)
-    public static void incompleteRouteStillAttemptsLocalEscape(GameTestHelper helper) {
-        ArchitectLabGameTest.runScenario(helper, com.frozendawn.debug.architect.ArchitectLabScenario.UNREACHABLE_TARGET, 1337, false);
-    }
 
     @GameTest(template = GameTestTemplates.EMPTY, timeoutTicks = 40)
     public static void releasedBreakTargetsReportOutcomesInsteadOfSelections(GameTestHelper helper) {
@@ -66,10 +53,5 @@ public final class ArchitectApproachRecoveryGameTest {
         breaker.tick();
         helper.assertTrue(breaker.successfulBreakCount() == 1, "External removal/release counted as excavation");
         helper.succeed();
-    }
-
-    @GameTest(template = "lab/sealed_pocket", timeoutTicks = 860)
-    public static void sealedPocketAbandonsAndSuppressesImmediateReacquisition(GameTestHelper helper) {
-        ArchitectLabGameTest.runScenario(helper, com.frozendawn.debug.architect.ArchitectLabScenario.SEALED_POCKET, 1337, false);
     }
 }

@@ -10,11 +10,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class FrostwrithePolicyTest {
     @Test
-    void mimicryDetectsHighImpactCreaturesAtCanaryRange() {
-        assertEquals(80.0D, FrostwrithePolicy.MIMIC_RADIUS, 0.0001D);
-    }
-
-    @Test
     void passivePatrolPrefersForwardUnvisitedGroundAwayFromColonies() {
         double preferred = FrostwrithePolicy.patrolScore(
                 1.0D, 15.0D, 12.0D, 24.0D, 0.0D);

@@ -8,7 +8,6 @@ import com.frozendawn.gpr.PlumbLineScan.Kind;
 import com.frozendawn.gpr.PlumbLineScan.Return;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Set;
 import net.minecraft.core.BlockPos;
 import org.junit.jupiter.api.Test;
 
@@ -104,6 +103,5 @@ class PlumbLinePolicyTest {
         var a = new Return(Kind.ORE, "x", 0, 0, 0, 2, 2, 2, true);
         assertTrue(PlumbLineMemory.overlaps(a, new Return(Kind.ORE, "x", 3, 0, 0, 5, 2, 2, true)));
         assertFalse(PlumbLineMemory.overlaps(a, new Return(Kind.ORE, "x", 5, 0, 0, 7, 2, 2, true)));
-        assertTrue(Set.of(a).contains(a));
     }
 }

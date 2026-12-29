@@ -54,10 +54,9 @@ class RoomHeatMathTest {
         assertEquals(-273.15,RoomHeatMath.temperature(0,0),0);
     }
     @Test void ventingRemovesGasEnergyRatherThanTurningItIntoWallHeat() {
-        double structure=RoomHeatMath.energy(1000,40),gas=RoomHeatMath.energy(35,40);
+        double structure=RoomHeatMath.energy(1000,40);
         double incoming=RoomHeatMath.energy(35,-150);
         double total=structure+incoming;
-        assertEquals(structure+gas-gas+incoming,total,1e-10);
         double q=RoomHeatMath.exchange(35,1000,-150,40,100,1);
         assertTrue(q<0);assertEquals(total,(incoming-q)+(structure+q),1e-10);
         assertTrue(RoomHeatMath.temperature(1000,structure+q)<40);

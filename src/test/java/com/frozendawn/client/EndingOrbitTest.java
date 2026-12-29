@@ -65,9 +65,6 @@ class EndingOrbitTest {
 
     @Test
     void marsKeepsHalfAMinuteBeforeTheCredits() {
-        assertEquals(460, EndingOrbit.BURN_TICK);
-        assertEquals(500, EndingOrbit.EARTH_END);
-        assertEquals(540, EndingOrbit.MARS_START);
         assertTrue(EndingOrbit.MARS_START + 30 * 20 <= 60 * 20, "the credits start at tick 1200");
     }
 

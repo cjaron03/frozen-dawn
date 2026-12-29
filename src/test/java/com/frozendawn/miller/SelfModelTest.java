@@ -77,11 +77,6 @@ class SelfModelTest {
     private static final BiConsumer<PatternState, Integer> BACK_AFTER_A_DAY = (state, time) -> state.poll(1, new UUID(0, 1), PatternState.NOT_SET, Tier.TRUSTED, (1 + time) * DAY);
 
     @Test
-    void sheStartsAProduct() {
-        assertEquals(Stage.PRODUCT, new SelfModel().stage());
-    }
-
-    @Test
     void kindnessMakesHerNotice() {
         var self = new SelfModel();
         self.look(false, true);

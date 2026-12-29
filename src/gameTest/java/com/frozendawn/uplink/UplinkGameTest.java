@@ -36,7 +36,7 @@ public final class UplinkGameTest {
         h.assertTrue(PowerNetworks.powered(l,c)&&PowerNetworks.monitorReading(l,c).demandWatts()==2000,"A 2 kW core serves the receiver");
         h.assertTrue(console.press(player,2)&&console.state()==UplinkConsoleBlockEntity.State.ARMED&&console.demandWatts()==2000,"Transmit warns first and draws nothing extra while armed");
         h.assertTrue(console.press(player,4)&&console.state()==UplinkConsoleBlockEntity.State.IDLE&&last(console).endsWith("no_dish"),"No dish refuses: "+last(console));
-        var far=place(h,6,3,12,ModBlocks.UPLINK_DISH.get());
+        place(h,6,3,12,ModBlocks.UPLINK_DISH.get());
         console.press(player,2);console.press(player,4);h.assertTrue(last(console).endsWith("no_dish"),"A dish beyond 8 blocks does not count");
         var dish=place(h,9,3,4,ModBlocks.UPLINK_DISH.get());h.setBlock(new BlockPos(9,5,4),Blocks.STONE);
         // Sky light settles a few ticks after a block changes.
@@ -51,7 +51,7 @@ public final class UplinkGameTest {
         // Underpowered transmit is shed and identified on the power monitor.
         ((GeothermalCoreBlockEntity)l.getBlockEntity(core)).setPowerShare(5);account(l);
         h.assertTrue(PowerNetworks.monitorReading(l,c).shed().stream().anyMatch(s->s.kind()==8&&s.pos().equals(c)),"Monitor names the shed Uplink");
-        h.assertTrue(PowerLinkRules.range(l.getBlockState(c))==16&&far!=null,"Console is a Binder node");
+        h.assertTrue(PowerLinkRules.range(l.getBlockState(c))==16,"Console is a Binder node");
         console.press(player,0);h.assertTrue(console.demandWatts()==0,"Off draws nothing");h.succeed();
         });});
     });}

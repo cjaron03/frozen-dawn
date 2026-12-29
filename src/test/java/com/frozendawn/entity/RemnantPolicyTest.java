@@ -39,7 +39,6 @@ class RemnantPolicyTest {
 
     @Test
     void allSixTemplatesStayInsideTheAuthoredBoundsUnderEveryRotation() {
-        assertEquals(6, RemnantLureTemplate.Kind.values().length);
         for (RemnantLureTemplate.Kind kind : RemnantLureTemplate.Kind.values()) {
             RemnantLureTemplate template = RemnantLureTemplate.create(kind);
             for (int rotation = 0; rotation < 4; rotation++) {

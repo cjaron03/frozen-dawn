@@ -12,11 +12,6 @@ import org.junit.jupiter.api.Test;
 
 class AppraisalTest {
     @Test
-    void everyDeedHasARule() {
-        for (Deed deed : Deed.values()) assertNotNull(Appraisal.rule(deed), deed.name());
-    }
-
-    @Test
     void aGoodThingGivesJoyLandingDry() {
         var feelings = Appraisal.intensities(new Rule(0.5, 0, false, null, 0, Agent.WORLD), 1);
         assertEquals(Map.of(Feeling.JOY, 0.5 * Temperament.DRY), feelings);

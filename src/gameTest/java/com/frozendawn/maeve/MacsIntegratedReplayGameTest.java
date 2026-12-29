@@ -40,9 +40,12 @@ public final class MacsIntegratedReplayGameTest {
         // The real `execute if loaded` gate requires entity-ticking chunks, not
         // just generated terrain. Wait before borrowing the shared SavedData.
         helper.startSequence().thenWaitUntil(() -> {
-            for (var chunk : acquired) helper.assertTrue(
-                    level.isPositionEntityTicking(chunk.getMiddleBlockPosition(100))
-                            && level.areEntitiesLoaded(chunk.toLong()), "Waiting for camp chunk " + chunk);
+            for (var chunk : acquired) {
+                boolean ready = level.isPositionEntityTicking(chunk.getMiddleBlockPosition(100))
+                        && level.areEntitiesLoaded(chunk.toLong());
+                if (!ready) com.frozendawn.gametest.GameTestPacing.paceChunkWait(helper);
+                helper.assertTrue(ready, "Waiting for camp chunk " + chunk);
+            }
             resume.run();
         }).thenExecute(() -> MaeveObservationGameTest.withScene(helper, 131, scene -> {
             var player = scene.player("frozen_camp", 8, 4);

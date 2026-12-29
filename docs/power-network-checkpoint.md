@@ -1412,3 +1412,19 @@ The test now steps the reactor itself inside one tick, so no server tick passes 
 `sfrIgnitesToBurningOnABankAndCreativeFuel` now waits with `whenTicking` and has 1200 ticks, so a slow load does not read as a failed ignition: with the controller chunk's load held 400 ticks the old form timed out in IGNITION and this one passes.
 
 Same exposure, left as is: every other SFR test that waits for the reactor's own ticker with no entity wait, and `whenTicking` tests whose wait still counts against their budget. `holdNormalPace` paces nothing on the gate, which sets no sprint property and ticks back to back regardless.
+
+## Test purge and faster gates — December 28, 2026
+
+Branch `chore/test-purge` in worktree `/Volumes/SSD/Work/frozen-dawn-test-purge`, measured at 62e20e0f against base 8a65b8b1, ten runs of each gate per side on the same machine. `architectVerify` went from a median of 226 s to 102 s, `architectMonkey` from 313 s to 136 s. Most of that is one fix in game code, not the deleted tests.
+
+`PowerNetworks.blockChanged` built the full path of every link for every block change, which took 43 to 69 percent of the server thread on two of the three gate servers. It now skips links too far away to be affected, unless the change is in a room that might hold them, and `invalidate` skips links already waiting for a recheck.
+
+`TemperatureManager` no longer loads chunks. A leftover sweep turret read the temperature every tick, the heat scan loaded the unloaded chunk beside it, and that chunk unloaded again a tick later; one trial gate stalled for 29 minutes and ran out of memory. Heaters, heat blocks and geothermal cores in a chunk that is not loaded now count as no heat, for every caller. Just after a login or teleport, a campfire in a chunk still loading can therefore be missed for a moment. `temperatureReadsNeverLoadAChunk` covers it.
+
+Chunks load in real time while a GameTest server runs ticks back to back, so a faster server gives a chunk fewer seconds before a test's tick limit runs out. `GameTestPacing.paceChunkWait` slows the server to 20 ticks a second once a chunk wait has used 100 ticks or a fifth of the test's limit, whichever is less. `whenTicking`, `MaeveObservationGameTest.withScene` and `MacsIntegratedReplayGameTest` use it. This narrows the exposure noted in the section above.
+
+Seventeen tests were deleted and thirteen trimmed. The first ten rounds on the branch failed 4 of 20 runs, all from chunk waits, fixed in 5a6d6125. The next ten had no failing test, but one `architectMonkey` server crashed.
+
+Known and not fixed: that crash is Minecraft's own. `LinearPalette` publishes a new entry without a memory barrier, so on Apple Silicon the light thread can read a block index before the palette size that covers it and end the server with `MissingPaletteEntryException`. It also stopped two `architectMonkey` runs in November 2026. A plain `PalettedContainer` written by one thread and read by three gave 2.1 million such errors in 15 seconds, with no Frozen Dawn code involved. If a gate dies this way, it is not the branch under test.
+
+`RocketLaunchManager.refreshPadStates` still reads the pad's centre chunk without checking that it is loaded.
