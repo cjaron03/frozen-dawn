@@ -35,10 +35,12 @@ import net.minecraft.gametest.framework.GameTestServer;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.ChunkPos;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 
 /**
  * How fast, and how much of, a game test run goes. Both are opt-in through system properties, so a plain
@@ -147,6 +149,17 @@ public final class GameTestPacing {
         if (!Boolean.getBoolean(SPRINT_PROPERTY)) return;
         server.tickRateManager().requestGameToSprint(Integer.MAX_VALUE);
         FrozenDawn.LOGGER.info("Game test server sprinting: ticks run back to back");
+    }
+
+    /**
+     * A selected run ends here, with its report written, instead of saving a world the next run deletes. That save can
+     * also never finish: a sprint can end while a chunk is still generating, and vanilla's unload loop then re-queues
+     * that chunk forever on the thread its generation is waiting for. The exit code is the failed-test count, as it is
+     * after a save. Last, so the mod's own stopping handlers still run.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void skipSave(ServerStoppingEvent event) {
+        if (event.getServer() instanceof GameTestServer server && !System.getProperty(ONLY_PROPERTY, "").isBlank()) server.onServerExit();
     }
 
     /**
